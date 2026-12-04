@@ -1,0 +1,15 @@
+/*
+ * SmoothScroll puts the local class `on` on <html> while Lenis runs. Lenis' own lenis.css is NOT imported on purpose:
+ * its `.lenis-stopped { overflow: clip }` and `height: auto` rules would fight the site's scroll locks, and nothing
+ * here sets overflow or height on html/body, so position: sticky (nav, judges strip, dex preview) keeps working.
+ */
+
+/* Lenis drives scrollTop itself; a CSS smooth-scroll would double-ease every step. */
+.on {
+  scroll-behavior: auto !important;
+}
+
+/* A nested scroller at its end must not chain into the page. */
+.on :global([data-lenis-prevent]) {
+  overscroll-behavior: contain;
+}

@@ -46,7 +46,7 @@ export function SmoothScroll(): null {
     const frame = (t: number) => {
       if (fresh) { lenis.time = t - 1000 / 60; fresh = false; } // a stale clock would make the first step jump to the end
       lenis.raf(t);
-      raf = lenis.isAnimating ? requestAnimationFrame(frame) : 0;
+      raf = lenis.isScrolling === "smooth" ? requestAnimationFrame(frame) : 0;
     };
     const wake = () => {
       if (raf || document.hidden) return;
@@ -56,7 +56,7 @@ export function SmoothScroll(): null {
     const offVirtual = lenis.on("virtual-scroll", wake);
     const onVisibility = () => {
       if (document.hidden) { cancelAnimationFrame(raf); raf = 0; }
-      else if (lenis.isAnimating) wake();
+      else if (lenis.isScrolling === "smooth") wake();
     };
     document.addEventListener("visibilitychange", onVisibility);
 
@@ -75,35 +75,33 @@ export function SmoothScroll(): null {
     lockObserver.observe(root, { attributes: true, attributeFilter: ["style", "data-preload"] });
     lockObserver.observe(document.body, { attributes: true, attributeFilter: ["style", "class"] });
 
-    const glideTo = (el: Element | null) => {
-      const top = el ? el.getBoundingClientRect().top + window.scrollY - headerOffset(getComputedStyle(root).getPropertyValue("--header-h")) : 0;
-      lenis.scrollTo(Math.max(0, top), { duration: ANCHOR_DURATION, easing: anchorEase });
-      wake();
-    };
+    // Capture phase: next/link calls preventDefault and router.push in its bubble handler, so we must get there first.
     const onClick = (e: MouseEvent) => {
-      if (!isPlainLeftClick(e)) return;
+      if (!isPlainLeftClick(e) || lenis.isStopped) return; // locked page (open drawer): let the browser jump
       const a = (e.target as Element | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
       if (!a || (a.target && a.target !== "_self") || a.hasAttribute("download")) return;
+      const role = a.getAttribute("role");
+      if (role && role !== "link") return; // an anchor playing button or tab: its own handler owns the click
       const id = samePageHash(a.getAttribute("href"), location.pathname);
-      if (id === null) return;
       const el = id ? document.getElementById(id) : null;
-      if (id && !el) return; // unknown id: leave it to the browser
+      if (!el) return; // other page or unknown id: leave it to the browser and the router
       e.preventDefault();
-      glideTo(el);
+      const top = el.getBoundingClientRect().top + window.scrollY - headerOffset(getComputedStyle(root).getPropertyValue("--header-h"));
+      lenis.scrollTo(Math.max(0, top), { duration: ANCHOR_DURATION, easing: anchorEase });
+      wake();
       if (a.href !== location.href) history.pushState(null, "", a.href);
-      if (el) { // a plain jump would move focus to the target; keep that for keyboard users (skip link)
-        if (!el.hasAttribute("tabindex")) el.setAttribute("tabindex", "-1");
-        (el as HTMLElement).focus({ preventScroll: true });
-      }
+      // A plain jump would move focus to the target; keep that for keyboard users (the skip link).
+      if (!el.hasAttribute("tabindex")) el.setAttribute("tabindex", "-1");
+      el.focus({ preventScroll: true });
     };
-    document.addEventListener("click", onClick);
+    document.addEventListener("click", onClick, true);
     const onPop = () => lenis.reset(); // the browser restores scroll itself; drop any glide in flight
     window.addEventListener("popstate", onPop);
 
     return () => {
       cancelAnimationFrame(raf);
       document.removeEventListener("visibilitychange", onVisibility);
-      document.removeEventListener("click", onClick);
+      document.removeEventListener("click", onClick, true);
       window.removeEventListener("popstate", onPop);
       lockObserver.disconnect();
       offVirtual();
