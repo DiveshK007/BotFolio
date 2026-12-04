@@ -15,6 +15,7 @@ import { DebutWatcher } from "./debut";
 import type { RunnerDeps } from "./deps";
 import { runSlot } from "./run";
 import { sweepBigMoves } from "../big-moves/sweep";
+import type { Pusher } from "../push/notify";
 
 interface RunnerJobsOptions {
   db: Db;
@@ -23,10 +24,14 @@ interface RunnerJobsOptions {
   client: PublicClient;
   health: HealthState;
   log: Log;
+  /** Owner alerts, kicked after each run (#94). Never awaited. */
+  push?: Pusher;
 }
 
+const ALERTS = ["big_move", "daily_call"] as const;
+
 /** The slot job and the debut watcher, or why they can't run (variable names only, never values). */
-export function runnerJobs({ db, env, cfg, client, health, log }: RunnerJobsOptions): JobSet {
+export function runnerJobs({ db, env, cfg, client, health, log, push }: RunnerJobsOptions): JobSet {
   const problems: string[] = [];
   const address = (name: string): Address => {
     const value = env[name]?.trim().toLowerCase() ?? "";
@@ -77,8 +82,10 @@ export function runnerJobs({ db, env, cfg, client, health, log }: RunnerJobsOpti
   return {
     unavailable: {},
     handlers: {
-      slot: (context) => runSlot(deps, context),
-      big_move_sweep: async ({ signal }) => void (await sweepBigMoves(deps, signal)),
+      // After the run, even a failed one: big moves and Daily Call views it saved are in the database by then. The
+      // sweep's kick also catches those a debut decision saved between slots.
+      slot: (context) => runSlot(deps, context).finally(() => push?.kick(db, ALERTS)),
+      big_move_sweep: async ({ signal }) => void (await sweepBigMoves(deps, signal).finally(() => push?.kick(db, ALERTS))),
     },
     service: new DebutWatcher(deps),
   };

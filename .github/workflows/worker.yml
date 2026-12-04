@@ -12,6 +12,7 @@ on:
       - "packages/llm/**"
       - "packages/shared/**"
       - "scripts/replay/**"
+      - "scripts/metrics/**"
       - "package.json"
       - "pnpm-lock.yaml"
       - "pnpm-workspace.yaml"
@@ -26,6 +27,7 @@ on:
       - "packages/llm/**"
       - "packages/shared/**"
       - "scripts/replay/**"
+      - "scripts/metrics/**"
       - "package.json"
       - "pnpm-lock.yaml"
       - "pnpm-workspace.yaml"
@@ -50,6 +52,7 @@ env:
     --filter ./packages/llm
     --filter ./packages/shared
     --filter ./scripts/replay
+    --filter ./scripts/metrics
 
 jobs:
   check:

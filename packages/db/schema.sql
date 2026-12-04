@@ -342,6 +342,30 @@ create table qie_names (
 comment on table qie_names is 'Cache of .qie reverse lookups (QIE Wallet MCP), refreshed after 24 h.';
 
 -- ---------------------------------------------------------------------------------------------------
+-- Web push (#94, migration 0005). Never anon-readable: an endpoint and its keys can send that browser alerts.
+-- ---------------------------------------------------------------------------------------------------
+
+create table push_subscriptions (
+  id            bigint generated always as identity primary key,
+  owner_wallet  eth_address not null,                       -- a bot's owner_wallet, from the caller's sign-in
+  endpoint      text not null unique check (endpoint ~ '^https://' and length(endpoint) <= 1000),
+  p256dh        text not null check (p256dh ~ '^[A-Za-z0-9_-]{1,200}$'),
+  auth          text not null check (auth ~ '^[A-Za-z0-9_-]{1,100}$'),
+  created_at    timestamptz not null default now(),
+  last_error    text                                        -- last failed send (status code), null after a good one
+);
+comment on table push_subscriptions is 'Browser push subscriptions of bot owners (#94). Removed when the push service answers 404/410.';
+
+create table push_sent (
+  bot_id   bigint not null references bots(id),
+  kind     text not null check (kind in ('big_move', 'daily_call', 'v2')),
+  day      int not null,                                    -- IST day number
+  sent_at  timestamptz not null default now(),
+  primary key (bot_id, kind, day)
+);
+comment on table push_sent is 'One row per alert sent: the claim that keeps it to one per kind per bot per IST day (#94).';
+
+-- ---------------------------------------------------------------------------------------------------
 -- Indexes (named after the query they serve)
 -- ---------------------------------------------------------------------------------------------------
 
@@ -381,6 +405,8 @@ create index daily_calls_unsettled_idx on daily_calls (day) where call_tx is not
 create index challenges_short_code_idx on challenges (substring(code from 3 for 16));
 create index challenges_open_by_bot_idx on challenges (challenger_bot) where status = 'open';
 create index challenges_season_idx on challenges (season_id);
+-- #94 an owner's push subscriptions
+create index push_subscriptions_owner_idx on push_subscriptions (owner_wallet);
 
 -- ---------------------------------------------------------------------------------------------------
 -- Public read surface: the only things the web (anon key) may read (SPEC §3, §11)
@@ -549,6 +575,8 @@ alter table big_moves enable row level security;
 alter table daily_calls enable row level security;
 alter table challenges enable row level security;
 alter table qie_names enable row level security;
+alter table push_subscriptions enable row level security;
+alter table push_sent enable row level security;
 
 do $$
 declare
@@ -561,7 +589,7 @@ begin
     slots, oracle_reads, decisions, trades,
     portfolio_marks, corrections, season_results, trust_scores,
     cards, relay_log, big_moves, daily_calls,
-    challenges, qie_names,
+    challenges, qie_names, push_subscriptions, push_sent,
     site_bots, site_bot_versions, site_decisions, site_trades,
     site_latest_trades, site_oracle_reads, site_portfolio_marks, site_corrections,
     site_seasons, site_season_results, site_trust_scores, site_cards,

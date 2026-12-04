@@ -45,4 +45,15 @@ describe("migrations in order = schema.sql", () => {
     expect((await fresh.query("select season_id from site_season_results")).rows).toEqual([{ season_id: 1 }]);
     expect((await fresh.query("select bot_id from site_leaderboards(0)")).rows).toEqual([]);
   });
+
+  it("0005: the push tables, their columns, constraints, indexes and RLS are the same", async () => {
+    const PUSH = `select c.table_name, c.column_name, c.data_type, c.is_nullable, c.column_default,
+        (select string_agg(pg_get_constraintdef(k.oid), ' | ' order by k.conname) from pg_constraint k where k.conrelid = c.table_name::regclass) as cons,
+        (select string_agg(indexdef, ' | ' order by indexname) from pg_indexes i where i.tablename = c.table_name) as idx,
+        (select relrowsecurity from pg_class where oid = c.table_name::regclass) as rls
+      from information_schema.columns c where c.table_name in ('push_subscriptions', 'push_sent') order by 1, c.ordinal_position`;
+    const rows = (await migrated.query(PUSH)).rows;
+    expect(rows).toHaveLength(11);
+    expect(rows).toEqual((await fresh.query(PUSH)).rows);
+  });
 });

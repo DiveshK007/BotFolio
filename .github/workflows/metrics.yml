@@ -1,0 +1,45 @@
+# Weekly traction report (#180, SPEC §12.4): reads the worker's public /stats and /bots and posts the
+# report as a new comment on issue #180. Week over week comes from the hidden <!-- metrics:{...} --> block
+# in the last report comment, so nothing is committed. Needs no secrets beyond the built-in GITHUB_TOKEN.
+# Local preview: pnpm --filter @botfolio/metrics build && node scripts/metrics/dist/cli.js --dry-run
+name: metrics
+
+on:
+  schedule:
+    # Mondays 04:30 UTC = 10:00 IST. GitHub may start schedules some minutes late.
+    - cron: "30 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: metrics
+  cancel-in-progress: false
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      # No version input: it reads "packageManager": "pnpm@9.12.0" from package.json.
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile --filter @botfolio/metrics
+
+      - name: Build
+        run: pnpm --filter @botfolio/metrics build
+
+      - name: Post the report on #180
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/metrics/dist/cli.js

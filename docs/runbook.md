@@ -204,6 +204,7 @@ If the key leaked, revoke the old address's role first. That stops the attacker 
 | All relayed user actions | `RELAY_ENABLED=false`, restart | `/relay` answers `RELAY_DISABLED`. Nothing is broadcast |
 | Making new bots (persona LLM calls) | `PERSONA_DISABLED=true`, restart | `POST /persona` answers `503 PERSONA_DISABLED`. No LLM call |
 | Talk to a bot | Remove `TALK_ENABLED` in Vercel, redeploy | Chat box hidden; `/api/site/talk` answers `503 talk_disabled` |
+| Owner alerts (web push) | `PUSH_DISABLED=true`, restart | No alerts sent; `/push/subscribe` answers `503 PUSH_DISABLED` |
 | Runner trades | Remove `RUNNER_PRIVATE_KEY`, restart | `slot job not started: needs RUNNER_PRIVATE_KEY`. No decisions, no trades |
 | A runner or committer on-chain | Admin revokes its role (section 6) | Its txs revert at the estimate and nothing is spent |
 
