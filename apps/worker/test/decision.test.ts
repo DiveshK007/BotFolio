@@ -1,3 +1,4 @@
+import { loadBigMoveConfig } from "../src/config";
 import { readFileSync } from "node:fs";
 import { FakeLlmClient, loadLlmConfig, validateJson, type BudgetState, type FakeReply } from "@botfolio/llm";
 import { recoverTypedDataAddress } from "viem";
@@ -252,6 +253,16 @@ describe("decisionPrompt()", () => {
   it("refuses an unknown PROMPT_VERSION", () => {
     expect(() => decisionPrompt("prompt-v9")).toThrow(/PROMPT_VERSION/);
     expect(() => decisionPrompt("toString")).toThrow(/PROMPT_VERSION/);
+  });
+
+  it("prompt-v2 is v1 plus the per-coin and big-move rules, in step with the config defaults (#402)", () => {
+    const v1 = decisionPrompt("prompt-v1").system, v2 = decisionPrompt("prompt-v2").system;
+    expect(v2.startsWith(v1.slice(0, v1.indexOf("- Stay within")))).toBe(true);
+    expect(v2).toContain("compare its holdings pct with max_per_coin_pct");
+    expect(v2).toContain("30% or more of the portfolio is a big move: it waits up to 2 hours");
+    const big = loadBigMoveConfig({});
+    expect([big.buyWeightBps, big.ttlMs]).toEqual([3000, 2 * 3_600_000]);
+    expect(decisionPrompt("prompt-v2").hash).toMatchInlineSnapshot(`"0x025136632d02cce4597f41acaeb283385cee31425f3d7e45cf1d7d1849c7f7ce"`);
   });
 
   it("prompt-v1 never changes", () => {
