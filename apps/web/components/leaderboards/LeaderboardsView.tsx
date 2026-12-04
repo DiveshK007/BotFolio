@@ -279,18 +279,24 @@ function Row({ entry, metric, detail }: { entry: BoardEntry; metric: ReactNode; 
   );
 }
 
+/** Mirrors the loaded frame (season bar, tabs, ten table rows) so the page does not jump when the boards arrive. Static blocks, no shimmer. */
 function Skeleton() {
   return (
-    <div className="mt-6 flex flex-col gap-2" aria-busy="true" aria-label="Loading leaderboards">
-      <div className="mx-auto h-6 w-40 animate-pulse rounded-r1 bg-surface-2" />
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+    <div className="flex flex-col" aria-busy="true" aria-label="Loading leaderboards">
+      <div className="flex h-11 items-center justify-center border-b border-line pb-4">
+        <div className="h-6 w-40 rounded-r1 bg-surface-2" />
+      </div>
+      <div className="mt-6 grid h-[54px] grid-cols-2 gap-1 rounded-r2 border border-line bg-surface p-1 sm:grid-cols-4">
         {[0, 1, 2, 3].map((i) => (
-          <div key={i} className="h-11 animate-pulse rounded-r2 bg-surface-2" />
+          <div key={i} className="rounded-r2 bg-surface-2" />
         ))}
       </div>
-      {[0, 1, 2, 3, 4].map((i) => (
-        <div key={i} className="h-14 animate-pulse rounded-r2 bg-surface-2" />
-      ))}
+      <div className="mt-6 overflow-hidden rounded-r2 border border-line">
+        <div className="hidden h-9 bg-surface-2 sm:block" />
+        {Array.from({ length: 10 }, (_, i) => (
+          <div key={i} className="h-14 border-b border-line bg-surface-2/40 last:border-b-0" />
+        ))}
+      </div>
     </div>
   );
 }

@@ -48,7 +48,7 @@ export default function ProofPage() {
       <main className="mx-auto w-full max-w-[1280px] px-4 pb-24 sm:px-8">
         {/* Full-bleed night band: the margin cancels the main column's padding so the band reaches both viewport edges. */}
         <header className="mb-12 ml-[calc(50%-50vw)] w-screen bg-night text-on-night">
-          <div className="mx-auto grid max-w-[1280px] grid-cols-1 items-center gap-8 px-4 py-12 sm:px-8 md:grid-cols-2 md:py-16">
+          <div className="mx-auto grid max-w-[1280px] grid-cols-1 items-center gap-6 px-4 py-8 sm:px-8 md:grid-cols-2 md:gap-8 md:py-16">
             <div className="flex flex-col gap-5">
               <p className="font-mono text-[13px] text-muted-night">QIE mainnet · chain 1990</p>
               <SplitReveal as="h1" className="font-display text-[clamp(32px,4.6vw,56px)] font-medium leading-[1.04] tracking-[-0.035em]">
@@ -61,7 +61,7 @@ export default function ProofPage() {
               </p>
             </div>
             {/* The only 3D on this route. The box is fixed-height, so the canvas never shifts the layout. */}
-            <div className="h-[280px] overflow-hidden">
+            <div className="h-[240px] overflow-hidden md:h-[280px]">
               <RibbonHero variant="compact" />
             </div>
           </div>

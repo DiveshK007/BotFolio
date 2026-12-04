@@ -1,0 +1,9 @@
+/* Short phones (height under 800 px): the pet shrinks by zoom so the composer and button fit above the fold. */
+@media (max-width: 767px) and (max-height: 800px) {
+  .petWrap {
+    zoom: 0.66;
+  }
+  .card.card {
+    padding: 12px;
+  }
+}

@@ -10,6 +10,7 @@ import { useIsoLayoutEffect, useMotionOK } from "@/components/motion/useMotionOK
 import { useScrollProgress } from "@/components/motion/useScrollProgress";
 import { PetShell } from "@/components/site/home-v3";
 import { SentenceForm } from "./SentenceForm";
+import s from "./Hero.module.css";
 
 // Server markup is `data-reveal="pending"`, so the hero starts hidden only when JS will run. The noscript rule
 // shows it without JS; reduced motion shows it at once; the fallback shows it after 4 s if hydration never comes.
@@ -61,24 +62,24 @@ export function Hero() {
   return (
     <section
       ref={sectionRef}
-      className="band night relative -mt-16 flex flex-col overflow-hidden pt-24! pb-10! lg:min-h-[calc(100svh-120px)] lg:pt-[88px]! lg:pb-6!"
+      className={`${s.band} band night relative -mt-16 flex flex-col overflow-hidden pb-10! lg:min-h-[calc(100svh-120px)] lg:pt-[88px]! lg:pb-6!`}
     >
       <style>{HOLD_CSS}</style>
       <noscript>
         <style>{NOSCRIPT_CSS}</style>
       </noscript>
       {/* Below lg: the ribbon sits under the composer at 200 px, dimmed. From lg: it fills the right ~60% of the band from under the nav down to the band's bottom edge, bleeds off the right, and fades out under the text column. */}
-      <div className="relative order-last h-[200px] opacity-60 lg:order-none lg:h-auto lg:opacity-100 lg:absolute lg:top-[72px] lg:right-0 lg:bottom-0 lg:left-[50%] xl:left-[44%] lg:[mask-image:linear-gradient(to_right,transparent,#000_32%)]">
+      <div className={`${s.ribbon} relative order-last h-[200px] opacity-60 lg:order-none lg:h-auto lg:opacity-100 lg:absolute lg:top-[72px] lg:right-0 lg:bottom-0 lg:left-[50%] xl:left-[44%] lg:[mask-image:linear-gradient(to_right,transparent,#000_32%)]`}>
         <RibbonHero variant="hero" progress={progress} focus={focus} className="h-full!" />
       </div>
 
-      <div className="wrap relative z-10 mt-6 flex w-full flex-col lg:mt-0 lg:flex-1 lg:justify-center">
-        <div className="flex flex-col gap-5 lg:max-w-[520px] xl:max-w-[640px]">
-          <SplitReveal as="h1" hold className="display-xxl max-w-[12ch] md:!text-[clamp(44px,6.4vw,80px)]">
+      <div className={`${s.wrap} wrap relative z-10 mt-6 flex w-full flex-col lg:mt-0 lg:flex-1 lg:justify-center`}>
+        <div className={`${s.column} flex flex-col gap-5 lg:max-w-[520px] xl:max-w-[640px]`}>
+          <SplitReveal as="h1" hold className={`${s.title} display-xxl max-w-[12ch] md:!text-[clamp(44px,6.4vw,80px)]`}>
             Raise an AI trader in one sentence.
           </SplitReveal>
-          <div ref={restRef} data-reveal="pending" className="flex flex-col gap-5">
-            <p className="lede muted max-w-[52ch]">
+          <div ref={restRef} data-reveal="pending" className={`${s.column} flex flex-col gap-5`}>
+            <p className={`${s.lede} lede muted max-w-[52ch]`}>
               $100,000 of play money, zero real money at risk, and every trade settled against QIE&apos;s official mainnet oracle and recorded on QIE.
             </p>
             <section aria-label="Make your bot" id="make-bot">

@@ -1,0 +1,31 @@
+/* Phones under 800 px tall (below lg): the hero stack must put "Make my bot" above the fold at 360x740 and 375x667.
+   Taller phones and desktop keep the DESIGN.md sizes. Scoped under .bf so these beat styles/site-v3.css without !important. */
+:global(.bf) .band.band {
+  padding-top: 96px;
+}
+
+@media (max-width: 767px) and (max-height: 800px) {
+  :global(.bf) .band.band {
+    padding-top: 80px;
+  }
+  :global(.bf) .wrap.wrap {
+    margin-top: 0;
+  }
+  :global(.bf) .column.column {
+    gap: 12px;
+  }
+  .title.title {
+    font-size: clamp(34px, min(9.5vw, 6.2vh), 44px) !important;
+  }
+  .lede.lede {
+    font-size: 16px !important;
+    line-height: 1.35 !important;
+  }
+}
+
+/* Below lg the ribbon sits under the composer; on short phones it is hidden so the composer and button own the first screen. */
+@media (max-width: 1023px) and (max-height: 700px) {
+  .ribbon {
+    display: none;
+  }
+}

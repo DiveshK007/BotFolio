@@ -1,0 +1,4 @@
+/* Watch-party bar reserve. WatchParty sets --watch-bar-h and data-watch-bar on <body> only while the bar is mounted. */
+body[data-watch-bar="on"] {
+  padding-bottom: var(--watch-bar-h, 0px);
+}

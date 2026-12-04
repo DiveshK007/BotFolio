@@ -61,7 +61,7 @@ export function PlayMoneyFooter({ feedback = FEEDBACK }: { feedback?: string | n
         </nav>
         <SiteControls />
       </div>
-      <WordmarkBanner className="mt-12 h-[16vw]" />
+      <WordmarkBanner className="mt-12" />
     </footer>
   );
 }

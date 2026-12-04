@@ -7,6 +7,8 @@ import { assetFocus, type RibbonFocus } from "@/components/three/focus";
 import { DnaBot } from "./DnaBot";
 import { reducedMotion, sfx, track } from "./fx";
 import { PriceAge } from "./ui";
+import css from "./home-v3.module.css";
+import "./watch-party.css";
 
 /* ---------- next decision slot (09/13/17/21 IST) ---------- */
 export function nextSlot(now = new Date()) {
@@ -54,12 +56,12 @@ export function PetShell({ children, onAsset }: { children: ReactNode; onAsset?:
   const poke = () => { const n = (i + 1) % LINES.length; setI(n); setBubble(LINES[n]); setMood("o"); setWob(w => w + 1); sfx("blip"); setTimeout(() => setMood(m => (m === "o" ? "smile" : m)), 380); };
   // hop={wob} replays the one-shot hop on the same DOM node; a remount would reset the pet's assembly and idle state.
   return (
-    <div data-typed={hasTyped || undefined} className="rounded-r2 border border-line-night bg-night-2 p-4 md:p-5" onInput={onInput} onPointerMove={onShake}>
+    <div data-typed={hasTyped || undefined} className={`${css.card} rounded-r2 border border-line-night bg-night-2 p-4 md:p-5`} onInput={onInput} onPointerMove={onShake}>
       {/* One row across the card. Truncates rather than wraps; the full line stays in the DOM for aria-live. */}
       <p className="truncate font-mono text-[13px] leading-snug text-muted-night" aria-live="polite">{bubble}</p>
       {/* Phones stack the pet over a full-width form, so the example chips do not wrap into a narrow column. */}
       <div className="mt-4 flex flex-col items-start gap-4 md:flex-row">
-        <div className="relative shrink-0">
+        <div className={`${css.petWrap} relative shrink-0`}>
           <button className="pet" type="button" aria-label="Poke the bot" onClick={poke} style={{ width: 96, height: 100 }}>
             <DnaBot size={96} seed={seed} hint={hint} mood={mood} assemble={assemble} idle hop={wob} />
           </button>
@@ -160,17 +162,25 @@ export function BotOfWeek({ id, name, dnaSeed, line, stat, example, href }: { id
 
 /* ---------- Watch party: banner 5 minutes before each call ---------- */
 export function WatchParty() {
-  const [now, setNow] = useState<number | null>(null); const [open, setOpen] = useState(false);
+  const [now, setNow] = useState<number | null>(null); const [open, setOpen] = useState(false); const barRef = useRef<HTMLDivElement>(null);
   useEffect(() => { const first = setTimeout(() => setNow(Date.now()), 0); const id = setInterval(() => setNow(Date.now()), 1000); return () => { clearTimeout(first); clearInterval(id); }; }, []);
   useEffect(() => { const k = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false); addEventListener("keydown", k); return () => removeEventListener("keydown", k); }, []);
-  if (now === null) return null;
-  const s = nextSlot(new Date(now)), sec = Math.floor(s.ms / 1000);
-  if (s.ms > 5 * 60000) return null;
+  const s = now === null ? null : nextSlot(new Date(now));
+  const show = !!s && s.ms <= 5 * 60000;
+  // Reserve the bar's height as body padding while it is mounted, so it never covers the footer. Removed when the bar goes.
+  useEffect(() => {
+    const el = barRef.current; if (!el) return;
+    const set = () => { document.documentElement.style.setProperty("--watch-bar-h", `${el.offsetHeight}px`); document.body.dataset.watchBar = "on"; };
+    set(); const ro = new ResizeObserver(set); ro.observe(el);
+    return () => { ro.disconnect(); delete document.body.dataset.watchBar; document.documentElement.style.removeProperty("--watch-bar-h"); };
+  }, [show]);
+  if (!s || !show) return null;
+  const sec = Math.floor(s.ms / 1000);
   const txt = `${String(Math.floor(sec / 60)).padStart(2, "0")}:${String(sec % 60).padStart(2, "0")}`;
   return (
     <div className="bf">
       {/* Fixed, not in flow: appearing in flow pushed the whole page down when a call was 5 minutes away. */}
-      <div className="fixed inset-x-0 bottom-0 z-[var(--z-ticker)] flex flex-wrap items-center justify-center gap-x-4 gap-y-2 border-t border-line-night bg-night px-4 py-3 text-on-night">
+      <div ref={barRef} className="fixed inset-x-0 bottom-0 z-[var(--z-ticker)] flex flex-wrap items-center justify-center gap-x-4 gap-y-2 border-t border-line-night bg-night px-4 py-3 text-on-night">
         {/* `.bf .mono-label` sets the light-theme muted colour, which fails contrast on the night bar; force the night token. */}
         <span className="mono-label !text-muted-night">Live call in</span>
         <span className="font-mono text-[18px] tabular-nums">{txt}</span>

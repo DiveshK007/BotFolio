@@ -17,6 +17,7 @@ const HEAD = "font-display text-[clamp(28px,3vw,36px)] font-medium leading-[1.15
 const BODY = "flex min-w-0 flex-col gap-4 md:col-span-8";
 const LIST = "divide-y divide-line border-y border-line";
 const n = (v: number) => v.toLocaleString("en-US");
+const NOT_LIVE_TILES = ["Wallets that created a bot", "User-signed txs", "Active wallets, last 30 days", "Wallets active in 2+ seasons", "Active wallets, last 7 days", "Wallets that signed anything"];
 
 // SPEC §11 user-signed tx metric (#92). Server-rendered from the worker's public GET /stats (#107).
 export default async function StatsPage() {
@@ -24,7 +25,7 @@ export default async function StatsPage() {
   return (
     <>
       <SiteHeader current="/stats" />
-      <main className="mx-auto w-full max-w-[1280px] px-4 pb-24 sm:px-8">
+      <main className="mx-auto w-full max-w-[1280px] px-4 pb-24 sm:px-8 min-h-[calc(100svh-160px)]">
         <header className="grid grid-cols-1 gap-6 border-b border-line py-12 md:grid-cols-12 md:items-end md:py-16">
           <div className="flex flex-col gap-4 md:col-span-9">
             <h1 className="font-display text-[clamp(32px,4.6vw,56px)] font-medium leading-[1.04] tracking-[-0.035em]">
@@ -47,6 +48,17 @@ export default async function StatsPage() {
                   ? "They go live with the contracts on QIE mainnet. Check back soon."
                   : "The numbers didn't come back. Try again in a minute. Every tx is on QIE mainnet either way."}
               </p>
+              {result.kind === "not_live" && (
+                // Same tiles as the live view, with no number in them: nothing is counted until the contracts are live.
+                <ul aria-label="Metrics, not live yet" className="grid grid-cols-2 gap-px overflow-hidden rounded-r2 border border-line bg-line sm:grid-cols-3">
+                  {NOT_LIVE_TILES.map(label => (
+                    <li key={label} className="flex flex-col gap-2 bg-surface p-5">
+                      <span className="font-display text-[clamp(24px,3vw,32px)] font-medium leading-none tracking-[-0.02em] text-muted">Not live yet</span>
+                      <span className="text-sm text-muted">{label}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
           </section>
         )}

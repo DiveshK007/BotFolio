@@ -10,11 +10,16 @@ export function Wordmark({ className = "", compact = false }: { className?: stri
   );
 }
 
-/** Giant footer wordmark. Decorative; the footer clips its bottom edge. */
+/**
+ * Giant footer wordmark. Decorative; the footer clips its bottom edge.
+ * Crop: the box is 0.54em tall at 28vw, i.e. 75% of the cap height (0.72em) shows and a straight cut takes the rest.
+ * Metrics for Geist 500 (measured): baseline sits 0.85em below the line-box top at line-height 1, caps are 0.72em tall,
+ * so the -0.13em margin puts the cap top on the box top. Sizing is in em, so 1024, 1440 and 390 crop the same way.
+ */
 export function WordmarkBanner({ className = "" }: { className?: string }) {
   return (
-    <div aria-hidden="true" className={`pointer-events-none select-none overflow-hidden whitespace-nowrap font-display font-medium text-surface-2 ${className}`}>
-      <span className="block text-center text-[28vw] leading-[.8] tracking-[-0.06em]">BotFolio</span>
+    <div aria-hidden="true" className={`pointer-events-none select-none overflow-hidden whitespace-nowrap font-display font-medium text-surface-2 text-[28vw] h-[0.54em] ${className}`}>
+      <span className="-mt-[0.13em] block text-center leading-none tracking-[-0.06em]">BotFolio</span>
     </div>
   );
 }
