@@ -21,12 +21,14 @@
     "jose": "^6.2.0",
     "node-cron": "^4.6.0",
     "pg": "^8.16.0",
-    "viem": "^2.58.4"
+    "viem": "^2.58.4",
+    "web-push": "3.6.7"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.5.0",
     "@types/node": "^20.19.43",
     "@types/pg": "^8.15.0",
+    "@types/web-push": "3.6.4",
     "tsup": "^9.0.0",
     "tsx": "^4.19.0",
     "typescript": "npm:@typescript/typescript6@6.0.2",
