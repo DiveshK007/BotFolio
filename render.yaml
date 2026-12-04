@@ -115,3 +115,10 @@ services:
         sync: false
       - key: LOW_BALANCE_ALERT_QIE
         value: "2"
+      # owner web push (#94): without all three VAPID values push is off and logged once
+      - key: VAPID_PUBLIC_KEY
+        sync: false
+      - key: VAPID_PRIVATE_KEY
+        sync: false
+      - key: VAPID_SUBJECT
+        sync: false
