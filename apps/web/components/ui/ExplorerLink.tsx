@@ -6,7 +6,7 @@ type ExplorerLinkProps =
   | { address: string; tx?: never; label?: string };
 
 const chip =
-  "inline-flex max-w-full items-center gap-1 rounded-full border border-line bg-surface-2 px-2.5 py-1 font-mono text-xs";
+  "inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-r1 border border-line bg-surface px-2 py-1 font-mono text-xs sm:min-h-8";
 
 /**
  * Explorer-link chip → https://mainnet.qie.digital (SPEC §5.5).
@@ -27,7 +27,7 @@ export function ExplorerLink(props: ExplorerLinkProps) {
   const href = props.tx !== undefined ? explorerTx(value) : explorerAddress(value);
   return (
     <a
-      className={`${chip} text-accent-ink hover:border-accent`}
+      className={`${chip} text-accent-ink hover:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent`}
       href={href}
       target="_blank"
       rel="noopener noreferrer"
