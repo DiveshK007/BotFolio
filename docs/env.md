@@ -34,9 +34,12 @@ Secret = must only ever be in the Render or Vercel dashboard (or your local `.en
 | `LLM_MONTHLY_BUDGET_USD` | no | `4`: past it the bots rest and hold instead of spending more (the account holds $5) |
 | `ALERT_WEBHOOK_URL` | **yes** | a Slack or Discord incoming webhook (anyone with it can post) |
 | `LOW_BALANCE_ALERT_QIE` | no | `2` |
+| `VAPID_PUBLIC_KEY` | no | owner alerts (#94). Make the pair once: `npx web-push@3.6.7 generate-vapid-keys`. Same value as the web's `NEXT_PUBLIC_VAPID_PUBLIC_KEY` |
+| `VAPID_PRIVATE_KEY` | **yes** | the private half of that pair. A new pair means every owner turns alerts on again |
+| `VAPID_SUBJECT` | no | `mailto:` a contact address, or the app's https URL (push services use it to reach us) |
 | `PORT` | no | set by Render |
 
-Optional, with safe defaults in code: `LLM_MODEL_DECISION`, `LLM_MODEL_PERSONA`, `LLM_MODEL_V2`, `LLM_TEMPERATURE`, `LLM_TIMEOUT_MS`, `PROMPT_VERSION`, `ORACLE_REFRESH_MS`, `BIG_MOVE_*`, `RELAY_MAX_PER_USER_PER_DAY`, `RELAY_MAX_GLOBAL_PER_HOUR`, `NEW_BOTS_PER_IP_PER_DAY`, and the kill switches `PERSONA_DISABLED`, `BIG_MOVES_DISABLED`, `DAILY_CALL_DISABLED`, `BOT_PAGE_DISABLED`, `LEADERBOARDS_DISABLED`, `STATS_DISABLED`, `TRUST_DISABLED` (`runbook.md`).
+Optional, with safe defaults in code: `LLM_MODEL_DECISION`, `LLM_MODEL_PERSONA`, `LLM_MODEL_V2`, `LLM_TEMPERATURE`, `LLM_TIMEOUT_MS`, `PROMPT_VERSION`, `ORACLE_REFRESH_MS`, `BIG_MOVE_*`, `RELAY_MAX_PER_USER_PER_DAY`, `RELAY_MAX_GLOBAL_PER_HOUR`, `NEW_BOTS_PER_IP_PER_DAY`, and the kill switches `PERSONA_DISABLED`, `BIG_MOVES_DISABLED`, `DAILY_CALL_DISABLED`, `BOT_PAGE_DISABLED`, `LEADERBOARDS_DISABLED`, `STATS_DISABLED`, `TRUST_DISABLED`, `PUSH_DISABLED` (`runbook.md`).
 
 **Database connections (#351).** The worker is the only database client. In session mode the Supabase pooler gives each client its own slot and refuses clients past its pool size with `EMAXCONNSESSION`. We assume that limit is 15, the small-tier default (**UNVERIFIED** for our project: Supabase → Database → Settings → Pool size). The worker's pools add up to exactly 15, and a unit test keeps them there. The caps are `POOL_MAX` in `apps/worker/src/database-url.ts`, not env variables:
 
@@ -64,6 +67,7 @@ All of these are public (they end up in the browser bundle), so only addresses a
 | `NEXT_PUBLIC_PRIVY_APP_ID` | same App ID as the worker |
 | `NEXT_PUBLIC_QIE_RPC_URLS` | optional; the browser's RPC list (defaults to the 5 mainnet RPCs) |
 | `NEXT_PUBLIC_QIE_EXPLORER_URL` | optional; `https://mainnet.qie.digital` |
+| `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | optional; the worker's `VAPID_PUBLIC_KEY` (public by design). Shows "Turn on alerts" on /me; hidden when empty (#94) |
 | `APP_URL` | the production URL (server-side: card and share links) |
 | `SITE_DATA_MODE` | `live` once contracts and the worker are up (default `example` shows labelled sample data) |
 | `SUPABASE_URL` | Supabase Project URL (server-side reads of the public `site_*` views in live mode) |
