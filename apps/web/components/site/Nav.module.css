@@ -1,0 +1,247 @@
+/* Site nav chrome (DESIGN.md "Nav"; the full-pill shape is an owner-approved exception for the nav only).
+   Tone is set once on .bar through custom properties; every child reads them, so colour changes
+   (night hero -> paper, light -> dark theme) are plain transitions. */
+
+.bar {
+  --fg: var(--ink);
+  --chip-bg: color-mix(in srgb, var(--paper) 72%, transparent);
+  --chip-line: color-mix(in srgb, var(--ink) 18%, transparent);
+  --chip-hover-bg: var(--ink);
+  --chip-hover-fg: var(--paper);
+  --pill-bg: var(--ink);
+  --pill-fg: var(--paper);
+  --pill-line: transparent;
+
+  position: sticky;
+  top: 0;
+  z-index: var(--z-header, 40);
+  width: 100%;
+  height: 64px;
+  color: var(--fg);
+  pointer-events: none; /* the bar never blocks the page; each control turns it back on */
+  transition: color var(--dur-base) var(--ease-out);
+}
+
+/* Dark theme: ink is light, so an ink pill would be light-on-light text. Use a lifted surface instead. */
+:global(html[data-theme="dark"]) .bar {
+  --pill-bg: var(--surface-2);
+  --pill-fg: var(--ink);
+  --pill-line: var(--line-2);
+}
+
+/* Over the dark hero. More specific than the dark-theme rule above so it always wins. */
+:global(html[data-theme]) .bar[data-dark="true"] {
+  --fg: #f4f5fa;
+  --chip-bg: rgba(8, 10, 28, 0.6); /* opaque enough to keep text legible when the hero ribbon passes under */
+  --chip-line: rgba(255, 255, 255, 0.24);
+  --chip-hover-bg: #f4f5fa;
+  --chip-hover-fg: #080a1c;
+  --pill-bg: #0f1228;
+  --pill-fg: #f4f5fa;
+  --pill-line: #23263c;
+}
+
+/* Paper fill once the page is scrolled past the hero: headings never run behind the bar. */
+.fill {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: color-mix(in srgb, var(--paper) 92%, transparent);
+  backdrop-filter: blur(12px) saturate(1.1);
+  -webkit-backdrop-filter: blur(12px) saturate(1.1);
+  border-bottom: 1px solid var(--line);
+  opacity: 0;
+  transition: opacity var(--dur-base) var(--ease-out);
+}
+.fill[data-on="true"] {
+  opacity: 1;
+}
+
+/* Outlined translucent chip: wordmark, theme toggle, menu button. 44 px under 980 px, 36 px above. */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 44px;
+  border: 1px solid var(--chip-line);
+  border-radius: 999px;
+  background: var(--chip-bg);
+  color: var(--fg);
+  backdrop-filter: blur(14px) saturate(1.2);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+  pointer-events: auto;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-base) var(--ease-out),
+    border-color var(--dur-base) var(--ease-out),
+    color var(--dur-base) var(--ease-out);
+}
+@media (hover: hover) {
+  .chip:hover {
+    border-color: var(--chip-hover-bg);
+    background: var(--chip-hover-bg);
+    color: var(--chip-hover-fg);
+  }
+}
+.mark {
+  gap: 8px;
+  padding-inline: 16px;
+  font-size: 14px;
+  font-weight: 500;
+}
+.round {
+  width: 44px;
+  padding: 0;
+}
+
+/* Right cluster text pieces. */
+.text {
+  display: none;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 4px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--fg);
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 4px;
+  pointer-events: auto;
+  transition: text-decoration-color var(--dur-fast) var(--ease-out);
+}
+.text:hover {
+  text-decoration-color: currentColor;
+}
+.play {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 8px;
+  border: 1px solid var(--chip-line);
+  border-radius: 4px;
+  background: var(--chip-bg);
+  color: var(--fg);
+  font-family: var(--f-mono);
+  font-size: 12px;
+  backdrop-filter: blur(14px) saturate(1.2);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+  pointer-events: auto;
+  transition:
+    background-color var(--dur-base) var(--ease-out),
+    border-color var(--dur-base) var(--ease-out);
+}
+@media (max-width: 379px) {
+  .play {
+    display: none; /* the drawer and every page footer carry it; keeps 360 px free of overflow */
+  }
+}
+
+/* The centre pill. */
+.pill {
+  display: none;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--pill-bg);
+  color: var(--pill-fg);
+  box-shadow: inset 0 0 0 1px var(--pill-line);
+  pointer-events: auto;
+  transition:
+    background-color var(--dur-base) var(--ease-out),
+    color var(--dur-base) var(--ease-out),
+    box-shadow var(--dur-base) var(--ease-out);
+}
+.links {
+  display: flex;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 12px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 16px;
+  color: color-mix(in srgb, var(--pill-fg) 68%, transparent);
+  transition: color var(--dur-fast) var(--ease-out);
+}
+.link:hover,
+.link:focus-visible,
+.link[aria-current="page"] {
+  color: var(--pill-fg);
+}
+.link:focus-visible {
+  outline: 2px solid var(--pill-fg);
+  outline-offset: -2px;
+}
+.label {
+  position: relative;
+}
+/* Sliding highlight (framer layoutId moves it between links). Radius is set in the style prop so framer can correct it while scaling. */
+.hl {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--pill-fg) 16%, transparent);
+}
+.cmd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 32px;
+  padding-inline: 4px;
+  border-radius: 999px;
+  color: var(--pill-fg);
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+.cmd:hover {
+  background: color-mix(in srgb, var(--pill-fg) 12%, transparent);
+}
+.cmd:focus-visible {
+  outline: 2px solid var(--pill-fg);
+  outline-offset: -2px;
+}
+.kbd {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 24px;
+  padding-inline: 8px;
+  border: 1px solid color-mix(in srgb, var(--pill-fg) 22%, transparent);
+  border-radius: 4px;
+  font: inherit;
+}
+.keys {
+  font-family: var(--f-mono);
+  font-size: 12px;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+@media (min-width: 980px) {
+  .pill {
+    display: flex;
+  }
+  .text {
+    display: inline-flex;
+  }
+  .chip {
+    height: 36px;
+  }
+  .round {
+    width: 36px;
+  }
+  .burger {
+    display: none; /* unlayered CSS beats Tailwind's layered utilities, so hide it here, not with min-[980px]:hidden */
+  }
+}
+
+/* Command menu input: the row draws the focus ring, so drop the global outline (unlayered, so Tailwind's outline-none cannot beat it). */
+.search:focus-visible {
+  outline: none;
+}
