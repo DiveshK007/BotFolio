@@ -13,6 +13,7 @@ import { fetchBigMoves, fetchDailyCall, fetchOwner, type DailyCallToday, type Ow
 import { createChainClient } from "@/lib/relay-call";
 import { shortHex } from "@/lib/format";
 import { signOut, useSession, type WalletSession } from "@/lib/wallet";
+import { AlertsToggle } from "./AlertsToggle";
 import { BigMoveCard } from "./BigMoveCard";
 import { DailyCallCard } from "./DailyCallCard";
 import { ChallengeButton, CorrectCall, PauseToggle, type OwnerCtx } from "./OwnerActions";
@@ -160,6 +161,7 @@ export function MeView({ data, ctx, now, onReload }: { data: MeData; ctx: OwnerC
           Your controls
         </h2>
         <PauseToggle ctx={ctx} botId={botId} status={page.bot.status} />
+        <AlertsToggle ctx={ctx} />
         <Link href={`/bot/${botId}`} className="min-h-11 self-start font-semibold text-accent-ink">
           See its public page
         </Link>
