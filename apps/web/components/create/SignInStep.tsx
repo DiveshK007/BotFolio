@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { PrimaryButton } from "./controls";
+import { CARD, GHOST, PrimaryButton, SECTION_TITLE } from "./controls";
 
 export type SignInKind = "passkey" | "qie";
 
@@ -42,28 +42,28 @@ export function SignInStep({ blocked, busy, options, onSignIn }: SignInStepProps
 
   if (blocked) {
     return (
-      <section role="status" className="rounded-r3 border border-line bg-amber-soft p-4">
-        <h2 className="font-semibold text-amber">Bot creation isn&apos;t live yet</h2>
-        <p className="mt-1 text-sm">{blocked}</p>
+      <section role="status" className={CARD}>
+        <h2 className={SECTION_TITLE}>Bot creation isn&apos;t live yet</h2>
+        <p className="text-sm">{blocked}</p>
       </section>
     );
   }
 
   const locked = !confirmed || busy !== null;
   return (
-    <section className="flex flex-col gap-2 rounded-r3 border border-line bg-surface p-4 shadow-card">
-      <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm">
+    <section className={`${CARD} gap-3`}>
+      <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm">
         <input
           type="checkbox"
           checked={confirmed}
           disabled={busy !== null}
           onChange={(e) => setConfirmed(e.target.checked)}
-          className="size-5 shrink-0 accent-accent"
+          className="size-5 shrink-0 accent-ink"
         />
         <span>
           I&apos;m 18+ and accept the{" "}
           {/* New tab, so reading the terms doesn't lose the bot card. */}
-          <Link href="/terms" target="_blank" rel="noopener" className="font-semibold text-accent-ink underline">
+          <Link href="/terms" target="_blank" rel="noopener" className="font-medium text-accent-ink underline underline-offset-4">
             Terms of use
           </Link>
           .
@@ -84,7 +84,7 @@ export function SignInStep({ blocked, busy, options, onSignIn }: SignInStepProps
             type="button"
             disabled={locked}
             onClick={() => onSignIn("qie")}
-            className="inline-flex h-12 w-full items-center justify-center rounded-full border border-line bg-surface px-6 font-semibold text-ink disabled:cursor-not-allowed disabled:opacity-60"
+            className={`${GHOST} h-12 w-full`}
           >
             {busy === "qie" ? "Check your wallet…" : "Connect QIE Wallet"}
           </button>
@@ -95,7 +95,7 @@ export function SignInStep({ blocked, busy, options, onSignIn }: SignInStepProps
       <p className="text-center text-xs text-muted">No seed phrase, no gas. You never pay.</p>
       <p className="text-center text-xs text-muted">
         We keep your wallet address and login ID, not your email.{" "}
-        <Link href="/privacy" target="_blank" rel="noopener" className="underline">
+        <Link href="/privacy" target="_blank" rel="noopener" className="underline underline-offset-4">
           Privacy policy
         </Link>
       </p>

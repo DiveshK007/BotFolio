@@ -1,9 +1,11 @@
 "use client";
 
 import { approvedOrderFromJson } from "@botfolio/shared";
+import { AnimatePresence, motion } from "framer-motion";
 import { useState } from "react";
 import { zeroHash } from "viem";
-import { ErrorNote, PrimaryButton } from "@/components/create/controls";
+import { CARD, ErrorNote, fadeProps, GHOST, PrimaryButton, SECTION_TITLE } from "@/components/create/controls";
+import { useMotionOK } from "@/components/motion/useMotionOK";
 import { userMessage } from "@/lib/errors";
 import { assetName } from "@/lib/format";
 import { countdown, shrinkBigMove, type PendingBigMove } from "@/lib/owner";
@@ -33,6 +35,7 @@ export function BigMoveCard({ ctx, move, now }: { ctx: OwnerCtx; move: PendingBi
   const order = approvedOrderFromJson(move.signed.order);
   const decided = relay.phase.name === "done" || Boolean(shrunk?.note);
   const busy = relay.busy || Boolean(shrunk?.busy);
+  const ok = useMotionOK();
 
   async function allow() {
     setChoice("allow");
@@ -52,8 +55,9 @@ export function BigMoveCard({ ctx, move, now }: { ctx: OwnerCtx; move: PendingBi
   }
 
   return (
-    <section aria-label="Big move waiting for you" className="flex flex-col gap-3 rounded-r3 border-2 border-sun bg-sun-soft p-4">
-      <h2 className="font-display text-xl font-extrabold [overflow-wrap:anywhere]">
+    <section aria-label="Big move waiting for you" className={`${CARD} border-ink`}>
+      <p className="font-mono text-xs text-muted">Waiting for you</p>
+      <h2 className={`${SECTION_TITLE} [overflow-wrap:anywhere]`}>
         <bdi>{bigMoveLine(move)}</bdi>
       </h2>
       {move.reason && (
@@ -66,19 +70,21 @@ export function BigMoveCard({ ctx, move, now }: { ctx: OwnerCtx; move: PendingBi
           {left > 0 ? `Decide within ${countdown(left)}. After that your bot sends a safe size instead.` : "Time's up: your bot sends a safe size instead."}
         </p>
       )}
-      {!decided && left > 0 && (
-        <div className="grid grid-cols-1 gap-2 min-[360px]:grid-cols-3">
-          <PrimaryButton disabled={busy || !ctx.config.targets.PaperLedger} onClick={allow}>
-            Allow
-          </PrimaryButton>
-          <button type="button" disabled={busy} onClick={shrink} className="min-h-12 rounded-full border border-line bg-surface px-3 text-sm font-semibold disabled:opacity-60">
-            Shrink to safe size
-          </button>
-          <button type="button" disabled={busy || !ctx.config.targets.SeasonLedger} onClick={block} className="min-h-12 rounded-full border border-down px-3 text-sm font-semibold text-down disabled:opacity-60">
-            Block
-          </button>
-        </div>
-      )}
+      <AnimatePresence mode="wait" initial={false}>
+        {!decided && left > 0 && (
+          <motion.div key="choices" {...fadeProps(ok)} className="grid grid-cols-1 gap-2 min-[360px]:grid-cols-3">
+            <PrimaryButton disabled={busy || !ctx.config.targets.PaperLedger} onClick={allow}>
+              Allow
+            </PrimaryButton>
+            <button type="button" disabled={busy} onClick={shrink} className={`${GHOST} px-3`}>
+              Shrink to safe size
+            </button>
+            <button type="button" disabled={busy || !ctx.config.targets.SeasonLedger} onClick={block} className={`${GHOST} border-down px-3 text-down`}>
+              Block
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
       <ActionStatus
         phase={relay.phase}
         done={choice === "allow" ? "Your signed trade is on QIE, priced by QIE's official mainnet oracle." : "Blocked. Your bot won't make this move."}

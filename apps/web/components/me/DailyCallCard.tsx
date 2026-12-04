@@ -2,6 +2,10 @@
 
 import { useState } from "react";
 import type { SignedDailyCallBotView } from "@botfolio/shared";
+import { motion } from "framer-motion";
+import { CARD, SECTION_TITLE } from "@/components/create/controls";
+import { DUR, EASE_OUT } from "@/components/motion/tokens";
+import { useMotionOK } from "@/components/motion/useMotionOK";
 import { ExplorerLink } from "@/components/ui/ExplorerLink";
 import { userMessage } from "@/lib/errors";
 import { istTime } from "@/lib/bot-record";
@@ -9,7 +13,6 @@ import { viewForPick, type DailyCallState, type OwnerBot } from "@/lib/owner";
 import type { OwnerCtx } from "./OwnerActions";
 import { ActionStatus, NotLive, useRelay } from "./relay-ui";
 
-const card = "flex flex-col gap-3 rounded-r3 border border-line bg-surface p-4 shadow-card";
 const word = (up: boolean) => (up ? "Up" : "Down");
 const IST_MS = 19_800_000;
 /** 21:00 IST on `now`'s IST day: the settle slot (SPEC §4.7). */
@@ -64,6 +67,7 @@ export function DailyCallCard({
   now: number;
 }) {
   const relay = useRelay(ctx.config, ctx.session);
+  const ok = useMotionOK();
   const [pick, setPick] = useState<boolean | null>(null);
   const [view, setView] = useState<SignedDailyCallBotView | null>(null);
   const [locked, setLocked] = useState(false);
@@ -108,9 +112,17 @@ export function DailyCallCard({
               aria-pressed={pick === up}
               disabled={!canPick}
               onClick={() => choose(up)}
-              className={`min-h-12 rounded-full border-2 font-display text-lg font-extrabold disabled:opacity-60 ${up ? "border-up text-up" : "border-down text-down"} ${pick === up ? "bg-surface-2" : ""}`}
+              className={`relative min-h-12 overflow-hidden rounded-r2 border font-mono text-[15px] uppercase tracking-[0.06em] disabled:opacity-60 ${up ? "border-up text-up" : "border-down text-down"}`}
             >
-              {up ? "▲ Up" : "▼ Down"}
+              {pick === up && (
+                <motion.span
+                  layoutId={`daily-pick-${bot.botId}`}
+                  aria-hidden="true"
+                  className="absolute inset-0 bg-surface-2"
+                  transition={{ duration: ok ? DUR.base : 0, ease: EASE_OUT }}
+                />
+              )}
+              <span className="relative">{up ? "▲ Up" : "▼ Down"}</span>
             </button>
           ))}
         </div>
@@ -130,9 +142,9 @@ export function DailyCallCard({
   }
 
   return (
-    <section aria-labelledby="daily-call" className={card}>
+    <section aria-labelledby="daily-call" className={CARD}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id="daily-call" className="font-display text-xl font-extrabold">
+        <h2 id="daily-call" className={SECTION_TITLE}>
           You vs your bot
         </h2>
         <p className="text-sm">

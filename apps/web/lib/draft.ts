@@ -9,6 +9,9 @@ const KEY = "bf-draft-sentence";
 // Backup for browsers that block storage. It survives client-side navigation, not a reload.
 let inMemory = "";
 
+// Same-page listeners, so a view that shows the draft re-reads it after saveDraft (router.push to the page it is on does not re-render).
+const listeners = new Set<() => void>();
+
 export function saveDraft(sentence: string): void {
   inMemory = sentence;
   try {
@@ -16,6 +19,14 @@ export function saveDraft(sentence: string): void {
   } catch {
     // Storage blocked: the in-memory copy is enough for S1 → S2.
   }
+  listeners.forEach((l) => l());
+}
+
+export function subscribeDraft(onChange: () => void): () => void {
+  listeners.add(onChange);
+  return () => {
+    listeners.delete(onChange);
+  };
 }
 
 export function readDraft(): string {

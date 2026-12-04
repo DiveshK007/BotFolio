@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import type { Hex } from "viem";
-import { ErrorNote, PrimaryButton } from "@/components/create/controls";
+import { CARD, ErrorNote, GHOST, PrimaryButton, SECTION_TITLE, TEXT_ACTION } from "@/components/create/controls";
 import { ExplorerLink } from "@/components/ui/ExplorerLink";
 import type { OwnerConfig } from "@/lib/config";
 import { FlowError, userMessage } from "@/lib/errors";
@@ -93,7 +93,7 @@ export function ActionStatus({ phase, done, onRecheck }: { phase: RelayPhase; do
     <div className="flex flex-col gap-2">
       <ErrorNote>{phase.message}</ErrorNote>
       {phase.code === "TERMS_NOT_ACCEPTED" && (
-        <Link href="/" className="inline-flex min-h-11 items-center self-start font-semibold text-accent-ink">
+        <Link href="/" className={`${TEXT_ACTION} self-start`}>
           Confirm you&apos;re 18+ and accept the Terms
         </Link>
       )}
@@ -101,7 +101,7 @@ export function ActionStatus({ phase, done, onRecheck }: { phase: RelayPhase; do
         <p className="flex flex-wrap items-center gap-2 text-sm text-muted">
           Your tx: <ExplorerLink tx={phase.txHash} />
           {onRecheck && (
-            <button type="button" onClick={onRecheck} className="min-h-11 font-semibold text-accent-ink">
+            <button type="button" onClick={onRecheck} className={TEXT_ACTION}>
               Check again
             </button>
           )}
@@ -110,8 +110,6 @@ export function ActionStatus({ phase, done, onRecheck }: { phase: RelayPhase; do
     </div>
   );
 }
-
-const card = "rounded-r3 border border-line bg-surface p-4 shadow-card";
 
 export type Wallets = Record<SignInKind, Wallet>;
 
@@ -125,10 +123,10 @@ export function SignInCard({ why, wallets: given }: { why: string; wallets?: Wal
   const [error, setError] = useState<string | null>(null);
   if (!wallets.passkey.available && !wallets.qie.available) {
     return (
-      <section role="status" className="rounded-r3 border border-line bg-amber-soft p-4">
-        <h2 className="font-semibold text-amber">Sign-in isn&apos;t live yet</h2>
-        <p className="mt-1 text-sm">Sign-in isn&apos;t switched on on this site yet. Every bot&apos;s public page still works.</p>
-        <Link href="/leaderboards" className="mt-2 inline-flex min-h-11 items-center font-semibold text-accent-ink">
+      <section role="status" className={CARD}>
+        <h2 className={SECTION_TITLE}>Sign-in isn&apos;t live yet</h2>
+        <p className="text-sm">Sign-in isn&apos;t switched on on this site yet. Every bot&apos;s public page still works.</p>
+        <Link href="/leaderboards" className={`${TEXT_ACTION} self-start`}>
           See the leaderboards
         </Link>
       </section>
@@ -143,7 +141,7 @@ export function SignInCard({ why, wallets: given }: { why: string; wallets?: Wal
       .finally(() => setBusy(null));
   }
   return (
-    <section className={`${card} flex flex-col gap-3`}>
+    <section className={CARD}>
       <p className="text-sm">{why}</p>
       {wallets.passkey.available && (
         <PrimaryButton disabled={busy !== null} onClick={() => signIn("passkey")}>
@@ -151,12 +149,7 @@ export function SignInCard({ why, wallets: given }: { why: string; wallets?: Wal
         </PrimaryButton>
       )}
       {wallets.qie.available && (
-        <button
-          type="button"
-          disabled={busy !== null}
-          onClick={() => signIn("qie")}
-          className="inline-flex h-12 w-full items-center justify-center rounded-full border border-line bg-surface px-6 font-semibold text-ink disabled:opacity-60"
-        >
+        <button type="button" disabled={busy !== null} onClick={() => signIn("qie")} className={`${GHOST} h-12 w-full`}>
           {busy === "qie" ? "Check your wallet…" : "Connect QIE Wallet"}
         </button>
       )}
@@ -177,5 +170,5 @@ export function SessionLoading() {
 
 /** Shown in place of an action whose contract or worker isn't connected yet. */
 export function NotLive({ children }: { children: ReactNode }) {
-  return <p className="rounded-r2 bg-surface-2 p-3 text-sm text-muted">{children}</p>;
+  return <p className="rounded-r2 bg-surface-2 p-4 text-sm text-muted">{children}</p>;
 }

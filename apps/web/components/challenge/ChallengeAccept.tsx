@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { isAddressEqual } from "viem";
-import { PrimaryButton } from "@/components/create/controls";
+import { PRIMARY_LINK, PrimaryButton } from "@/components/create/controls";
 import { ActionStatus, NotLive, SessionLoading, SignInCard, useRelay } from "@/components/me/relay-ui";
 import { getOwnerConfig } from "@/lib/config";
 import { savePendingChallenge } from "@/lib/draft";
@@ -16,14 +16,10 @@ import { useSession } from "@/lib/wallet";
 function MakeBot({ code }: { code: PublicChallenge["code"] }) {
   return (
     <>
-      <Link
-        href="/"
-        onClick={() => savePendingChallenge(shortCode(code))}
-        className="inline-flex h-12 items-center justify-center rounded-full bg-accent px-6 font-semibold text-on-accent"
-      >
+      <Link href="/" onClick={() => savePendingChallenge(shortCode(code))} className={PRIMARY_LINK}>
         Make a bot in 30 seconds
       </Link>
-      <p className="text-center text-xs text-muted">You come straight back here to accept.</p>
+      <p className="text-xs text-muted">You come straight back here to accept.</p>
     </>
   );
 }
