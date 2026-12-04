@@ -19,4 +19,4 @@ Node 22.6+ (type stripping is needed: the script imports `lib/dna.ts` and `lib/s
 
 ## Content rules
 
-Every word and number comes from `components/site/demos.tsx` (HowItWorks, CoachDemo), `lib/sentence.ts`, `lib/site/sample.ts` or `SPEC.md`. Sample values (bot name, rounds, ages, hashes, the bot's reply) carry an `EXAMPLE` tag on the plate. Feed pairs, max ages, contract calls, limit ranges and the Gold feed address are real (SPEC §0.2, §4). When that copy changes, update the plate and its `facts` in `PLATES` together.
+Every word and number comes from `components/site/HowDrum.tsx` (COPY), `components/site/demos.tsx` (CoachDemo), `lib/sentence.ts`, `lib/site/sample.ts` or `SPEC.md`. Sample values (bot name, rounds, ages, hashes, the bot's reply) carry an `EXAMPLE` tag on the plate. Feed pairs, max ages, contract calls, limit ranges and the Gold feed address are real (SPEC §0.2, §4). When that copy changes, update the plate and its `facts` in `PLATES` together.

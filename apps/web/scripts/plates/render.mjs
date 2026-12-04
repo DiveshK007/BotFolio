@@ -5,7 +5,7 @@
 //   PW=/path/to/node_modules/playwright-core node --experimental-strip-types scripts/plates/render.mjs
 //
 // Plate 2 draws the real pet from lib/dna.ts, so re-run after the pet art changes.
-// Every figure comes from components/site/demos.tsx (HowItWorks, CoachDemo), lib/sentence.ts,
+// Every figure comes from components/site/HowDrum.tsx (COPY), components/site/demos.tsx (CoachDemo), lib/sentence.ts,
 // lib/site/sample.ts or SPEC.md; sample values are tagged EXAMPLE on the plate itself.
 
 import { createRequire } from "node:module";
@@ -248,7 +248,7 @@ function six() {
 }
 
 /* ---------------------------------------------------------------- manifest */
-// Titles and facts track demos.tsx HOW[] and SPEC (§2.1, §2.3, §4.2-4.4, §10.1). Keep them in step when the copy changes.
+// Titles and facts track HowDrum.tsx COPY and SPEC (§2.1, §2.3, §4.2-4.4, §10.1). Keep them in step when the copy changes.
 const PLATES = [
   { title: "One sentence", draw: one, foot: "you type one line, the AI does the rest",
     alt: "Diagram of the composer: the sentence 'Careful like my dad, loves gold' typed in a box, three example sentences to tap, a Make my bot button, and what the AI returns: a name, a personality, rules in plain words and two limits.",

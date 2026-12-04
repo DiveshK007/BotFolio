@@ -2,7 +2,8 @@ import { AppHeader } from "@/components/AppHeader";
 import Link from "next/link";
 import { Hero } from "@/components/landing/Hero";
 import { Arena } from "@/components/site/arcade";
-import { CoachDemo, HowItWorks } from "@/components/site/demos";
+import { CoachDemo } from "@/components/site/demos";
+import { HowDrum } from "@/components/site/HowDrum";
 import { BotOfWeek, DailyCall } from "@/components/site/home-v3";
 import { arenaRacers, botOfWeek } from "@/lib/site/live";
 import { SAMPLE_PRICES } from "@/lib/site/sample";
@@ -34,7 +35,7 @@ export default async function Landing() {
 
           {spot && <BotOfWeek id={spot.data.id} name={spot.data.name} dnaSeed={spot.data.dnaSeed} line={spot.data.line} stat={spot.data.stat} example={spot.example} href={`/bot/${spot.data.id}`} />}
 
-          <section className="band alt" id="how" aria-labelledby="howH"><div className="wrap"><HowItWorks /></div></section>
+          <HowDrum />
 
           <section className="band" id="coach" aria-labelledby="coachH"><div className="wrap">
             <div className="mb-12 flex flex-wrap items-start justify-between gap-6"><div className="max-w-[640px]"><h2 id="coachH">Your AI trader. Your rules. Your fault.</h2><p className="lede muted mt-4">Tell it when it messed up. Once a season it proposes a better version of itself, and you approve it on QIE.</p></div><span className="badge example">EXAMPLE walkthrough</span></div>
