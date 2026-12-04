@@ -10,6 +10,10 @@ export const EXAMPLE_SENTENCES = [
   "Buys dips on SOL and XRP, sells fast on the way up",
 ] as const;
 
+/** True while the box still holds a tap-to-fill example word for word: copies make identical bots. */
+export const isExampleSentence = (text: string): boolean =>
+  (EXAMPLE_SENTENCES as readonly string[]).includes(text.trim());
+
 /**
  * Input cap. SPEC caps the persona output (≤ 120 chars, §6.3) but not the input sentence.
  * UNVERIFIED: 160 is our pick until the worker's persona endpoint (#41) states its own limit.

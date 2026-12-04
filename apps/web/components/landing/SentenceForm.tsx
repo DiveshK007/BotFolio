@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { readDraft, saveDraft } from "@/lib/draft";
-import { EXAMPLE_SENTENCES, SENTENCE_MAX, checkSentence } from "@/lib/sentence";
+import { EXAMPLE_SENTENCES, SENTENCE_MAX, checkSentence, isExampleSentence } from "@/lib/sentence";
 
 /** S1 input (SPEC §2.1 step 1): one sentence + 3 tap-to-fill examples → "Make my bot". */
 export function SentenceForm() {
@@ -74,6 +74,11 @@ export function SentenceForm() {
       {error && (
         <p id={errorId} role="alert" className="text-sm text-down">
           {error}
+        </p>
+      )}
+      {!error && isExampleSentence(text) && (
+        <p aria-live="polite" className="text-sm text-muted">
+          Now make it yours: change a word or two, so your bot isn&apos;t a copy.
         </p>
       )}
 

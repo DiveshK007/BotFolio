@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { EXAMPLE_SENTENCES, SENTENCE_MAX, checkSentence } from "./sentence";
+import { EXAMPLE_SENTENCES, SENTENCE_MAX, checkSentence, isExampleSentence } from "./sentence";
 
 describe("checkSentence", () => {
   it("accepts every SPEC §2.1 example", () => {
@@ -28,5 +28,13 @@ describe("checkSentence", () => {
   it("keeps markup as plain text (rendering escapes it, #159)", () => {
     const s = '<img src=x onerror="alert(1)"> loves gold';
     expect(checkSentence(s)).toEqual({ ok: true, value: s });
+  });
+});
+
+describe("isExampleSentence", () => {
+  it("is true only for an unchanged example (#404)", () => {
+    expect(isExampleSentence(`  ${EXAMPLE_SENTENCES[0]} `)).toBe(true);
+    expect(isExampleSentence("Careful like my mum, loves gold")).toBe(false);
+    expect(isExampleSentence("")).toBe(false);
   });
 });
