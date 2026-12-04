@@ -1,0 +1,190 @@
+[
+  {
+    "id": "how-1",
+    "file": "/plates/how-1.png",
+    "width": 1000,
+    "height": 1250,
+    "step": 1,
+    "title": "One sentence",
+    "alt": "Diagram of the composer: the sentence 'Careful like my dad, loves gold' typed in a box, three example sentences to tap, a Make my bot button, and what the AI returns: a name, a personality, rules in plain words and two limits.",
+    "facts": [
+      {
+        "label": "Who acts",
+        "value": "You"
+      },
+      {
+        "label": "What you give",
+        "value": "One sentence, or tap an example"
+      },
+      {
+        "label": "What comes back",
+        "value": "Name, personality, rules in plain words, two limits"
+      },
+      {
+        "label": "Limits",
+        "value": "Max per coin 10–50%, max trades per day 1–8"
+      },
+      {
+        "label": "On-chain yet",
+        "value": "Nothing until you launch"
+      }
+    ],
+    "ditherSeed": 1990
+  },
+  {
+    "id": "how-2",
+    "file": "/plates/how-2.png",
+    "width": 1000,
+    "height": 1250,
+    "step": 2,
+    "title": "A bot is born",
+    "alt": "The pet drawn from the example sentence standing on a ruled floor, named Gold Guru (example), with its traits listed, two limit sliders set to 40% max per coin and 6 trades per day (example), and the BotRegistry.createBot call.",
+    "facts": [
+      {
+        "label": "Who acts",
+        "value": "You, with one passkey tap"
+      },
+      {
+        "label": "Where it runs",
+        "value": "BotRegistry on QIE mainnet"
+      },
+      {
+        "label": "What is recorded",
+        "value": "Persona hash and both limits"
+      },
+      {
+        "label": "Gas",
+        "value": "Sent by our relayer, never paid by you"
+      },
+      {
+        "label": "Wallet",
+        "value": "Created quietly, no seed phrase"
+      }
+    ],
+    "ditherSeed": 1991
+  },
+  {
+    "id": "how-3",
+    "file": "/plates/how-3.png",
+    "width": 1000,
+    "height": 1250,
+    "step": 3,
+    "title": "Oracle-priced trade",
+    "alt": "Five oracle feeds, BTC, ETH, SOL, XRP and Gold, each with an example round and age, braided by one coloured strand into a single trade: Put 40% in Gold, priced inside the contract.",
+    "facts": [
+      {
+        "label": "Who acts",
+        "value": "The runner, 09:00, 13:00, 17:00, 21:00 IST"
+      },
+      {
+        "label": "Where it runs",
+        "value": "PaperLedger on QIE mainnet"
+      },
+      {
+        "label": "Price",
+        "value": "Read inside the contract with latestRoundData()"
+      },
+      {
+        "label": "What is recorded",
+        "value": "Trade with price, oracle round and update time"
+      },
+      {
+        "label": "Stale feed",
+        "value": "Max age 30 min crypto, 6 h gold: skip and hold"
+      }
+    ],
+    "ditherSeed": 1992
+  },
+  {
+    "id": "how-4",
+    "file": "/plates/how-4.png",
+    "width": 1000,
+    "height": 1250,
+    "step": 4,
+    "title": "You coach it",
+    "alt": "A timeline: the bot's 21:00 call to put 40% in Gold, your bad call with the four reason chips and too risky chosen, the bot's one-line reply (example), and the SeasonLedger.recordCorrection record, too risky three times this season.",
+    "facts": [
+      {
+        "label": "Who acts",
+        "value": "You"
+      },
+      {
+        "label": "Reasons",
+        "value": "Too risky, too timid, wrong coin, sold too early"
+      },
+      {
+        "label": "Where it runs",
+        "value": "SeasonLedger.recordCorrection"
+      },
+      {
+        "label": "What is recorded",
+        "value": "Your chip and a hash of your note"
+      },
+      {
+        "label": "Signed by",
+        "value": "Your passkey, relayed by us"
+      }
+    ],
+    "ditherSeed": 1993
+  },
+  {
+    "id": "how-5",
+    "file": "/plates/how-5.png",
+    "width": 1000,
+    "height": 1250,
+    "step": 5,
+    "title": "New version on-chain",
+    "alt": "A season-close diff: you said too risky three times, so max per coin changes from 40% to 25%, highlighted in blue. An Approve v2 button and the SeasonLedger.commitVersion call with an example config hash.",
+    "facts": [
+      {
+        "label": "Who acts",
+        "value": "The bot proposes, you approve"
+      },
+      {
+        "label": "Where it runs",
+        "value": "SeasonLedger.commitVersion"
+      },
+      {
+        "label": "What is recorded",
+        "value": "Version, config hash and new limits"
+      },
+      {
+        "label": "Bounds",
+        "value": "Every version stays inside 10–50% and 1–8"
+      },
+      {
+        "label": "No answer",
+        "value": "Not approved by 08:30, the bot keeps its version"
+      }
+    ],
+    "ditherSeed": 1994
+  },
+  {
+    "id": "how-6",
+    "file": "/plates/how-6.png",
+    "width": 1000,
+    "height": 1250,
+    "step": 6,
+    "title": "Anyone verifies",
+    "alt": "An explorer-style record on mainnet.qie.digital for an example trade tx, with contract, event, oracle round and price source, and three steps to check it: open the tx, compare the hash, read the oracle round.",
+    "facts": [
+      {
+        "label": "Who acts",
+        "value": "Anyone"
+      },
+      {
+        "label": "Where",
+        "value": "mainnet.qie.digital, public API, MCP server"
+      },
+      {
+        "label": "What to check",
+        "value": "Tx, oracle round, config hash"
+      },
+      {
+        "label": "Proof",
+        "value": "Settled against QIE's official mainnet oracle"
+      }
+    ],
+    "ditherSeed": 1995
+  }
+]
