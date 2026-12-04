@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { animate, cubicBezier } from "animejs";
 import { RibbonHero } from "@/components/three/RibbonHero";
 import type { RibbonFocus } from "@/components/three/focus";
-import { SplitReveal } from "@/components/motion/SplitReveal";
+import { SplitReveal, whenPreloaderDone } from "@/components/motion/SplitReveal";
 import { DUR, EASE_OUT } from "@/components/motion/tokens";
 import { useIsoLayoutEffect, useMotionOK } from "@/components/motion/useMotionOK";
 import { useScrollProgress } from "@/components/motion/useScrollProgress";
@@ -14,7 +14,7 @@ import { SentenceForm } from "./SentenceForm";
 // Server markup is `data-reveal="pending"`, so the hero starts hidden only when JS will run. The noscript rule
 // shows it without JS; reduced motion shows it at once; the fallback shows it after 4 s if hydration never comes.
 const HOLD_CSS =
-  '[data-reveal="pending"]{opacity:0;animation:bf-reveal-fallback 0s 4s forwards}@keyframes bf-reveal-fallback{to{opacity:1}}@media (prefers-reduced-motion:reduce){[data-reveal="pending"]{opacity:1;animation:none}}html[data-motion="reduce"] [data-reveal="pending"]{opacity:1}';
+  'html[data-preload="on"] [data-reveal="pending"]{animation:none}[data-reveal="pending"]{opacity:0;animation:bf-reveal-fallback 0s 4s forwards}@keyframes bf-reveal-fallback{to{opacity:1}}@media (prefers-reduced-motion:reduce){[data-reveal="pending"]{opacity:1;animation:none}}html[data-motion="reduce"] [data-reveal="pending"]{opacity:1}';
 const NOSCRIPT_CSS = "[data-reveal]{opacity:1!important;animation:none!important}";
 
 /**
@@ -37,18 +37,23 @@ export function Hero() {
       el.removeAttribute("data-reveal");
       return;
     }
-    // Hidden before paint (the attribute is set by SSR); the same task removes the hold so nothing paints in between.
-    el.style.opacity = "0";
-    el.removeAttribute("data-reveal");
-    const anim = animate(el, {
-      opacity: [0, 1],
-      translateY: [12, 0],
-      duration: DUR.slow * 1000,
-      delay: 150,
-      ease: cubicBezier(EASE_OUT[0], EASE_OUT[1], EASE_OUT[2], EASE_OUT[3]),
+    // While the first-visit preloader runs, the hold stays and the entrance waits for it to start lifting.
+    let anim: { revert(): void } | undefined;
+    const stop = whenPreloaderDone(() => {
+      // Hidden before paint (the attribute is set by SSR); the same task removes the hold so nothing paints in between.
+      el.style.opacity = "0";
+      el.removeAttribute("data-reveal");
+      anim = animate(el, {
+        opacity: [0, 1],
+        translateY: [12, 0],
+        duration: DUR.slow * 1000,
+        delay: 150,
+        ease: cubicBezier(EASE_OUT[0], EASE_OUT[1], EASE_OUT[2], EASE_OUT[3]),
+      });
     });
     return () => {
-      anim.revert();
+      stop();
+      anim?.revert();
       el.style.opacity = "";
     };
   }, [motionOK]);

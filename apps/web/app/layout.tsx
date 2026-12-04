@@ -1,7 +1,11 @@
+import { Suspense } from "react";
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { Ticker } from "@/components/site/arcade";
 import { motionScript } from "@/lib/site/scripts";
+import { Preloader } from "@/components/site/Preloader";
+import { RouteProgress } from "@/components/site/RouteProgress";
+import { preloadCriticalCss, preloadGateScript } from "@/components/site/preloader-logic";
 import { WatchParty } from "@/components/site/home-v3";
 import { tickerItems } from "@/lib/site/ticker";
 import { PlayMoneyFooter } from "@/components/ui/PlayMoneyFooter";
@@ -37,17 +41,32 @@ export const viewport: Viewport = {
   ],
 };
 
-export default async function RootLayout({ children }: { children: React.ReactNode }) {
+/** Awaited inside its own Suspense boundary so the shell (and the first-visit overlay) streams before the feed data arrives. */
+async function TickerSlot() {
   const ticker = await tickerItems();
+  return <Ticker items={ticker.items} status={ticker.status} />;
+}
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${geist.variable} ${geistMono.variable}`} suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: themeScript + motionScript }} />
+        <script dangerouslySetInnerHTML={{ __html: [themeScript, motionScript, preloadGateScript].join(";") }} />
+        <style dangerouslySetInnerHTML={{ __html: preloadCriticalCss }} />
       </head>
       <body className="flex min-h-dvh flex-col antialiased">
+        <Preloader />
         <a href="#main" className="skip-link">Skip to content</a>
+        <Suspense fallback={null}>
+          <RouteProgress />
+        </Suspense>
         <StatusBanner />
-        <div className="bf"><Ticker items={ticker.items} status={ticker.status} /></div>
+        {/* 41 px is the strip's rendered height, so the placeholder does not shift the page when the feed arrives. */}
+        <div className="bf">
+          <Suspense fallback={<div aria-hidden="true" style={{ height: 41 }} />}>
+            <TickerSlot />
+          </Suspense>
+        </div>
         <WatchParty />
         <div id="main" tabIndex={-1} className="flex-1 focus:outline-none">{children}</div>
         <PlayMoneyFooter />

@@ -4,6 +4,23 @@ import { useRef, type RefObject } from "react";
 import { animate, cubicBezier, splitText, stagger } from "animejs";
 import { DUR, EASE_OUT } from "./tokens";
 import { useIsoLayoutEffect, useMotionOK } from "./useMotionOK";
+import { PRELOAD_DONE_EVENT } from "@/components/site/preloader-logic";
+
+/** Runs `run` now, or when the first-visit preloader starts lifting. Returns a cleanup that stops the wait. */
+export function whenPreloaderDone(run: () => void): () => void {
+  // data-preload-lift is set when the overlay starts lifting: the entrance then starts at once, in step with it.
+  const html = document.documentElement;
+  if (html.dataset.preload !== "on" || html.dataset.preloadLift) {
+    run();
+    return () => {};
+  }
+  const onDone = () => {
+    window.removeEventListener(PRELOAD_DONE_EVENT, onDone);
+    run();
+  };
+  window.addEventListener(PRELOAD_DONE_EVENT, onDone);
+  return () => window.removeEventListener(PRELOAD_DONE_EVENT, onDone);
+}
 
 type Props = {
   as?: "h1" | "h2" | "h3" | "p";
@@ -69,10 +86,14 @@ export function SplitReveal({ as = "h2", children, className, stagger: step = 70
         play();
       }
     };
-    void (by === "line" ? document.fonts.ready : Promise.resolve()).then(start);
+    let stopWait: (() => void) | undefined;
+    void (by === "line" ? document.fonts.ready : Promise.resolve()).then(() => {
+      if (!cancelled) stopWait = whenPreloaderDone(start);
+    });
 
     return () => {
       cancelled = true;
+      stopWait?.();
       io?.disconnect();
       anim?.revert();
       split.revert();

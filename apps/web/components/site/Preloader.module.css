@@ -1,0 +1,39 @@
+/* Show/hide and the full-screen box are in preloadCriticalCss (inline in <head>); this file only styles the content. */
+
+.overlay {
+  gap: 32px;
+  color: var(--on-night);
+}
+
+.word {
+  font-family: var(--f-display);
+  font-weight: 500;
+  font-size: clamp(48px, 9vw, 112px);
+  line-height: 1;
+  letter-spacing: -0.045em;
+  will-change: transform, opacity;
+}
+
+.rail {
+  position: relative;
+  width: clamp(160px, 24vw, 240px);
+  height: 1px;
+  background: color-mix(in srgb, var(--on-night) 18%, transparent);
+  overflow: hidden;
+}
+
+.fill {
+  position: absolute;
+  inset: 0;
+  background: var(--on-night);
+  transform: scaleX(0);
+  transform-origin: left center;
+}
+
+.count {
+  font-family: var(--f-mono);
+  font-size: 13px;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted-night);
+}
