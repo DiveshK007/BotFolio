@@ -38,6 +38,8 @@ import { correctionNoteRoutes } from "./corrections/route";
 import { createCardChain } from "./cards/build";
 import { cardJobs, startCardSweeper } from "./cards/jobs";
 import { TARGET_ABIS } from "./relay/abis";
+import { setUpPush } from "./push/notify";
+import { pushRoutes } from "./push/route";
 import { isAddress, type Address } from "viem";
 
 /** Render web service entry point (SPEC §10). Keys stay in Render env; nothing secret is logged. */
@@ -78,12 +80,14 @@ async function main(): Promise<void> {
   const cardChain = isAddress(paperLedger)
     ? createCardChain(client, startCashE8, isAddress(challengesAddress) ? (challengesAddress as Address) : null)
     : null;
+  // Owner alerts (#94): off, and logged once, without VAPID keys or with PUSH_DISABLED=true.
+  const push = setUpPush({ env: process.env, log: jsonLog, ttlMs: cfg.bigMove.ttlMs });
   const scheduler = startScheduler({
     health,
     jobs: [
-      ({ db, log }) => seasonJobs({ db, log, env: process.env, client, rpcUrls: cfg.rpcUrls, committer, v2 }),
+      ({ db, log }) => seasonJobs({ db, log, env: process.env, client, rpcUrls: cfg.rpcUrls, committer, v2, push }),
       ({ db, log }) => dailyCallJobs({ db, log, env: process.env, client, feeds: cfg.feeds, committer }),
-      ({ db, log }) => runnerJobs({ db, log, env: process.env, cfg, client, health }),
+      ({ db, log }) => runnerJobs({ db, log, env: process.env, cfg, client, health, push }),
       ({ db, log }) => cardJobs({ db, log, chain: cardChain }),
     ],
   });
@@ -140,6 +144,7 @@ async function main(): Promise<void> {
     ...ownerRoutes({ origins, auth: auth.authenticator, log: consoleLog, db: reads }),
     ...challengeRoutes({ db: reads, origins, clientIp }),
     ...correctionNoteRoutes({ origins, auth: auth.authenticator, log: consoleLog, db: reads }),
+    ...pushRoutes({ origins, auth: auth.authenticator, log: consoleLog, db: push.on ? reads : null }),
     ...leaderboardRoutes({ source: boards, origins, clientIp }),
     ...statusRoutes({ health, origins, clientIp }),
     ...botPageRoutes({ source: boards, origins, clientIp }),
