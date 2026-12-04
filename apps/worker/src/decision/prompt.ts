@@ -26,7 +26,19 @@ What to write:
 
 Follow the owner's corrections unless the rules say otherwise. Never use slurs, URLs, exchange or broker names, real-money advice or promises of profit.`;
 
-const PROMPTS: Readonly<Record<string, string>> = { "prompt-v1": PROMPT_V1 };
+/**
+ * prompt-v2 (#402): v1 plus two rules the bots kept breaking in Seasons 1–2. They proposed buys past their own
+ * max_per_coin (clipped by the gate) and big moves nobody approved (expired). 30% and 2 hours mirror the
+ * BIG_MOVE_BUY_WEIGHT_BPS and BIG_MOVE_TTL_MIN defaults; a test keeps them in step.
+ */
+const V1_LIMITS = "- Stay within max_per_coin_pct of the portfolio in one asset and max_trades_per_day minus trades_today trades.";
+const V2_LIMITS = `${V1_LIMITS}
+- Before buying an asset, compare its holdings pct with max_per_coin_pct. A buy past the limit is cut, so don't propose more of an asset that is already at its limit.
+- A BUY that takes one asset to 30% or more of the portfolio is a big move: it waits up to 2 hours for the owner's OK, and with no answer it shrinks to stay under 30% or is dropped. Prefer buys that keep each asset under 30%, unless the persona clearly wants a bigger position.`;
+if (!PROMPT_V1.includes(V1_LIMITS)) throw new Error("prompt-v2: the v1 limits line moved");
+const PROMPT_V2 = PROMPT_V1.replace(V1_LIMITS, V2_LIMITS);
+
+const PROMPTS: Readonly<Record<string, string>> = { "prompt-v1": PROMPT_V1, "prompt-v2": PROMPT_V2 };
 
 export interface DecisionPrompt {
   version: string;
