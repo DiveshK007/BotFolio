@@ -6,8 +6,8 @@
  * one shared IntersectionObserver; CSS pauses everything else), (2) writes the pointer offset into --px/--py for the
  * bots on screen (one shared, rAF-throttled pointermove/scroll listener), (3) squashes a bot on pointerdown and plays
  * the hop once when the `hop` prop changes, (4) plays the born intro for `assemble`, (5) swaps only the face when
- * `mood` changes. A bot is still unless `idle` is set (data-idle: breathing, sway, blink); hovering or focusing a
- * link/card with a bot inside also idles it (CSS). Sizes under 56px only blink. Everything is off under
+ * `mood` changes, with a hop. A bot is still unless `idle` is set (data-idle: breathing, sway, blink); hovering or focusing a
+ * link/card with a bot inside also idles it (CSS): breathing, glances, double blinks. Sizes under 56px only blink. Everything is off under
  * reducedMotion() and html[data-motion=reduce].
  */
 import "../../styles/pets.css";
@@ -119,7 +119,10 @@ export function DnaBot({ bot, configHash, seed, hint, version = 1, mood = "smile
   useEffect(() => { const el = ref.current; if (el && assemble) born(el); }, [assemble]);
   useEffect(() => {
     const el = ref.current, svg = el?.firstElementChild;
-    if (el && svg && svg.getAttribute("data-mood") !== mood) patchMood(el, dnaSvg({ seed: d.seed, hint: d.hint, version, mood, uid }));
+    if (!el || !svg || svg.getAttribute("data-mood") === mood) return;
+    patchMood(el, dnaSvg({ seed: d.seed, hint: d.hint, version, mood, uid }));
+    // A little hop sells the new mood (skipped on small bots, under reduced motion and while born plays).
+    if (!reducedMotion() && el.offsetWidth >= MIN && !el.classList.contains("assemble")) restart(el, "hop");
   }, [mood, d.seed, d.hint, version, uid]);
   // A new look after mount (the visitor kept typing): a short pop so the change reads as a morph. Skipped while born plays.
   const shown = useRef(html);

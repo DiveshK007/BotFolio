@@ -27,7 +27,7 @@ describe("bot DNA", () => {
 
 // Expected traits recorded from the generator on `main` before the Faceplate redesign (palette by INDEX, -1 = the wolf's own grey).
 // Same seed must keep the same bot after a redesign, so only the palette colours may change, never these picks.
-const PAL_TOP = ["#4A66E8", "#FFC93C", "#F26A9A", "#38C79A", "#F07A45", "#9078D6", "#2DB8CC", "#A3AABB"];
+const PAL_TOP = ["#4A66E8", "#FFC93C", "#F26A9A", "#38C79A", "#F07A45", "#9078D6", "#2DB8CC", "#B2BBD1"];
 const MAIN_TRAITS: [string, string, { body: string; pal: number; eyes: string; ant: string; acc: string; pat: string }][] = [
   ["bot-1", "", { body: "tv", pal: 5, eyes: "round", ant: "sprout", acc: "bow", pat: "blush" }],
   ["bot-2", "", { body: "round", pal: 6, eyes: "round", ant: "none", acc: "scarf", pat: "blush" }],
