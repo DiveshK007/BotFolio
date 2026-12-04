@@ -27,7 +27,13 @@
   --color-amber-soft: var(--amber-soft);
   --color-grey: var(--grey);
   --color-night: var(--night);
+  --color-night-2: var(--night-2);
+  --color-line-night: var(--line-night);
   --color-on-night: var(--on-night);
+  --color-muted-night: var(--muted-night);
+  --color-g1: var(--g1);
+  --color-g2: var(--g2);
+  --color-g3: var(--g3);
 
   --font-display: var(--f-display);
   --font-sans: var(--f-body);
@@ -43,6 +49,52 @@
 
 html {
   -webkit-text-size-adjust: 100%;
+  /* anchors land below the sticky header (agent D publishes --header-h from the nav) */
+  scroll-padding-top: calc(var(--header-h, 104px) + 16px);
+}
+
+/* Geist ships 400 and 500 only; Tailwind's preflight makes b and strong 700, which would be a faked weight */
+b,
+strong {
+  font-weight: 500;
+}
+
+/* Hidden until focused, then a 44 px ink-on-paper chip top-left with a 2 px accent ring. */
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: auto;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+.skip-link:focus {
+  position: fixed;
+  left: 16px;
+  top: 16px;
+  z-index: var(--z-dialog);
+  width: auto;
+  height: auto;
+  min-height: 44px;
+  overflow: visible;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 16px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r2);
+  background: var(--paper);
+  color: var(--ink);
+  font: 500 14px/1 var(--f-body);
+  text-decoration: none;
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Small copy buttons outside the .bf layer: 44 px tap target on touch screens (.bf .copy handles its own) */
+@media (pointer: coarse) {
+  .copy {
+    min-height: 44px;
+  }
 }
 
 body {
@@ -54,10 +106,11 @@ body {
 }
 
 :focus-visible {
-  outline: 3px solid var(--accent);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
+/* Reduced motion: the OS setting and the in-page "Pause all motion" switch (data-motion="reduce"). */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -67,4 +120,12 @@ body {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+html[data-motion="reduce"] *,
+html[data-motion="reduce"] *::before,
+html[data-motion="reduce"] *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
 }

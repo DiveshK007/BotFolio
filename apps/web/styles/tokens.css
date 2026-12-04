@@ -1,28 +1,38 @@
-/* BotFolio design tokens. Copied as-is from the Claude Design export (website-export/apps/web/styles/tokens.css, PR #184)
-   so site and app screens look like one product. Light by default; dark via [data-theme=dark] on <html>. */
+/* BotFolio design tokens (DESIGN.md "night desk"). Light by default; dark via [data-theme=dark] on <html>.
+   Keep every token name: Tailwind utilities in app/globals.css and legacy CSS read these. */
 
 :root{
-  --paper:#FAFAF7;--surface:#FFFFFF;--surface-2:#F1F1EC;--ink:#14161C;--muted:#5A5F6B;--line:#E2E1DA;--line-2:#CFCEC5;
-  --accent:#2B50FF;--accent-ink:#2440E0;--on-accent:#FFFFFF;--accent-soft:#E7EBFF;
-  --sun:#FFC93C;--on-sun:#14161C;--sun-soft:#FFF3CF;
-  --up:#0B7A53;--down:#C23B25;--amber:#8A5A00;--amber-soft:#FFF1D6;--grey:#6B6F78;
-  --live:#0B7A53;--example:#8A5A00;--example-bg:#FFF1D6;--coming:#5B3FD0;--coming-bg:#EEE9FF;--verified:#2440E0;--verified-bg:#E7EBFF;
-  --night:#14161C;--on-night:#F4F5F8;--shadow:0 1px 0 rgba(20,22,28,.06),0 10px 26px rgba(20,22,28,.07);
-  --shadow-lg:0 2px 0 rgba(20,22,28,.08),0 22px 48px rgba(20,22,28,.12);
-  --r1:8px;--r2:14px;--r3:22px;
-  --f-display:var(--font-archivo,"Archivo"),ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
-  --f-body:var(--font-inter,"Inter"),ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
-  --f-mono:var(--font-mono,"JetBrains Mono"),ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
-  --t1:160ms;--t2:280ms;--t3:420ms;--ease:cubic-bezier(.2,.8,.2,1);--ease-back:cubic-bezier(.34,1.56,.64,1);
+  --paper:#FFFFFF;--surface:#FFFFFF;--surface-2:#F4F4F8;--ink:#0A0B14;--muted:#5B6070;--line:#E6E6EE;--line-2:#CDCEDA;
+  --accent:#2B50FF;--accent-ink:#2B50FF;--on-accent:#FFFFFF;--accent-soft:#EEF1FF;
+  --sun:#FFC93C;--on-sun:#0A0B14;--sun-soft:#FFF6DA;
+  --up:#0B7A53;--down:#C23B25;--amber:#8A5A00;--amber-soft:#FFF4DC;--grey:#6B6F78;
+  --live:#0B7A53;--example:#8A5A00;--example-bg:#FFF4DC;--coming:var(--muted);--coming-bg:var(--surface-2);--verified:#2440E0;--verified-bg:#EEF1FF;
+  --night:#080A1C;--night-2:#0F1228;--line-night:#23263C;--on-night:#F4F5FA;--muted-night:#A4A9BE;
+  --example-on-night:var(--sun);--up-night:#3DDC97;--down-night:#FF8A73;
+  --code-bg:var(--night);--code-fg:var(--on-night);--code-muted:var(--muted-night);--code-str:#9EE6B8;--code-num:#9EC9FF;--code-key:#A9B7FF;
+  --g1:#FFC93C;--g2:#FF5C7A;--g3:#4C5BFF;
+  --shadow:none;--shadow-lg:0 8px 24px rgba(8,10,28,.12);
+  --r1:3px;--r2:4px;--r3:8px;
+  --ease-out:cubic-bezier(.16,1,.3,1);--ease-in-out:cubic-bezier(.65,0,.35,1);
+  --dur-fast:160ms;--dur-base:280ms;--dur-slow:600ms;--dur-hero:900ms;
+  /* stacking order: sticky judges strip < ticker < header < drawer < dialogs, toasts and the party overlay */
+  --z-sticky:30;--z-ticker:35;--z-header:40;--z-drawer:60;--z-dialog:80;
+  /* legacy aliases: retargeted to the new curves and durations, no overshoot */
+  --t1:var(--dur-fast);--t2:var(--dur-base);--t3:var(--dur-slow);--ease:var(--ease-out);--ease-back:var(--ease-out);
+  --f-display:var(--font-geist,"Geist"),ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  --f-body:var(--font-geist,"Geist"),ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  --f-mono:var(--font-geist-mono,"Geist Mono"),ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --font-pixel:var(--f-mono);
   color-scheme:light;
 }
 :root[data-theme=dark]{
-  --paper:#0D0F14;--surface:#171A22;--surface-2:#1E222C;--ink:#ECEEF3;--muted:#9AA0AD;--line:#2A2F3B;--line-2:#3A4050;
-  --accent:#8FA2FF;--accent-ink:#8FA2FF;--on-accent:#0D0F14;--accent-soft:#1E2547;
-  --sun:#FFC93C;--on-sun:#14161C;--sun-soft:#3A3016;
+  --paper:#0B0D1A;--surface:#11142A;--surface-2:#171A33;--ink:#EEF0F8;--muted:#A4A9BE;--line:#23263C;--line-2:#34384F;
+  --accent:#8FA2FF;--accent-ink:#8FA2FF;--on-accent:#0B0D1A;--accent-soft:#1A2040;
+  --sun:#FFC93C;--on-sun:#0A0B14;--sun-soft:#3A3016;
   --up:#3DDC97;--down:#FF8A73;--amber:#FFC24D;--amber-soft:#3A2E12;--grey:#8E94A0;
-  --live:#3DDC97;--example:#FFC24D;--example-bg:#3A2E12;--coming:#C3B5FF;--coming-bg:#2A2347;--verified:#8FA2FF;--verified-bg:#1E2547;
-  --night:#05060A;--on-night:#F4F5F8;--shadow:0 1px 0 rgba(0,0,0,.4),0 10px 26px rgba(0,0,0,.35);
-  --shadow-lg:0 2px 0 rgba(0,0,0,.5),0 22px 48px rgba(0,0,0,.5);
+  --live:#3DDC97;--example:#FFC24D;--example-bg:#3A2E12;--coming:var(--muted);--coming-bg:var(--surface-2);--verified:#8FA2FF;--verified-bg:#1A2040;
+  --night:#05060F;--night-2:#0B0D1F;--line-night:#23263C;--on-night:#F4F5FA;--muted-night:#A4A9BE;
+  --up-night:#3DDC97;--down-night:#FF8A73;
+  --shadow:none;--shadow-lg:0 8px 24px rgba(0,0,0,.5);
   color-scheme:dark;
 }
