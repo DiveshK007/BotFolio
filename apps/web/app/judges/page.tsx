@@ -33,6 +33,13 @@ const makeComps = (allLive: boolean): [string, string, "verified" | "coming", st
   ["QIE Pass", "Optional \"verified human\" badge on leaderboards. Never gates play. Needs partner access.", "coming", "COMING"],
 ];
 
+const SECTION = "grid grid-cols-1 gap-6 border-t border-line py-12 md:grid-cols-12 md:gap-10";
+const HEAD = "flex flex-col gap-3 md:col-span-12";
+const BODY = "flex flex-col gap-4 md:col-span-7";
+const STEP = "text-sm font-medium text-muted";
+const H2 = "font-display text-[clamp(28px,3vw,36px)] font-medium leading-[1.15] tracking-[-0.02em]";
+const LEDE = "max-w-[64ch] text-[18px] leading-normal text-muted";
+
 export default async function Judges() {
   const contracts = getContracts();
   const deployed = contracts.filter(c => c.address !== null).length;
@@ -47,56 +54,102 @@ export default async function Judges() {
   return (
     <>
       <SiteHeader current="/judges" />
-      <main className="bf" style={{ position: "relative" }}>
-      <Attract ids={march} />
-      <JudgesTour />
-      <section className="tour-sec" id="t1"><div className="wrap grid g2" style={{ alignItems: "center" }}>
-        <div className="stack"><p className="kicker"><b>1</b>What it is</p><h2>Anyone raises an AI trader in one sentence, coaches it, and QIE keeps score.</h2>
-          <p className="lede">BotFolio, built for QIE Hackathon 3.0 (Mainnet Edition), AI + Autonomous Agents track. Bots paper-trade BTC, ETH, SOL, XRP and Gold with play money, 4 times a day.</p>
-          <p><b>What&apos;s new:</b> AI paper trading exists already. What doesn&apos;t: you coach your bot, and every version of its brain is committed on-chain, so the record shows how it learned from you.</p></div>
-        <div className="card" style={{ background: "var(--paper)" }}><p className="small muted" style={{ marginBottom: 8 }}>The hero moment <Badge kind="example">EXAMPLE</Badge></p><p style={{ font: "800 clamp(22px,2.6vw,30px)/1.15 var(--f-display)" }}>You said &quot;too risky&quot; 3× → max per coin 40% → 25%</p><p className="mono small muted" style={{ marginTop: 12 }}>config hash committed on QIE</p></div>
-      </div></section>
-      <section className="tour-sec" id="t2"><div className="wrap stack">
-        <p className="kicker"><b>2</b>Live mainnet proof</p><h2>{allLive ? "Real contracts live on QIE mainnet" : deployed > 0 ? `${deployed} of ${contracts.length} contracts live on QIE mainnet` : "Real contracts on QIE mainnet, deploying for Season 1"}</h2>
-        <p className="lede">{allLive ? "All 7 contracts are deployed on chain 1990. Each address below links to its record on the explorer." : "The 7 contracts deploy and get verified for Season 1. Until an address is set in env, this panel says so rather than showing anything made up."}</p>
-        <p className="small muted">{START_CASH_LINE}</p>
-        <ContractsTable contracts={contracts} />
-        <LatestTrades trades={trades} />
-      </div></section>
-      <section className="tour-sec" id="t3"><div className="wrap stack">
-        <p className="kicker"><b>3</b>QIE pieces used, and where</p><h2>Oracles at the core. The rest labelled honestly.</h2>
-        <div className="comp-list">{comps.map(([n, w, b, l]) => <div className="comp" key={n}><h4>{n}</h4><Badge kind={b}>{l}</Badge><p className="w">{w}</p></div>)}</div>
-      </div></section>
-      <section className="tour-sec" id="t4"><div className="wrap stack">
-        <p className="kicker"><b>4</b>User-signed traction</p><h2>We count people by who signed, not by how many txs our bots sent</h2>
-        <p className="lede">User-signed means bots created, coaching corrections, v2 approvals, approved big moves, daily calls and challenges, counted by the signer&apos;s address. Runner and settlement txs are shown separately.</p>
-        <ActivityPanel stats={stats} />
-      </div></section>
-      <section className="tour-sec" id="t5"><div className="wrap stack">
-        <p className="kicker"><b>5</b>Why blockchain</p><h2>Because a screenshot proves nothing</h2>
-        <div className="grid g3">
-          <div className="card"><h4>Anyone can check</h4><p className="muted small">Verify on QIE on every card: tx, oracle round, version hash.</p></div>
-          <div className="card"><h4>Agents can read it</h4><p className="muted small">Public API plus a read-only BotFolio MCP server.</p></div>
-          <div className="card"><h4>It outlives us</h4><p className="muted small">History stays on QIE; the replay script recomputes it.</p></div>
-        </div>
-      </div></section>
-      <section className="tour-sec" id="t6"><div className="wrap stack">
-        <p className="kicker"><b>6</b>The one sentence to remember</p>
-        <p className="remember">{SENTENCE}</p>
-        <div className="row"><CopyButton text={SENTENCE} label="Copy the sentence" className="btn" />
-          <a className="btn ghost" href="https://github.com/DiveshK007/BotFolio" rel="noopener">Repo</a><Link className="btn ghost" href="/proof">Proof page</Link></div>
-        {VIDEO ? (
-          <a className="poster" style={{ maxWidth: 560 }} href={VIDEO} rel="noopener"><div><div className="play"><Icon name="play" size={26} /></div><b>Demo video, 3 minutes</b><p className="small muted">Recorded on QIE mainnet. Anything not live is labelled.</p></div></a>
-        ) : (
-          <figure id="demo" className="stack-s" style={{ maxWidth: 720, margin: 0 }}>
-            {/* Captions are off by default: parts of the film already burn them in. */}
-            <video controls playsInline preload="metadata" poster="/video/botfolio-demo-walkthrough.jpg" src="/video/botfolio-demo-walkthrough.mp4" style={{ width: "100%", aspectRatio: "16 / 9", borderRadius: "var(--r2)", background: "#000" }}>
-              <track kind="captions" src="/video/botfolio-demo-walkthrough.vtt" srcLang="en" label="English" />
-            </video>
-            <figcaption className="small muted"><b>Demo video, 3 minutes.</b> Recorded on QIE mainnet. Anything not live is labelled. <a href={TRAILER} rel="noopener">1-minute trailer on X</a> · <a href={YOUTUBE} rel="noopener">Watch on YouTube</a></figcaption>
-          </figure>
-        )}
-      </div></section>
+      {/* .bf scopes the site widgets (ContractsTable, ActivityPanel, JudgesTour) that this page renders. */}
+      <main className="bf mx-auto w-full max-w-[1280px] px-4 pb-24 sm:px-8">
+        <header className="grid grid-cols-1 gap-6 border-b border-line py-12 md:grid-cols-12 md:items-end md:py-16">
+          <div className="flex flex-col gap-4 md:col-span-9">
+            <p className={STEP}>90-second tour · 6 steps</p>
+            <h1 className="font-display text-[clamp(32px,4.6vw,56px)] font-medium leading-[1.04] tracking-[-0.035em]">
+              For judges: the 90-second tour
+            </h1>
+            <p className={LEDE}>{SENTENCE}</p>
+          </div>
+        </header>
+        <Attract ids={march} />
+        <JudgesTour />
+        <section className={SECTION} id="t1">
+          <div className={HEAD}>
+            <p className={STEP}><b className="font-medium text-ink">1</b> · What it is</p>
+            <h2 className={H2}>Anyone raises an AI trader in one sentence, coaches it, and QIE keeps score.</h2>
+          </div>
+          <div className={BODY}>
+            <p className={LEDE}>BotFolio, built for QIE Hackathon 3.0 (Mainnet Edition), AI + Autonomous Agents track. Bots paper-trade BTC, ETH, SOL, XRP and Gold with play money, 4 times a day.</p>
+            <p><b className="font-medium">What&apos;s new:</b> AI paper trading exists already. What doesn&apos;t: you coach your bot, and every version of its brain is committed on-chain, so the record shows how it learned from you.</p>
+            <div className="flex flex-col gap-3 rounded-r2 border border-line p-5">
+              <p className="flex items-center gap-2 text-sm text-muted">The hero moment <Badge kind="example">EXAMPLE</Badge></p>
+              <p className="font-display text-[22px] font-medium leading-[1.2] tracking-[-0.012em]">You said &quot;too risky&quot; 3× → max per coin 40% → 25%</p>
+              <p className="font-mono text-[13px] text-muted">config hash committed on QIE</p>
+            </div>
+          </div>
+        </section>
+        <section className={SECTION} id="t2">
+          <div className={HEAD}>
+            <p className={STEP}><b className="font-medium text-ink">2</b> · Live mainnet proof</p>
+            <h2 className={H2}>{allLive ? "Real contracts live on QIE mainnet" : deployed > 0 ? `${deployed} of ${contracts.length} contracts live on QIE mainnet` : "Contracts on QIE mainnet, deploying for Season 1"}</h2>
+          </div>
+          <div className={BODY}>
+            {allLive && <p className={LEDE}>All 7 contracts are deployed on chain 1990. Each address below links to its record on the explorer.</p>}
+            <p className="font-mono text-[13px] text-muted">{START_CASH_LINE}</p>
+            <ContractsTable contracts={contracts} />
+            <LatestTrades trades={trades} />
+          </div>
+        </section>
+        <section className={SECTION} id="t3">
+          <div className={HEAD}>
+            <p className={STEP}><b className="font-medium text-ink">3</b> · QIE pieces used, and where</p>
+            <h2 className={H2}>Oracles at the core. The rest labelled honestly.</h2>
+          </div>
+          <div className={BODY}>
+            <div className="divide-y divide-line border-y border-line">{comps.map(([n, w, b, l]) => <div className="flex flex-col gap-2 py-4" key={n}><div className="flex flex-wrap items-center justify-between gap-3"><h3 className="text-base font-medium">{n}</h3><Badge kind={b}>{l}</Badge></div><p className="text-sm text-muted">{w}</p></div>)}</div>
+          </div>
+        </section>
+        <section className={SECTION} id="t4">
+          <div className={HEAD}>
+            <p className={STEP}><b className="font-medium text-ink">4</b> · User-signed traction</p>
+            <h2 className={H2}>We count people by who signed, not by how many txs our bots sent</h2>
+          </div>
+          <div className={BODY}>
+            <p className={LEDE}>User-signed means bots created, coaching corrections, v2 approvals, approved big moves, daily calls and challenges, counted by the signer&apos;s address. Runner and settlement txs are shown separately.</p>
+            <ActivityPanel stats={stats} />
+          </div>
+        </section>
+        <section className={SECTION} id="t5">
+          <div className={HEAD}>
+            <p className={STEP}><b className="font-medium text-ink">5</b> · Why blockchain</p>
+            <h2 className={H2}>Because a screenshot proves nothing</h2>
+          </div>
+          <div className={BODY}>
+            <div className="grid grid-cols-1 gap-px overflow-hidden rounded-r2 border border-line bg-line sm:grid-cols-3">
+              <div className="flex flex-col gap-2 bg-surface p-5"><h3 className="text-base font-medium">Anyone can check</h3><p className="text-sm text-muted">Verify on QIE on every card: tx, oracle round, version hash.</p></div>
+              <div className="flex flex-col gap-2 bg-surface p-5"><h3 className="text-base font-medium">Agents can read it</h3><p className="text-sm text-muted">Public API plus a read-only BotFolio MCP server.</p></div>
+              <div className="flex flex-col gap-2 bg-surface p-5"><h3 className="text-base font-medium">It outlives us</h3><p className="text-sm text-muted">History stays on QIE; the replay script recomputes it.</p></div>
+            </div>
+          </div>
+        </section>
+        <section className={SECTION} id="t6">
+          <div className={HEAD}>
+            <p className={STEP}><b className="font-medium text-ink">6</b> · The one sentence to remember</p>
+          </div>
+          <div className={BODY}>
+            <p className="font-display text-[clamp(24px,2.6vw,32px)] font-medium leading-[1.2] tracking-[-0.02em]">{SENTENCE}</p>
+            <div className="flex flex-wrap items-center gap-3">
+              <CopyButton text={SENTENCE} label="Copy the sentence" className="inline-flex min-h-11 items-center rounded-r2 bg-ink px-4 font-mono text-[13px] font-medium uppercase tracking-[0.06em] text-paper" />
+              <a className="inline-flex min-h-11 items-center rounded-r2 border border-line-2 px-4 text-sm font-medium" href="https://github.com/DiveshK007/BotFolio" rel="noopener">Repo</a>
+              <Link className="inline-flex min-h-11 items-center rounded-r2 border border-line-2 px-4 text-sm font-medium" href="/proof">Proof page</Link>
+            </div>
+            {VIDEO ? (
+              <a className="flex max-w-xl items-center gap-4 rounded-r2 border border-line p-4" href={VIDEO} rel="noopener"><div className="flex size-11 shrink-0 items-center justify-center rounded-r2 bg-ink text-paper"><Icon name="play" size={20} /></div><div><b className="font-medium">Demo video, 3 minutes</b><p className="text-sm text-muted">Recorded on QIE mainnet. Anything not live is labelled.</p></div></a>
+            ) : (
+              <figure id="demo" className="m-0 flex max-w-[720px] flex-col gap-3">
+                {/* Captions are off by default: parts of the film already burn them in. */}
+                <video controls playsInline preload="metadata" poster="/video/botfolio-demo-walkthrough.jpg" src="/video/botfolio-demo-walkthrough.mp4" className="aspect-video w-full rounded-r2 bg-black">
+                  <track kind="captions" src="/video/botfolio-demo-walkthrough.vtt" srcLang="en" label="English" />
+                </video>
+                <figcaption className="text-sm text-muted"><b className="font-medium text-ink">Demo video, 3 minutes.</b> Recorded on QIE mainnet. Anything not live is labelled. <a className="inline-flex min-h-11 items-center underline underline-offset-4" href={TRAILER} rel="noopener">1-minute trailer on X</a> · <a className="inline-flex min-h-11 items-center underline underline-offset-4" href={YOUTUBE} rel="noopener">Watch on YouTube</a></figcaption>
+              </figure>
+            )}
+          </div>
+        </section>
       </main>
     </>
   );

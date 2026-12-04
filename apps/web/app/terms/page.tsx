@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { AppHeader } from "@/components/AppHeader";
+import { SiteHeader } from "@/components/site/SiteHeader";
 import { PLAY_MONEY_LINE } from "@/components/ui/PlayMoneyFooter";
 
 export const metadata: Metadata = {
@@ -7,18 +7,23 @@ export const metadata: Metadata = {
   description: `BotFolio terms: 18+ only, play money only. ${PLAY_MONEY_LINE}`,
 };
 
-const h2 = "mt-6 font-semibold";
-const p = "mt-1 text-sm text-muted";
+const h2 = "mt-12 font-display text-[28px] font-medium leading-[1.15] tracking-[-0.02em]";
+const p = "mt-4 text-base leading-[1.55]";
 
 // SPEC §11 legal. Draft for the team to review; not lawyer-reviewed. Governing law and a contact channel are still open.
 export default function TermsPage() {
   return (
     <>
-      <AppHeader />
-      <main className="mx-auto w-full max-w-xl px-4 pb-12 pt-6">
-        <h1 className="font-display text-3xl font-extrabold leading-tight tracking-tight">Terms of use</h1>
-        <p className="mt-2 text-sm font-semibold">{PLAY_MONEY_LINE}</p>
-        <p className="mt-1 text-xs text-muted">Last updated 25 November 2026.</p>
+      <SiteHeader current="/terms" />
+      <header className="border-b border-line">
+        <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-4 px-4 py-12 sm:px-8 md:py-16">
+          <h1 className="font-display text-[clamp(32px,4.6vw,56px)] font-medium leading-[1.04] tracking-[-0.035em]">Terms of use</h1>
+          <p className="font-mono text-[12px] text-muted">Last updated 25 November 2026.</p>
+        </div>
+      </header>
+      <main className="mx-auto w-full max-w-[1280px] px-4 pb-24 pt-10 sm:px-8">
+        <div className="max-w-[64ch]">
+        <p className="text-sm font-medium">{PLAY_MONEY_LINE}</p>
 
         <h2 className={h2}>1. You must be 18 or older</h2>
         <p className={p}>
@@ -74,6 +79,7 @@ export default function TermsPage() {
 
         <h2 className={h2}>9. Changes to these terms</h2>
         <p className={p}>We&apos;ll update the date at the top when these terms change.</p>
+              </div>
       </main>
     </>
   );

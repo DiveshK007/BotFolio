@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { AppHeader } from "@/components/AppHeader";
+import { SiteHeader } from "@/components/site/SiteHeader";
 import { PLAY_MONEY_LINE, feedbackUrl } from "@/components/ui/PlayMoneyFooter";
 
 export const metadata: Metadata = {
@@ -7,9 +7,9 @@ export const metadata: Metadata = {
   description: `What BotFolio stores: your wallet address and login ID, not your email. ${PLAY_MONEY_LINE}`,
 };
 
-const h2 = "mt-6 font-semibold";
-const p = "mt-1 text-sm text-muted";
-const ul = "mt-1 list-disc space-y-1 pl-5 text-sm text-muted";
+const h2 = "mt-12 font-display text-[28px] font-medium leading-[1.15] tracking-[-0.02em]";
+const p = "mt-4 text-base leading-[1.55]";
+const ul = "mt-4 list-disc space-y-2 pl-5 text-base leading-[1.55]";
 
 /*
  * SPEC §11 privacy. Draft for the team to review; not lawyer-reviewed.
@@ -31,11 +31,16 @@ const FEEDBACK = feedbackUrl(process.env.NEXT_PUBLIC_FEEDBACK_URL);
 export default function PrivacyPage() {
   return (
     <>
-      <AppHeader />
-      <main className="mx-auto w-full max-w-xl px-4 pb-12 pt-6">
-        <h1 className="font-display text-3xl font-extrabold leading-tight tracking-tight">Privacy policy</h1>
-        <p className="mt-2 text-sm font-semibold">{PLAY_MONEY_LINE}</p>
-        <p className="mt-1 text-xs text-muted">Last updated 28 November 2026.</p>
+      <SiteHeader current="/privacy" />
+      <header className="border-b border-line">
+        <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-4 px-4 py-12 sm:px-8 md:py-16">
+          <h1 className="font-display text-[clamp(32px,4.6vw,56px)] font-medium leading-[1.04] tracking-[-0.035em]">Privacy policy</h1>
+          <p className="font-mono text-[12px] text-muted">Last updated 28 November 2026.</p>
+        </div>
+      </header>
+      <main className="mx-auto w-full max-w-[1280px] px-4 pb-24 pt-10 sm:px-8">
+        <div className="max-w-[64ch]">
+        <p className="text-sm font-medium">{PLAY_MONEY_LINE}</p>
 
         <h2 className={h2}>1. The short version</h2>
         <p className={p}>
@@ -111,6 +116,7 @@ export default function PrivacyPage() {
 
         <h2 className={h2}>10. Changes</h2>
         <p className={p}>We&apos;ll update the date at the top when this policy changes.</p>
+              </div>
       </main>
     </>
   );
