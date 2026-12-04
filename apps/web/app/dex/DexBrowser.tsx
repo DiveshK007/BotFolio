@@ -31,7 +31,7 @@ export function DexBrowser({ bots, example }: { bots: DexBot[]; example: boolean
   );
   const list = withTraits.filter(({ b, t }) => GROUPS.every(([k]) => !f[k] || t[k] === f[k]) && (!q || b.name.toLowerCase().includes(q.toLowerCase())));
   const current = list.find(({ b }) => b.id === active) ?? list[0];
-  const chip = "min-h-11 rounded-r2 border px-2.5 text-xs font-medium sm:min-h-9";
+  const chip = "min-h-11 rounded-r2 border px-3 text-sm font-medium";
 
   return (
     <>
@@ -47,8 +47,9 @@ export function DexBrowser({ bots, example }: { bots: DexBot[]; example: boolean
           />
         </label>
         {GROUPS.map(([k, label, opts]) => (
-          <div key={k} role="group" aria-label={label} className="flex flex-wrap items-center gap-2">
-            <span className="w-20 text-sm font-medium text-muted">{label}</span>
+          <div key={k} role="group" aria-label={label} className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+            <span className="text-sm font-medium text-muted sm:w-20">{label}</span>
+            <div className="flex flex-wrap gap-2">
             {opts.map((o) => {
               const on = f[k] === o;
               return (
@@ -66,6 +67,7 @@ export function DexBrowser({ bots, example }: { bots: DexBot[]; example: boolean
                 </button>
               );
             })}
+            </div>
           </div>
         ))}
         <div className="flex flex-wrap items-center justify-between gap-3">

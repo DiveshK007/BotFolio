@@ -21,7 +21,7 @@ const SECTION = "grid grid-cols-1 gap-8 border-t border-line py-12 md:grid-cols-
 const HEAD = "font-display text-[clamp(28px,3vw,36px)] font-medium leading-[1.15] tracking-[-0.02em] md:col-span-4";
 const BODY = "flex min-w-0 flex-col gap-4 md:col-span-8";
 const CODE = "relative min-w-0 rounded-r2 bg-night text-on-night";
-const PRE = "overflow-x-auto p-4 font-mono text-xs leading-relaxed";
+const PRE = "overflow-x-auto px-4 pb-4 pt-12 font-mono text-xs leading-relaxed";
 const COPY = "absolute right-2 top-2 min-h-11 rounded-r1 border border-muted px-3 font-mono text-xs text-on-night";
 
 export default function Developers() {
@@ -29,9 +29,9 @@ export default function Developers() {
   const prod = process.env.VERCEL_PROJECT_PRODUCTION_URL;
   const base = process.env.APP_URL ?? (prod ? `https://${prod}` : undefined);
   const worker = getWorkerUrl();
-  // Without env the origin is not knowable on the server: a plain readable placeholder, not a red token.
-  const curl = `curl ${base ?? "https://your-app-url"}/api/v1/bots/7/record`;
-  const mcp = `{ "mcpServers": { "botfolio": { "url": "${worker ?? "https://your-service-url"}/mcp" } } }`;
+  // Without env the origin is not knowable on the server. A plain placeholder stays safe to paste: <...> is shell redirection.
+  const curl = `curl ${base ?? "https://YOUR-APP-URL"}/api/v1/bots/7/record`;
+  const mcp = `{ "mcpServers": { "botfolio": { "url": "${worker ?? "<service-url>"}/mcp" } } }`;
   return (
     <>
       <SiteHeader current="/developers" />

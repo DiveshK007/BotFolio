@@ -84,13 +84,13 @@ export function SentenceForm() {
       )}
 
       {/* One scrolling row on phones keeps "Make my bot" above the fold at 390x844; wraps from md up. */}
-      <div role="group" className="-mx-1 flex gap-2 overflow-x-auto px-1 py-1 md:flex-wrap md:overflow-visible" aria-label="Examples">
+      <div role="group" className="-mx-1 flex snap-x gap-2 overflow-x-auto px-1 py-1 [mask-image:linear-gradient(to_right,#000_calc(100%-24px),transparent)] md:flex-wrap md:overflow-visible md:[mask-image:none]" aria-label="Examples">
         {EXAMPLE_SENTENCES.map((ex) => (
           <button
             key={ex}
             type="button"
             onClick={() => fill(ex)}
-            className="min-h-11 shrink-0 rounded-r2 border border-line-night px-3 text-left text-sm text-on-night hover:border-on-night md:min-h-9 md:py-1"
+            className="min-h-11 shrink-0 snap-start rounded-r2 border border-line-night px-3 text-left text-sm text-on-night transition-[border-color,background-color] duration-[160ms] hover:border-on-night hover:bg-night-2 active:translate-y-px active:bg-line-night/40"
           >
             {ex}
           </button>

@@ -1,12 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ErrorNote } from "@/components/create/controls";
+import { ErrorNote, GHOST } from "@/components/create/controls";
 import { userMessage } from "@/lib/errors";
 import { readPushState, turnOffPush, turnOnPush, type PushState } from "@/lib/push";
 import type { OwnerCtx } from "./OwnerActions";
 
-const ghost = "inline-flex min-h-11 items-center justify-center rounded-full border border-line px-4 text-sm font-semibold disabled:opacity-60";
 // Public by design: the browser needs it to subscribe. Literal read, so Next inlines it.
 const VAPID_KEY = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
 
@@ -44,12 +43,12 @@ export function AlertsToggle({ ctx }: { ctx: OwnerCtx }) {
     <div className="flex flex-col gap-2">
       <p className="text-sm text-muted">{ALERTS_LINE[state]}</p>
       {state === "off" && (
-        <button type="button" className={ghost} disabled={busy} onClick={() => change(() => turnOnPush(workerUrl, ctx.session, VAPID_KEY))}>
+        <button type="button" className={GHOST} disabled={busy} onClick={() => change(() => turnOnPush(workerUrl, ctx.session, VAPID_KEY))}>
           Turn on alerts
         </button>
       )}
       {state === "on" && (
-        <button type="button" className={ghost} disabled={busy} onClick={() => change(() => turnOffPush(workerUrl, ctx.session))}>
+        <button type="button" className={GHOST} disabled={busy} onClick={() => change(() => turnOffPush(workerUrl, ctx.session))}>
           Turn off alerts
         </button>
       )}

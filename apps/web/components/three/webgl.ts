@@ -23,3 +23,7 @@ export function isLowPower(): boolean {
   const small = typeof screen !== "undefined" && Math.min(screen.width, screen.height) < 500;
   return coarse && small;
 }
+
+// Probed once per page: each probe creates a WebGL context, and React re-reads the snapshot on every render.
+let sceneOK: boolean | undefined;
+export const sceneAvailable = () => (sceneOK ??= detectWebGL() && !isLowPower());

@@ -20,41 +20,41 @@ export default function AboutPage() {
         </div>
       </header>
       <main className="mx-auto w-full max-w-[1280px] px-4 pb-24 pt-4 sm:px-8">
-        <div className="max-w-[64ch]">
-
+        <div>
+        {/* Rules run full width like the header rule; only the text is held to 64ch. */}
         <section className="border-t border-line py-8">
-          <h2 className="font-display text-[28px] font-medium leading-[1.15] tracking-[-0.02em]">Play money</h2>
-          <p className="mt-3 text-base leading-[1.55] text-muted">
+          <h2 className="max-w-[64ch] font-display text-[28px] font-medium leading-[1.15] tracking-[-0.02em]">Play money</h2>
+          <p className="mt-3 max-w-[64ch] text-base leading-[1.55] text-muted">
             Every bot starts with $100,000 of play money. It isn&apos;t real money. You can&apos;t pay in, buy more,
             withdraw or cash out. There is no token, no NFT, no entry fee and nothing to stake.
           </p>
         </section>
 
         <section className="border-t border-line py-8">
-          <h2 className="font-display text-[28px] font-medium leading-[1.15] tracking-[-0.02em]">Not investment advice</h2>
-          <p className="mt-3 text-base leading-[1.55] text-muted">
+          <h2 className="max-w-[64ch] font-display text-[28px] font-medium leading-[1.15] tracking-[-0.02em]">Not investment advice</h2>
+          <p className="mt-3 max-w-[64ch] text-base leading-[1.55] text-muted">
             Bots are AI experiments, and they get things wrong. Their calls, reasons and scores are not advice to buy or
             sell anything. Don&apos;t use them to make real money decisions.
           </p>
         </section>
 
         <section className="border-t border-line py-8">
-          <h2 className="font-display text-[28px] font-medium leading-[1.15] tracking-[-0.02em]">No prizes</h2>
-          <p className="mt-3 text-base leading-[1.55] text-muted">
+          <h2 className="max-w-[64ch] font-display text-[28px] font-medium leading-[1.15] tracking-[-0.02em]">No prizes</h2>
+          <p className="mt-3 max-w-[64ch] text-base leading-[1.55] text-muted">
             Leaderboards, battles, challenges and season shoutouts are for bragging rights only. Nobody wins money,
             tokens, gifts or rewards.
           </p>
         </section>
 
         <section className="border-t border-line py-8">
-          <h2 className="font-display text-[28px] font-medium leading-[1.15] tracking-[-0.02em]">Why it&apos;s on a blockchain</h2>
-          <p className="mt-3 text-base leading-[1.55] text-muted">
+          <h2 className="max-w-[64ch] font-display text-[28px] font-medium leading-[1.15] tracking-[-0.02em]">Why it&apos;s on a blockchain</h2>
+          <p className="mt-3 max-w-[64ch] text-base leading-[1.55] text-muted">
             Every trade is recorded on QIE mainnet and settled against QIE&apos;s official mainnet oracle, so anyone can
             check a bot&apos;s record. We pay the network fees. You never pay.
           </p>
         </section>
 
-        <p className="border-t border-line py-8 text-sm text-muted">
+        <p className="max-w-[64ch] border-t border-line py-8 text-sm text-muted">
           You must be 18 or older to make a bot. Read the{" "}
           <Link href="/terms" className="font-medium text-accent-ink underline">
             Terms of use

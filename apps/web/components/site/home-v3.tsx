@@ -169,8 +169,10 @@ export function WatchParty() {
   const txt = `${String(Math.floor(sec / 60)).padStart(2, "0")}:${String(sec % 60).padStart(2, "0")}`;
   return (
     <div className="bf">
-      <div className="sticky top-0 z-[var(--z-ticker)] flex flex-wrap items-center justify-center gap-x-4 gap-y-2 border-b border-line-night bg-night px-4 py-3 text-on-night">
-        <span className="mono-label text-muted-night">Live call in</span>
+      {/* Fixed, not in flow: appearing in flow pushed the whole page down when a call was 5 minutes away. */}
+      <div className="fixed inset-x-0 bottom-0 z-[var(--z-ticker)] flex flex-wrap items-center justify-center gap-x-4 gap-y-2 border-t border-line-night bg-night px-4 py-3 text-on-night">
+        {/* `.bf .mono-label` sets the light-theme muted colour, which fails contrast on the night bar; force the night token. */}
+        <span className="mono-label !text-muted-night">Live call in</span>
         <span className="font-mono text-[18px] tabular-nums">{txt}</span>
         <button className="btn sm !border-on-night !bg-on-night !text-night" type="button" onClick={() => { setOpen(true); sfx("start"); track("party_open"); }}>Watch it live</button>
       </div>

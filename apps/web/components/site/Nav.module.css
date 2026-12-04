@@ -102,6 +102,7 @@
   padding-inline: 4px;
   font-size: 14px;
   font-weight: 500;
+  white-space: nowrap; /* "My bot" wrapped to two lines at 1024 px */
   color: var(--fg);
   text-decoration: underline;
   text-decoration-color: transparent;
@@ -116,6 +117,7 @@
   display: inline-flex;
   align-items: center;
   padding: 4px 8px;
+  white-space: nowrap; /* "Play money" wrapped at 1024 px */
   border: 1px solid var(--chip-line);
   border-radius: 4px;
   background: var(--chip-bg);

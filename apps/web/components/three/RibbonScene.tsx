@@ -126,6 +126,8 @@ export function RibbonScene({ variant = "hero", className, progress, onReady, fo
         clearcoat: 0.25,
         clearcoatRoughness: 0.3,
         envMapIntensity: 0.6,
+        emissive: 0xffffff,
+        emissiveIntensity: 0,
       });
       const mesh = new THREE.Mesh(geo, mat);
       group.add(mesh);
@@ -172,6 +174,8 @@ export function RibbonScene({ variant = "hero", className, progress, onReady, fo
         const target = fi < 0 ? 0.5 : i === fi ? 1 : 0;
         s.level += (target - s.level) * k;
         s.mat.color.setScalar(0.6 + 0.7 * s.level);
+        // Lit strand also glows white, so focus reads as light, not as a fourth hue.
+        s.mat.emissiveIntensity = Math.max(0, s.level - 0.5) * 0.5;
       });
 
       curX += (tgtX - curX) * 0.06;

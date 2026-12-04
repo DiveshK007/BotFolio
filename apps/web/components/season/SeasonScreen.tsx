@@ -171,7 +171,14 @@ export function SeasonScreen({ n }: { n: number }) {
   }, [config, session]);
   useEffect(load, [load]);
 
-  if (!config) return <NotLive>BotFolio&apos;s contracts and relayer aren&apos;t connected to this site yet.</NotLive>;
+  if (!config) {
+    return (
+      <>
+        <h1 className={PAGE_TITLE}>Season {n}</h1>
+        <NotLive>BotFolio&apos;s contracts and relayer aren&apos;t connected to this site yet.</NotLive>
+      </>
+    );
+  }
   if (!session) {
     return (
       <div className="flex flex-col gap-4">

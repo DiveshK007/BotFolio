@@ -1,7 +1,8 @@
 "use client";
 /** v3 extras: Bot Dex grid, season race replay, talk to a bot, share-card PNG, judges attract mode, verify any tx, bot page evolution + trust gauge. */
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { botSeed, dnaSvg, dnaTraits } from "@/lib/dna";
 import { DnaBot } from "./DnaBot";
 import { Badge, Icon, Pct, pctTxt } from "./ui";
@@ -135,25 +136,48 @@ export function ShareCardButton(props: Parameters<typeof cardSvg>[0] & { label?:
 /* ================= Judges attract mode ================= */
 export function Attract({ ids }: { ids: { id: string; name: string; dnaSeed?: string | null }[] }) {
   const [show, setShow] = useState(false);
+  const wasShown = useRef(false);
+  const overlay = useRef<HTMLDivElement>(null);
   useEffect(() => { const id = setTimeout(() => { try { setShow(sessionStorage.getItem("bf-attract") !== "1"); } catch { setShow(true); } }, 0); return () => clearTimeout(id); }, []);
   const hide = () => {
     setShow(false);
     try { sessionStorage.setItem("bf-attract", "1"); } catch { /* storage blocked */ }
-    // The focused button unmounts with the overlay; move focus to the page rather than dropping it on <body>.
-    const main = document.querySelector<HTMLElement>("main");
-    if (main) { main.tabIndex = -1; main.focus({ preventScroll: true }); }
   };
   useEffect(() => { const k = (e: KeyboardEvent) => e.key === "Escape" && hide(); addEventListener("keydown", k); return () => removeEventListener("keydown", k); }, []);
-  // The overlay covers the page, so the page underneath must not scroll while it is up.
-  useEffect(() => { if (!show) return; const prev = document.body.style.overflow; document.body.style.overflow = "hidden"; return () => { document.body.style.overflow = prev; }; }, [show]);
+  // The overlay covers the page, so the page underneath must not scroll, take focus or be read while it is up.
+  useEffect(() => {
+    if (!show) return;
+    const prev = document.body.style.overflow; document.body.style.overflow = "hidden";
+    const hidden = [...document.body.children].filter(el => el !== overlay.current && !el.hasAttribute("inert"));
+    hidden.forEach(el => el.setAttribute("inert", ""));
+    return () => { document.body.style.overflow = prev; hidden.forEach(el => el.removeAttribute("inert")); };
+  }, [show]);
+  // Closing unmounts the focused button; hand focus back to the page once the page is inert-free again.
+  useEffect(() => {
+    if (show) { wasShown.current = true; return; }
+    if (!wasShown.current) return;
+    const main = document.querySelector<HTMLElement>("main");
+    if (main) { main.tabIndex = -1; main.focus({ preventScroll: true }); }
+  }, [show]);
   if (!show) return null;
-  return (
-    <div className="bf"><div className="attract" role="dialog" aria-modal="true" aria-labelledby="attract-title"><div className="attract-in">
+  // Tab wraps inside the dialog; the page is inert, so without this focus would leave for the browser UI.
+  const trap = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key !== "Tab") return;
+    const f = e.currentTarget.querySelectorAll<HTMLElement>("button, a[href]");
+    const first = f[0], last = f[f.length - 1];
+    if (!first || !last) return;
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  };
+  // Portalled to body so the page's own subtree can be made inert without taking the overlay with it.
+  return createPortal(
+    <div className="bf" ref={overlay}><div className="attract" role="dialog" aria-modal="true" aria-labelledby="attract-title" onKeyDown={trap}><div className="attract-in">
       <p id="attract-title" className="attract-title">BotFolio</p><p className="attract-sub">Raise an AI trader in one sentence. Coach it. Let QIE keep score.</p>
       <div className="march" aria-hidden="true">{[...ids, ...ids].map((b, i) => <DnaBot key={i} size={64} bot={b} />)}</div>
       <button className="btn" type="button" autoFocus style={{ "--bg": "#FFFFFF", "--fg": "#0A0B14" } as React.CSSProperties} onClick={() => { sfx("start"); track("tour_start"); hide(); setTimeout(() => (document.querySelector<HTMLButtonElement>("[data-tour-play]"))?.click(), 200); }}>Start the tour</button>
       <p className="small mt-4 text-muted-night">90-second tour · or <button type="button" className="linkish" onClick={hide}>skip to the page</button></p>
-    </div></div></div>
+    </div></div></div>,
+    document.body,
   );
 }
 

@@ -100,6 +100,20 @@ function PersonaLoading() {
   );
 }
 
+// The three steps, so the empty desk on wide screens says what happens next.
+function NextSteps() {
+  return (
+    <ol aria-label="What happens next" className="hidden flex-col divide-y divide-line border-y border-line min-[980px]:flex">
+      {STEPS.map((label, i) => (
+        <li key={label} className="flex items-baseline gap-4 py-4">
+          <span className="font-mono text-xs text-muted">0{i + 1}</span>
+          <span className="font-display text-[22px] font-medium leading-[1.2] tracking-[-0.012em]">{label}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 export function HasBot({ botId, challenge }: { botId: bigint; challenge: string | null }) {
   return (
     <div role="status" className="flex max-w-2xl flex-col gap-4">
@@ -233,23 +247,34 @@ export function CreateFlow() {
   }
 
   if (sentence === undefined) {
+    // Same shell as the composer, so the footer does not jump when the draft check finishes.
     return (
-      <p role="status" className="text-sm text-muted">
-        Loading…
-      </p>
+      <div className="grid gap-8 min-[980px]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] min-[980px]:items-start min-[980px]:gap-x-12">
+        <div className="flex max-w-2xl flex-col gap-4">
+          <h1 className={PAGE_TITLE}>Describe your bot</h1>
+          <div aria-hidden="true" className="min-h-[290px] rounded-r2 bg-surface-2 md:min-h-[318px]" />
+          <p role="status" className="sr-only">
+            Loading…
+          </p>
+        </div>
+        <NextSteps />
+      </div>
     );
   }
 
   if (sentence === null) {
     return (
-      <div className="flex max-w-2xl flex-col gap-4">
-        <h1 className={PAGE_TITLE}>Describe your bot</h1>
-        {/* SentenceForm is drawn for the night band (its button and chips read .bf .band.night, so the .bf ancestor is required). The band's vertical padding is overridden here. */}
-        <div className="bf">
-          <div className="band night rounded-r2 px-5 py-5! md:px-6 md:py-6!">
-            <SentenceForm />
+      <div className="grid gap-8 min-[980px]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] min-[980px]:items-start min-[980px]:gap-x-12">
+        <div className="flex max-w-2xl flex-col gap-4">
+          <h1 className={PAGE_TITLE}>Describe your bot</h1>
+          {/* SentenceForm is drawn for the night band (its button and chips read .bf .band.night, so the .bf ancestor is required). The band's vertical padding is overridden here. */}
+          <div className="bf">
+            <div className="band night rounded-r2 px-5 py-5! md:px-6 md:py-6!">
+              <SentenceForm />
+            </div>
           </div>
         </div>
+        <NextSteps />
       </div>
     );
   }

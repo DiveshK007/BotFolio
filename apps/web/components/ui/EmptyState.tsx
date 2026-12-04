@@ -2,8 +2,8 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 /**
- * Empty and dead-end states (DESIGN.md): one hairline card in the 1280 container, one ink primary action,
- * an optional quiet link. The min-height keeps the footer wordmark below the first screen.
+ * Empty and dead-end states (DESIGN.md): one hairline card, one ink primary action, an optional quiet link.
+ * The caller's <main> provides the container; the min-height keeps the footer wordmark below the first screen.
  * Use `heading="h1"` when this is the page's main content.
  */
 export function EmptyState({
@@ -21,10 +21,7 @@ export function EmptyState({
 }) {
   const Heading = heading;
   return (
-    <section
-      className="mx-auto flex w-full max-w-[1280px] flex-col justify-center px-4 py-12 md:px-8"
-      style={{ minHeight: "calc(100svh - 360px)" }}
-    >
+    <section className="flex w-full flex-col py-12 md:py-16" style={{ minHeight: "calc(100svh - 360px)" }}>
       <div className="flex max-w-2xl flex-col gap-4 rounded-r2 border border-line bg-surface p-6 md:p-8">
         <Heading className="font-display text-[28px] font-medium leading-[1.15] tracking-[-0.02em]">{title}</Heading>
         <div className="text-muted [&_p]:max-w-[64ch]">{children}</div>

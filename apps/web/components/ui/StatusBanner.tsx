@@ -26,8 +26,8 @@ export function StatusNotice({ messages }: { messages: string[] }) {
   return (
     <div role="status" className="border-b border-line bg-surface-2 px-4 py-2 font-mono text-xs text-ink">
       {messages.map((m) => (
-        <p key={m} className="flex items-center justify-center gap-2">
-          <span aria-hidden="true" className="inline-block size-1.5 shrink-0 rounded-full bg-amber" />
+        <p key={m} className="flex items-start gap-2">
+          <span aria-hidden="true" className="mt-[5px] inline-block size-1.5 shrink-0 rounded-full bg-amber" />
           {m}
         </p>
       ))}
