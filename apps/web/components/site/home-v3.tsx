@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { sentenceSeed, type DnaMood } from "@/lib/dna";
+import { assetFocus, type RibbonFocus } from "@/components/three/focus";
 import { DnaBot } from "./DnaBot";
-import { Flap } from "./arcade";
 import { reducedMotion, sfx, track } from "./fx";
 import { PriceAge } from "./ui";
 
@@ -16,11 +16,12 @@ export function nextSlot(now = new Date()) {
   return { ms: +t - +ist, at: new Date(now.getTime() + (+t - +ist)), label: "09:00 IST" };
 }
 
-/* ---------- PetShell: the device around the real sentence form ---------- */
-const LINES = ["Hi. I watch prices so you don't have to. Poke me.", "I trade play money. Your real money stays exactly where it is.", "Four calls a day. I have opinions at every one of them.", "Tell me when I mess up. I take notes. On-chain ones.", "Not advice. Just vibes and oracle prices."];
+/* ---------- PetShell: live bot card around the real sentence form ---------- */
+// Each line fits one row of the speech line on a 360 px phone (mono 13 px), so it never wraps or truncates.
+const LINES = ["Hi. I watch the prices for you.", "I trade play money only.", "Four calls a day. Opinions each.", "Tell me when I mess up.", "Not advice. Just oracle prices."];
 const bucket = (s: string) => (/gold|careful|safe/i.test(s) ? "gold" : /btc|bitcoin|yolo|maxi/i.test(s) ? "btc" : /dip|sol|xrp/i.test(s) ? "dip" : /eth/i.test(s) ? "eth" : "other");
 
-export function PetShell({ children }: { children: ReactNode }) {
+export function PetShell({ children, onAsset }: { children: ReactNode; onAsset?: (f: RibbonFocus | null) => void }) {
   const [seed, setSeed] = useState("botfolio"); const [hint, setHint] = useState("botfolio mascot");
   const [mood, setMood] = useState<DnaMood>("smile"); const [bubble, setBubble] = useState(LINES[0]); const [i, setI] = useState(0);
   const [assemble, setAssemble] = useState(false); const [sleeping, setSleeping] = useState(false); const [wob, setWob] = useState(0);
@@ -28,44 +29,46 @@ export function PetShell({ children }: { children: ReactNode }) {
   useEffect(() => {
     let idle: ReturnType<typeof setTimeout>;
     const arm = () => { clearTimeout(idle); idle = setTimeout(() => { setSleeping(true); setMood("sleep"); setBubble("Zzz… wake me at the next call."); }, 30000); };
-    const wake = () => { setSleeping(s => { if (s) { setMood("o"); setBubble("Huh? I was watching the oracle. With my eyes closed."); setTimeout(() => setMood("smile"), 600); } return false; }); arm(); };
+    const wake = () => { setSleeping(s => { if (s) { setMood("o"); setBubble("Huh? I was watching the oracle."); setTimeout(() => setMood("smile"), 600); } return false; }); arm(); };
     arm(); (["pointerdown", "keydown", "scroll"] as const).forEach(ev => addEventListener(ev, wake, { passive: true }));
     return () => { clearTimeout(idle); (["pointerdown", "keydown", "scroll"] as const).forEach(ev => removeEventListener(ev, wake)); };
   }, []);
   const onInput = (e: React.FormEvent<HTMLDivElement>) => {
     const el = e.target as HTMLInputElement | HTMLTextAreaElement; if (!("value" in el)) return;
     const v = el.value.trim(); clearTimeout(t.current);
+    onAsset?.(assetFocus(v));
     t.current = setTimeout(() => {
       if (!v) { typed.current = ""; setHasTyped(false); setSeed("botfolio"); setHint("botfolio mascot"); setBubble(LINES[0]); return; }
       const first = !typed.current; typed.current = v; setHasTyped(true);
       setSeed(sentenceSeed(v)); setHint(v); setMood("smile");
       if (first && !reducedMotion()) { setAssemble(true); setTimeout(() => setAssemble(false), 1400); }
-      setBubble("That's me? I like it. Press the button and I'm born on QIE.");
+      setBubble("Looks right. Make me and I'm on QIE.");
       if (!sent.current && v.length > 8) { sent.current = true; track("persona_preview", { kind: bucket(v), len: Math.min(120, v.length) }); }
     }, 280);
   };
   const onShake = (e: React.PointerEvent) => {
     if (reducedMotion()) return; const s = shake.current, dx = e.clientX - s.x; s.x = e.clientX; if (Math.abs(dx) < 14) return;
     const d = Math.sign(dx), now = Date.now(); if (d !== s.dir) { s.dir = d; s.flips = s.flips.filter(x => now - x < 900); s.flips.push(now); }
-    if (s.flips.length >= 7) { s.flips = []; setMood("dizzy"); setBubble("Whoa. Stop. I'm a trader, not a cocktail."); setWob(w => w + 1); setTimeout(() => setMood("smile"), 1800); }
+    if (s.flips.length >= 7) { s.flips = []; setMood("dizzy"); setBubble("Whoa. I'm a trader, not a cocktail."); setWob(w => w + 1); setTimeout(() => setMood("smile"), 1800); }
   };
   const poke = () => { const n = (i + 1) % LINES.length; setI(n); setBubble(LINES[n]); setMood("o"); setWob(w => w + 1); sfx("blip"); setTimeout(() => setMood(m => (m === "o" ? "smile" : m)), 380); };
+  // hop={wob} replays the one-shot hop on the same DOM node; a remount would reset the pet's assembly and idle state.
   return (
-    <div className="device" onInput={onInput} onPointerMove={onShake}>
-      <div className="device-top"><span>BOTFOLIO · PET-01</span><span className="lights" aria-hidden="true"><i className="on" /><i /><i /></span></div>
-      <div className="screen">
-        <div className="screen-bar"><span>{hasTyped ? "YOUR BOT (PREVIEW)" : "BOTFOLIO"}</span><span>MOOD <span className="meter" aria-hidden="true">{[0, 1, 2, 3, 4].map(k => <i key={k} className={k < 3 ? "on" : ""} />)}</span></span></div>
-        <div className="pet-stage">
-          <p className="pet-bubble" aria-live="polite">{bubble}</p>
-          <button className={`pet bob ${wob ? "wobble" : ""}`} key={wob} type="button" aria-label="Poke the bot" onClick={poke}>
-            <DnaBot size={170} seed={seed} hint={hint} mood={mood} assemble={assemble} />
+    <div data-typed={hasTyped || undefined} className="rounded-r2 border border-line-night bg-night-2 p-4 md:p-5" onInput={onInput} onPointerMove={onShake}>
+      {/* One row across the card. Truncates rather than wraps; the full line stays in the DOM for aria-live. */}
+      <p className="truncate font-mono text-[13px] leading-snug text-muted-night" aria-live="polite">{bubble}</p>
+      {/* Phones stack the pet over a full-width form, so the example chips do not wrap into a narrow column. */}
+      <div className="mt-4 flex flex-col items-start gap-4 md:flex-row">
+        <div className="relative shrink-0">
+          <button className="pet" type="button" aria-label="Poke the bot" onClick={poke} style={{ width: 96, height: 100 }}>
+            <DnaBot size={96} seed={seed} hint={hint} mood={mood} assemble={assemble} idle hop={wob} />
           </button>
-          <div className="pet-shadow" aria-hidden="true" />
           {sleeping && <span className="zzz" aria-hidden="true">z z</span>}
         </div>
-        <div className="lcd"><span>The look comes from your sentence. Your bot keeps this DNA when it&apos;s born.</span></div>
+        <div className="flex min-w-0 flex-1 flex-col gap-3 self-stretch">
+          {children}
+        </div>
       </div>
-      <div className="device-form">{children}</div>
     </div>
   );
 }
@@ -95,25 +98,36 @@ export function DailyCall() {
   const left = p && !p.result ? Math.max(0, Date.parse(p.settleAt) - now) : 0;
   const hms = (ms: number) => { const s = Math.floor(ms / 1000); return [Math.floor(s / 3600), Math.floor((s % 3600) / 60), s % 60].map(n => String(n).padStart(2, "0")).join(":"); };
   const arrow = (d: "up" | "down") => (d === "up" ? "▲ UP" : "▼ DOWN");
+  const pressed = (d: "up" | "down") => p?.pick === d && !p.result;
+  const pick = (d: "up" | "down") => `flex h-14 items-center justify-center gap-2 rounded-r2 border font-mono text-[13px] uppercase tracking-[.06em] transition-colors duration-[160ms] disabled:cursor-not-allowed disabled:opacity-45 ${pressed(d) ? (d === "up" ? "border-up bg-up text-paper" : "border-down bg-down text-paper") : `border-line-2 bg-surface hover:border-ink ${d === "up" ? "text-up" : "text-down"}`}`;
   return (
-    <div className="dc device">
-      <div className="screen"><div className="screen-bar"><span>DAILY CALL · BTC · PRACTICE</span><span>STREAK {streak}</span></div>
-        <div className="dc-body" aria-live="polite">
-          {btc === null && <p>Reading QIE&apos;s BTC feed…</p>}
-          {btc === "error" && <p>Can&apos;t reach QIE&apos;s oracle right now, so no call. Try again in a bit.</p>}
-          {btc && btc !== "error" && !p && <BtcPrompt btc={btc} now={now}>Up or down by the next call?</BtcPrompt>}
-          {p && !p.result && <><p>You: <b>{arrow(p.pick)}</b> · Bot: <b>{arrow(p.bot)}</b> · from ${p.price.toLocaleString("en-US", { maximumFractionDigits: 2 })}</p>
-            {due ? <button className="btn sm" type="button" onClick={settle} style={{ marginTop: 8 }}>Check the oracle</button> : <p className="small">Settles in {hms(left)} against QIE&apos;s oracle.</p>}
-            {quiet && btc && btc !== "error" && <BtcPrompt btc={btc} now={now}>No new round since your call, so no result yet. Check again in a few minutes.</BtcPrompt>}</>}
-          {p?.result && <><p>BTC went <b className={p.result.dir === "up" ? "up" : "down"}>{p.result.dir === "up" ? "▲" : "▼"} {p.result.pct}%</b> (round {p.result.roundId})</p>
-            <p><b>{p.pick === p.result.dir && p.bot !== p.result.dir ? "You beat the bot." : p.bot === p.result.dir && p.pick !== p.result.dir ? "The bot got you this time." : p.pick === p.result.dir ? "You both called it." : "You both missed."}</b></p>
-            <button className="btn sm" type="button" onClick={() => save(null)} style={{ marginTop: 8 }}>New call</button></>}
-        </div></div>
-      <div className="btns" style={{ marginTop: 14 }}>
-        <button className="abtn a" type="button" disabled={!!p && !p.result} aria-pressed={p?.pick === "up" && !p.result} onClick={() => choose("up")}><span aria-hidden="true">▲</span>UP</button>
-        <button className="abtn b" type="button" disabled={!!p && !p.result} aria-pressed={p?.pick === "down" && !p.result} onClick={() => choose("down")}><span aria-hidden="true">▼</span>DOWN</button>
+    <div className="rounded-r2 border border-line bg-surface p-5 md:p-6">
+      <div className="flex items-center justify-between border-b border-line pb-3 font-mono text-[12px] uppercase tracking-[.06em] text-muted"><span>Daily call · BTC · practice</span><span>Streak {streak}</span></div>
+      <div className="min-h-[136px] py-5 text-base leading-relaxed" aria-live="polite">
+        {btc === null && <p>Reading QIE&apos;s BTC feed…</p>}
+        {btc === "error" && <p>Can&apos;t reach QIE&apos;s oracle right now, so no call. Try again in a bit.</p>}
+        {btc && btc !== "error" && !p && <BtcPrompt btc={btc} now={now}>Up or down by the next call?</BtcPrompt>}
+        {p && !p.result && <><p>You: <b>{arrow(p.pick)}</b> · Bot: <b>{arrow(p.bot)}</b> · from ${p.price.toLocaleString("en-US", { maximumFractionDigits: 2 })}</p>
+          {due ? <button className="btn sm" type="button" onClick={settle} style={{ marginTop: 8 }}>Check the oracle</button> : <p className="small">Settles in {hms(left)} against QIE&apos;s oracle.</p>}
+          {quiet && btc && btc !== "error" && <BtcPrompt btc={btc} now={now}>No new round since your call, so no result yet. Check again in a few minutes.</BtcPrompt>}</>}
+        {p?.result && <><p>BTC went <b className={p.result.dir === "up" ? "up" : "down"}>{p.result.dir === "up" ? "▲" : "▼"} {p.result.pct}%</b> (round {p.result.roundId})</p>
+          <p><b>{p.pick === p.result.dir && p.bot !== p.result.dir ? "You beat the bot." : p.bot === p.result.dir && p.pick !== p.result.dir ? "The bot got you this time." : p.pick === p.result.dir ? "You both called it." : "You both missed."}</b></p>
+          <button className="btn sm" type="button" onClick={() => save(null)} style={{ marginTop: 8 }}>New call</button></>}
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        <button className={pick("up")} type="button" disabled={!!p && !p.result} aria-pressed={pressed("up")} onClick={() => choose("up")}><ArrowGlyph dir="up" />UP</button>
+        <button className={pick("down")} type="button" disabled={!!p && !p.result} aria-pressed={pressed("down")} onClick={() => choose("down")}><ArrowGlyph dir="down" />DOWN</button>
       </div>
     </div>
+  );
+}
+
+/** Inline arrow for the call buttons (DESIGN.md: no ▲▼ glyphs or emoji in buttons). */
+function ArrowGlyph({ dir }: { dir: "up" | "down" }) {
+  return (
+    <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="square" className="shrink-0">
+      <path d={dir === "up" ? "M8 13V3M3.5 7.5 8 3l4.5 4.5" : "M8 3v10M3.5 8.5 8 13l4.5-4.5"} />
+    </svg>
   );
 }
 
@@ -125,13 +139,20 @@ export function BtcPrompt({ btc, now, children }: { btc: Btc; now: number; child
 /* ---------- Bot of the Week ---------- */
 export function BotOfWeek({ id, name, dnaSeed, line, stat, example, href }: { id: string | number; name: string; dnaSeed?: string | null; line: string; stat: string; example: boolean; href: string }) {
   return (
-    <section className="spot" aria-labelledby="spotH">
+    <section className="spot band night" aria-labelledby="spotH">
       <div className="wrap spot-grid">
-        <div className="spot-stage" aria-hidden="true"><div className="cone" /><span className="spot-bot"><DnaBot size={220} bot={{ id, name, dnaSeed }} version={2} mood="proud" /></span><div className="spot-floor" /></div>
-        <div className="stack"><p className="pixel" style={{ color: "#FFC93C" }}>BOT OF THE WEEK</p><h2 id="spotH" style={{ color: "#fff" }}>{name}</h2>
-          <p style={{ color: "#C9CEDA" }}>{line}</p><p className="mono" style={{ color: "#3DDC97" }}>{stat}</p>
-          <div className="row">{example && <span className="badge example">EXAMPLE</span>}<span className="small" style={{ color: "#9AA0AD" }}>A shoutout. That&apos;s the whole trophy.</span></div>
-          <div className="row"><Link className="btn sun" href={href}>See its record</Link></div></div>
+        {/* The bot stands on the band itself, on a hairline floor. No tile, no spotlight. */}
+        <div className="flex flex-col items-center" aria-hidden="true">
+          <span className="relative block h-[240px] w-[240px]"><DnaBot size={240} bot={{ id, name, dnaSeed }} version={2} mood="proud" idle /></span>
+          <div className="h-px w-full max-w-[300px] bg-line-night" />
+        </div>
+        <div className="stack">
+          <h2 id="spotH">{name}</h2>
+          <p className="lede muted">{line}</p>
+          <p className="font-mono text-[14px] tabular-nums text-on-night">{stat}</p>
+          <div className="row">{example && <span className="badge example !border-sun !bg-transparent !text-sun">EXAMPLE</span>}<span className="small muted">A shoutout. Nothing more.</span></div>
+          <div className="row"><Link className="btn" href={href}>See its record</Link></div>
+        </div>
       </div>
     </section>
   );
@@ -148,9 +169,27 @@ export function WatchParty() {
   const txt = `${String(Math.floor(sec / 60)).padStart(2, "0")}:${String(sec % 60).padStart(2, "0")}`;
   return (
     <div className="bf">
-      <div className="party-bar"><span className="pixel">LIVE CALL IN</span><Flap text={txt} /><button className="btn sun sm" type="button" onClick={() => { setOpen(true); sfx("start"); track("party_open"); }}>Watch it live</button></div>
-      {open && <div className="party" role="dialog" aria-modal="true" aria-labelledby="partyTitle"><div className="party-in"><div className="party-head"><p className="pixel" id="partyTitle">WATCH PARTY · {s.label}</p><Flap text={txt} /><span className="small">Every bot decides at once. Results land on the leaderboard a minute after the call.</span><button className="btn ghost sm" type="button" onClick={() => setOpen(false)} style={{ color: "#fff", borderColor: "#3A4060" }} autoFocus>Close</button></div>
-        <div className="row"><Link className="btn sun" href="/#arena" onClick={() => setOpen(false)}>Open the arena</Link><Link className="btn ghost" href="/leaderboards" onClick={() => setOpen(false)} style={{ color: "#fff", borderColor: "#3A4060" }}>Leaderboards</Link></div></div></div>}
+      <div className="sticky top-0 z-[var(--z-ticker)] flex flex-wrap items-center justify-center gap-x-4 gap-y-2 border-b border-line-night bg-night px-4 py-3 text-on-night">
+        <span className="mono-label text-muted-night">Live call in</span>
+        <span className="font-mono text-[18px] tabular-nums">{txt}</span>
+        <button className="btn sm !border-on-night !bg-on-night !text-night" type="button" onClick={() => { setOpen(true); sfx("start"); track("party_open"); }}>Watch it live</button>
+      </div>
+      {open && (
+        <div className="fixed inset-0 z-[var(--z-dialog)] grid place-items-center overflow-auto bg-night/95 p-4" role="dialog" aria-modal="true" aria-labelledby="partyTitle">
+          <div className="w-full max-w-[1100px] text-on-night">
+            <div className="mb-6 flex flex-wrap items-center gap-x-4 gap-y-3">
+              <p className="mono-label text-muted-night" id="partyTitle">Watch party · {s.label}</p>
+              <span className="font-mono text-[24px] tabular-nums">{txt}</span>
+              <span className="small muted flex-1">Every bot decides at once. Results land on the leaderboard a minute after the call.</span>
+              <button className="btn ghost sm !text-on-night !border-line-night" type="button" onClick={() => setOpen(false)} autoFocus>Close</button>
+            </div>
+            <div className="flex flex-wrap gap-3">
+              <Link className="btn" href="/#arena" onClick={() => setOpen(false)}>Open the arena</Link>
+              <Link className="btn ghost !text-on-night !border-line-night" href="/leaderboards" onClick={() => setOpen(false)}>Leaderboards</Link>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

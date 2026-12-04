@@ -50,7 +50,7 @@ export function SentenceForm() {
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-3" noValidate>
-      <label htmlFor={inputId} className="text-sm font-semibold">
+      <label htmlFor={inputId} className="text-sm text-muted-night">
         Describe your bot in one sentence
       </label>
       <textarea
@@ -69,34 +69,39 @@ export function SentenceForm() {
         aria-describedby={error ? errorId : undefined}
         enterKeyHint="go"
         autoComplete="off"
-        className="w-full resize-none rounded-r2 border border-line-2 bg-surface px-4 py-3 text-base leading-snug shadow-card placeholder:text-muted focus:border-accent"
+        className="w-full resize-none rounded-r2 border border-line-night bg-night px-3.5 py-2.5 text-base leading-snug text-on-night placeholder:text-muted-night focus:border-on-night"
       />
       {error && (
-        <p id={errorId} role="alert" className="text-sm text-down">
+        // --down is too dark on the night band; this is the dark-theme value from DESIGN.md
+        <p id={errorId} role="alert" className="text-sm text-[#FF8A73]">
           {error}
         </p>
       )}
 
-      <div role="group" className="flex flex-wrap gap-2" aria-label="Examples">
+      {/* One scrolling row on phones keeps "Make my bot" above the fold at 390x844; wraps from md up. */}
+      <div role="group" className="-mx-1 flex gap-2 overflow-x-auto px-1 py-1 md:flex-wrap md:overflow-visible" aria-label="Examples">
         {EXAMPLE_SENTENCES.map((ex) => (
           <button
             key={ex}
             type="button"
             onClick={() => fill(ex)}
-            className="min-h-11 rounded-full border border-line bg-surface-2 px-3 py-1.5 text-left text-sm hover:border-accent hover:text-accent-ink"
+            className="min-h-11 shrink-0 rounded-r2 border border-line-night px-3 text-left text-sm text-on-night hover:border-on-night md:min-h-9 md:py-1"
           >
             {ex}
           </button>
         ))}
       </div>
 
-      <button
-        type="submit"
-        disabled={!ready || busy}
-        className="mt-1 inline-flex h-12 items-center justify-center rounded-full bg-accent px-6 text-base font-semibold text-on-accent shadow-card transition-transform active:scale-[.98] disabled:opacity-70"
-      >
-        {busy ? "Opening…" : "Make my bot"}
-      </button>
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+        <p className="text-sm text-muted-night">No seed phrase, no gas. You never pay.</p>
+        <button
+          type="submit"
+          disabled={!ready || busy}
+          className="btn font-mono text-[13px] uppercase tracking-[.06em] max-sm:w-full"
+        >
+          {busy ? "Opening…" : "Make my bot"}
+        </button>
+      </div>
     </form>
   );
 }
