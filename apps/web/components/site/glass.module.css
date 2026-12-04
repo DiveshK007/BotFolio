@@ -13,10 +13,25 @@
   -webkit-backdrop-filter: blur(14px) saturate(1.2);
 }
 
+/* Command menu panel: stronger fill than the chips, because search results must stay legible over any page. Compose with .glass. */
+.panel {
+  --glass-fill: color-mix(in srgb, var(--surface) 92%, transparent);
+  --glass-line: var(--line-2);
+}
+
+/* Mobile drawer: a near-paper fill over the dimmed, blurred page. Full-bleed, so no visible hairline. Compose with .glass. */
+.drawer {
+  --glass-fill: color-mix(in srgb, var(--paper) 92%, transparent);
+  --glass-line: transparent;
+}
+
 /* Browsers without backdrop-filter get a solid surface so text never sits on raw page content. */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .glass {
     border-color: var(--line-2);
     background: var(--surface);
+  }
+  .drawer {
+    background: var(--paper);
   }
 }

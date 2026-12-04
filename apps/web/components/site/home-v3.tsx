@@ -153,7 +153,7 @@ export function BotOfWeek({ id, name, dnaSeed, line, stat, example, href }: { id
           <p className="lede muted">{line}</p>
           <p className="font-mono text-[14px] tabular-nums text-on-night">{stat}</p>
           <div className="row">{example && <span className="badge example !border-sun !bg-transparent !text-sun">EXAMPLE</span>}<span className="small muted">A shoutout. Nothing more.</span></div>
-          <div className="row"><Link className="btn" href={href}>See its record</Link></div>
+          <div className="row"><Link className="btn" href={href} data-cursor="See record">See its record</Link></div>
         </div>
       </div>
     </section>

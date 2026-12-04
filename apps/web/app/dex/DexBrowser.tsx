@@ -95,6 +95,7 @@ export function DexBrowser({ bots, example }: { bots: DexBot[]; example: boolean
               <li key={b.id} className="border-b border-line">
                 <Link
                   href={`/bot/${b.id}`}
+                  data-cursor="See record"
                   onMouseEnter={() => setActive(b.id)}
                   onFocus={() => setActive(b.id)}
                   className="grid min-h-11 grid-cols-[48px_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 py-3 text-ink no-underline transition-colors hover:bg-surface-2 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"

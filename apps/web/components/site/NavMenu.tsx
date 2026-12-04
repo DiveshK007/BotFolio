@@ -5,6 +5,7 @@ import { useEffect, useRef } from "react";
 import { useMotionOK } from "@/components/motion/useMotionOK";
 import { DUR, EASE_OUT } from "@/components/motion/tokens";
 import { Wordmark } from "@/components/site/Wordmark";
+import glass from "@/components/site/glass.module.css";
 
 export const NAV_LINKS = [["/#arena", "Arena"], ["/leaderboards", "Leaderboards"], ["/dex", "Bot Dex"], ["/proof", "Proof"], ["/judges", "For judges"], ["/developers", "Developers"]] as const;
 
@@ -47,7 +48,7 @@ function Drawer({ active, onClose, onSearch }: { active: string; onClose: () => 
       role="dialog"
       aria-modal="true"
       aria-label="Site menu"
-      className="fixed inset-0 z-[var(--z-drawer,60)] flex flex-col bg-paper text-ink"
+      className={`${glass.glass} ${glass.drawer} fixed inset-0 z-[var(--z-drawer,60)] flex flex-col text-ink`}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}

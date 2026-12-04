@@ -259,6 +259,7 @@ function Row({ entry, metric, detail }: { entry: BoardEntry; metric: ReactNode; 
     >
       <Link
         href={`/bot/${entry.botId}`}
+        data-cursor="Open bot"
         className="grid min-h-14 grid-cols-[48px_minmax(0,1fr)_auto] items-center gap-3 px-4 py-3 text-ink no-underline transition-colors hover:bg-surface-2 sm:grid-cols-[64px_minmax(0,1fr)_200px] sm:gap-4"
       >
         <span className="font-mono text-sm tabular-nums">

@@ -15,8 +15,13 @@
   --r1:3px;--r2:4px;--r3:8px;
   --ease-out:cubic-bezier(.16,1,.3,1);--ease-in-out:cubic-bezier(.65,0,.35,1);
   --dur-fast:160ms;--dur-base:280ms;--dur-slow:600ms;--dur-hero:900ms;
-  /* stacking order: sticky judges strip < ticker < header < drawer < dialogs, toasts and the party overlay */
-  --z-sticky:30;--z-ticker:35;--z-header:40;--z-progress:45;--z-drawer:60;--z-dialog:80;--z-preload:100;
+  /* Stack, top to bottom: preloader 100 > cursor 90 > dialogs, toasts, party overlay 80 > drawer 60 > progress 45 > header 40 > ticker 35 > sticky judges strip 30 > paper 20 > page.
+     Paper is a direct child of body above page content and below all chrome, so its difference blend never covers a control.
+     Cursor sits under the preloader and above dialogs, so the follower stays visible over an open dialog.
+     Paper and Cursor are position: fixed, direct children of body (Cursor portals there); SmoothScroll renders nothing.
+     Any new fixed layer takes a token here, never a literal z-index in a component.
+     Cursor.module.css and Paper.tsx read --z-cursor and --z-paper from this file. */
+  --z-sticky:30;--z-ticker:35;--z-header:40;--z-progress:45;--z-drawer:60;--z-dialog:80;--z-cursor:90;--z-preload:100;--z-paper:20;
   /* legacy aliases: retargeted to the new curves and durations, no overshoot */
   --t1:var(--dur-fast);--t2:var(--dur-base);--t3:var(--dur-slow);--ease:var(--ease-out);--ease-back:var(--ease-out);
   --f-display:var(--font-geist,"Geist"),ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;

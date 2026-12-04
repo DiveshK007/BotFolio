@@ -34,9 +34,10 @@
   box-sizing: border-box;
   width: 28px;
   height: 28px;
-  border: 1px solid color-mix(in srgb, var(--ink) 18%, transparent);
+  /* Fixed mid-grey ring + white fill: reads on white bands, navy bands and both themes (an ink or paper ring vanishes on one of them). */
+  border: 1px solid rgba(120, 124, 150, 0.85);
   border-radius: 50%;
-  background: color-mix(in srgb, var(--paper) 40%, transparent);
+  background: rgba(255, 255, 255, 0.28);
   backdrop-filter: blur(10px) saturate(1.4);
   -webkit-backdrop-filter: blur(10px) saturate(1.4);
   transform: scale(calc(var(--grow) * var(--press)));
@@ -48,7 +49,7 @@
 
 .root[data-state="hover"] .dot {
   --grow: 1.5714;
-  background: color-mix(in srgb, var(--paper) 50%, transparent);
+  background: rgba(255, 255, 255, 0.4);
 }
 
 .root[data-pressed] .dot {
@@ -106,15 +107,7 @@
   bottom: 18px;
 }
 
-/* Dark theme: faint white glass, hairline from --ink (light on dark). */
-:global(html[data-theme="dark"]) .dot {
-  background: rgba(255, 255, 255, 0.08);
-}
-
-:global(html[data-theme="dark"]) .root[data-state="hover"] .dot {
-  background: rgba(255, 255, 255, 0.14);
-}
-
+/* Dark theme: the dot needs no override (it is theme-neutral). The label pill goes darker so light text stays readable. */
 :global(html[data-theme="dark"]) .pill {
   /* Darker than the dot on purpose: light label text must stay readable over any bright content too. */
   background: color-mix(in srgb, var(--surface) 72%, transparent);
@@ -123,12 +116,11 @@
 /* No backdrop-filter: solid fills so the follower stays visible and the label stays readable. */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .dot {
-    background: color-mix(in srgb, var(--paper) 85%, transparent);
+    background: rgba(255, 255, 255, 0.85);
   }
   .pill {
     background: var(--paper);
   }
-  :global(html[data-theme="dark"]) .dot,
   :global(html[data-theme="dark"]) .pill {
     background: var(--surface-2);
   }

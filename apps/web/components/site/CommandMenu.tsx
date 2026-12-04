@@ -5,6 +5,7 @@ import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 
 import { DUR, EASE_OUT } from "@/components/motion/tokens";
 import { useMotionOK } from "@/components/motion/useMotionOK";
 import { notifyPrefs, sfx } from "@/components/site/fx";
+import glass from "@/components/site/glass.module.css";
 import nav from "@/components/site/Nav.module.css";
 import { NAV_LINKS } from "@/components/site/NavMenu";
 import { nextTheme, setTheme, useTheme } from "@/components/site/ThemeToggle";
@@ -94,12 +95,12 @@ function Palette({ ok, onClose, pending }: { ok: boolean; onClose: () => void; p
   const dur = (d: number) => ({ duration: ok ? d : 0, ease: EASE_OUT });
   return (
     <div className="fixed inset-0 z-[var(--z-dialog,80)] flex items-start justify-center px-4 pt-[12vh]">
-      <motion.div aria-hidden="true" className="absolute inset-0 bg-night/50" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={dur(DUR.fast)} onClick={close} />
+      <motion.div aria-hidden="true" className="absolute inset-0 bg-night/50 backdrop-blur-[6px]"initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={dur(DUR.fast)} onClick={close} />
       <motion.div
         role="dialog"
         aria-modal="true"
         aria-labelledby={`${uid}-label`}
-        className="relative w-full max-w-[560px] overflow-hidden rounded-[8px] border border-line-2 bg-surface text-ink shadow-[var(--shadow-lg)]"
+        className={`${glass.glass} ${glass.panel} relative w-full max-w-[560px] overflow-hidden rounded-[8px] text-ink shadow-[var(--shadow-lg)]`}
         initial={{ opacity: 0, scale: 0.98 }}
         animate={{ opacity: 1, scale: 1 }}
         exit={{ opacity: 0, scale: 0.98 }}

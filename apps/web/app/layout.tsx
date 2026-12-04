@@ -11,6 +11,9 @@ import { tickerItems } from "@/lib/site/ticker";
 import { PlayMoneyFooter } from "@/components/ui/PlayMoneyFooter";
 import { StatusBanner } from "@/components/ui/StatusBanner";
 import { WalletRoot } from "@/components/WalletRoot";
+import { SmoothScroll } from "@/components/site/SmoothScroll";
+import { Cursor } from "@/components/site/Cursor";
+import { Paper } from "@/components/site/Paper";
 import "./globals.css";
 import "../styles/site-v3.css";
 
@@ -55,6 +58,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <style dangerouslySetInnerHTML={{ __html: preloadCriticalCss }} />
       </head>
       <body className="flex min-h-dvh flex-col antialiased">
+        {/* Global layers: direct children of body (Paper's difference blend needs it). Stack order lives in styles/tokens.css. */}
+        <SmoothScroll />
         <Preloader />
         <a href="#main" className="skip-link">Skip to content</a>
         <Suspense fallback={null}>
@@ -71,6 +76,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <div id="main" tabIndex={-1} className="flex-1 focus:outline-none">{children}</div>
         <PlayMoneyFooter />
         <WalletRoot />
+        <Paper />
+        <Cursor />
       </body>
     </html>
   );

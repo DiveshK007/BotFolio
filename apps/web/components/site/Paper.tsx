@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useSyncExternalStore, type CSSProperties } from "react";
 import { useMotionOK } from "@/components/motion/useMotionOK";
+import { PRELOAD_DONE_EVENT } from "./preloader-logic";
 
 // The paper layer: a faint pencil rub of square cells under the pointer trail (see paper-gl.ts). It sits above page
 // content but below the header, dialogs, cursor and preloader, and difference-blends white cells so the dots read dark
@@ -38,6 +39,8 @@ export function Paper() {
     if (!on || !canvas) return;
     let stop = () => {};
     let cancelled = false;
+    let id = 0;
+    let idle = false;
     const start = () => {
       import("./paper-gl").then(
         ({ initPaper }) => {
@@ -46,10 +49,17 @@ export function Paper() {
         () => {},
       );
     };
-    const idle = typeof window.requestIdleCallback === "function";
-    const id = idle ? window.requestIdleCallback(start, { timeout: 2500 }) : window.setTimeout(start, 1200);
+    // The first-visit preloader covers the page; the renderer waits for its done event instead of starting under it.
+    const schedule = () => {
+      idle = typeof window.requestIdleCallback === "function";
+      id = idle ? window.requestIdleCallback(start, { timeout: 2500 }) : window.setTimeout(start, 1200);
+    };
+    const onDone = () => { window.removeEventListener(PRELOAD_DONE_EVENT, onDone); schedule(); };
+    if (document.documentElement.dataset.preload === "on") window.addEventListener(PRELOAD_DONE_EVENT, onDone);
+    else schedule();
     return () => {
       cancelled = true;
+      window.removeEventListener(PRELOAD_DONE_EVENT, onDone);
       if (idle) window.cancelIdleCallback(id);
       else window.clearTimeout(id);
       stop();

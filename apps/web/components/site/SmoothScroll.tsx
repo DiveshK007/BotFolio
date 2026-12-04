@@ -27,6 +27,7 @@ export function SmoothScroll(): null {
   const pathname = usePathname();
   const lenisRef = useRef<Lenis | null>(null);
   const lastPath = useRef(pathname);
+  const traversing = useRef(false);
 
   useEffect(() => {
     if (!ok || window.matchMedia(TOUCH_ONLY_QUERY).matches) return;
@@ -95,7 +96,11 @@ export function SmoothScroll(): null {
       el.focus({ preventScroll: true });
     };
     document.addEventListener("click", onClick, true);
-    const onPop = () => lenis.reset(); // the browser restores scroll itself; drop any glide in flight
+    // Back/forward: the browser restores scroll itself. Flag it so the route effect below does not scroll to top.
+    const onPop = () => {
+      lenis.reset(); // drop any glide in flight
+      if (location.pathname !== lastPath.current) traversing.current = true;
+    };
     window.addEventListener("popstate", onPop);
 
     return () => {
@@ -116,9 +121,11 @@ export function SmoothScroll(): null {
   useEffect(() => {
     if (lastPath.current === pathname) return;
     lastPath.current = pathname;
+    const back = traversing.current;
+    traversing.current = false;
     const lenis = lenisRef.current;
     if (!lenis) return;
-    if (location.hash) lenis.reset();
+    if (back || location.hash) lenis.reset();
     else lenis.scrollTo(0, { immediate: true, force: true });
   }, [pathname]);
 
