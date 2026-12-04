@@ -118,13 +118,14 @@ describe("push triggers (#94)", () => {
     expect(sent).toEqual([{ endpoint: `https://fcm.googleapis.com/fcm/send/${OWNER7}`, body: "Today's Daily Call is open until 20:00. Up or down?", url: "/me" }]);
   });
 
-  it("v2: an open proposal after the close, not an expired one", async () => {
+  it("v2: an open proposal on the close's evening, not an expired one, not again after midnight", async () => {
     await subscribe(OWNER7);
     await subscribe(OWNER8);
-    await proposal(7, new Date(MORNING.getTime() + 3_600_000));
-    await proposal(8, new Date(MORNING.getTime() - 60_000));
-    expect(await pass(["v2"])).toBe(1);
+    await proposal(7, ist("2026-12-05T08:30:00")); // S1 closed Dec 4 21:30, approve by 08:30 next morning
+    await proposal(8, ist("2026-12-04T08:30:00")); // an earlier close's, expired
+    expect(await pass(["v2"], ist("2026-12-04T21:40:00"))).toBe(1);
     expect(sent[0]!.body).toBe("Season 1 is over. AlphaWolf's v2 is ready for your OK.");
+    expect(await pass(["v2"], ist("2026-12-05T02:00:00"))).toBe(0); // a restart reruns season_close
   });
 
   it("drops a subscription the push service says is gone (404/410) and notes other failures", async () => {

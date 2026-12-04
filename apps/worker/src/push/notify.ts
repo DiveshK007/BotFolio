@@ -5,6 +5,7 @@ import { SEASON_OPEN } from "../big-moves/route";
 import { callsCloseAt } from "../decisions/secrecy";
 import type { Queryable } from "../scheduler/db";
 import { errorLabel, type Log } from "../scheduler/log";
+import { APPROVE_WINDOW_MS } from "../v2/job";
 
 export type PushKind = "big_move" | "daily_call" | "v2";
 
@@ -74,8 +75,12 @@ export async function dueNotices(db: Queryable, kinds: readonly PushKind[], now:
          and p.version = 1 + (select max(v.version) from bot_versions v
                               where v.bot_id = p.bot_id and (v.committed_tx is not null or v.source = 'create'))`,
     );
+    const today = istDay(Math.floor(now.getTime() / 1000));
     for (const r of rows) {
-      if (!r.season || !(Date.parse(r.approve_by ?? "") > now.getTime())) continue;
+      const approveBy = Date.parse(r.approve_by ?? "");
+      if (!r.season || !(approveBy > now.getTime())) continue;
+      // Only on the close's own IST day: a worker restart after midnight (season_close runs at start) mustn't alert again.
+      if (istDay(Math.floor((approveBy - APPROVE_WINDOW_MS) / 1000)) !== today) continue;
       out.push({ botId: r.bot_id, owner: r.owner, kind: "v2", body: `Season ${r.season} is over. ${r.name}'s v${r.version} is ready for your OK.` });
     }
   }
