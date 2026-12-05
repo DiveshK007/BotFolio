@@ -7,11 +7,11 @@ import css from "./Cursor.module.css";
 import { classifyTarget, type CursorTarget, FINE_POINTER_QUERY, followFactor, lerpStep, pillOverflows } from "./cursor-logic";
 
 /**
- * Label pill that trails the pointer. The pointer itself is the system-drawn pointer set in app/globals.css (so it never
+ * Label pill that trails the pointer. The pointer itself is the system-drawn hand cursor set in app/globals.css (so it never
  * lags); this only adds the glass label. Fine pointers only, top-level window only, and only while motion is allowed
  * (live: it unmounts when reduced motion turns on). Mount once, inside <body> of app/layout.tsx.
  * data-cursor contract: `data-cursor="Open bot"` on an element or any ancestor shows that label as a pill;
- * `data-cursor=""` marks it as clickable (no visual change now); `data-cursor="hide"` hides the pill. Links, buttons,
+ * `data-cursor=""` marks it as clickable (no visual change); `data-cursor="hide"` hides the pill. Links, buttons,
  * [role=button], summary and label count as clickable by themselves; text inputs, textareas, selects and
  * [contenteditable] hide the pill.
  * One rAF loop, running only while the pill is catching up with the pointer (or re-checking what is under a still
