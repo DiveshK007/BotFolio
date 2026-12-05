@@ -11,7 +11,7 @@ Inputs: the owner's Together-style design brief (dark/white band rhythm, hairlin
 - **Moments (the only rich things on a screen).**
   1. The **oracle ribbon**: five strands (BTC, ETH, SOL, XRP, Gold) braided into one ribbon, rendered with three.js in the hero. This is the single 3D object and the single gradient.
   2. The **live bot** (`DnaBot`): morphs as the visitor types their sentence.
-  3. The **arena board**: a dark race board lifted out of the white band.
+  3. The **arena board**: a dark race board lifted out of the white band. Each bot is a side-view runner pet standing on the head of its own season line and running along it (`RunnerChart`); example mode draws a seeded simulated history, live mode only a marker at the real current return, never an invented history.
 - **Signature.** The feed tick: a live dot plus a mono round id and age (`round 50887 · 11m old`, component `PriceAge`) wherever a price appears. Nothing else repeats.
 
 Chrome stays quiet. No glows, no glossy blobs, no emoji, no decorative gradients anywhere except the ribbon.
@@ -84,12 +84,13 @@ Rules:
 - Honour `prefers-reduced-motion` AND the existing `data-motion="reduce"` toggle on `<html>` (the "Pause all motion" switch, see `lib/site/scripts.ts` and `components/site/fx.tsx`). Use the shared `useMotionOK()` hook. When off: render final states instantly, render one static ribbon frame, no scramble, no count-up.
 - Pause WebGL when offscreen (IntersectionObserver) or tab hidden; cap `devicePixelRatio` at 1.5; show the static fallback if WebGL is unavailable or the device is low power (`navigator.hardwareConcurrency <= 2` or `deviceMemory <= 2`).
 - Everything animated has a readable no-JS / pre-hydration state (server-rendered text is visible; JS only animates it).
-- Do not add a smooth-scroll library.
+- Smooth scroll is Lenis, mounted once by `components/site/SmoothScroll.tsx` (it stands down for dialogs and reduced motion). No second scroll library.
+- Pointer: the system cursor is replaced by the owner's arrow (white fill, ink outline; ink fill on anything clickable), set in `app/globals.css` so it never lags. `components/site/Cursor.tsx` only adds the `data-cursor="Label"` pill that trails it.
 
 ## Components (restyle, do not rename or remove)
 
 - **Button**: primary = `--ink` fill, `--paper` text, 4 px radius, mono-caps 13 px label, 44 px min height. On dark bands primary flips to `#FFFFFF` fill / ink text. Secondary = 1 px `--line-2` outline. One primary per viewport.
-- **Nav**: sticky; transparent over the dark hero (white text), turns paper with a hairline after the hero. Wordmark `BotFolio` in Geist 500 plus the existing `BotHead` mark. Links with a `layoutId` pill indicator. Mobile: full-overlay drawer (AnimatePresence). Keep the "Play money" chip and "My bot" link.
+- **Nav** (matches the owner's portfolio): floating pieces, no bar. Left: glass chip with the wordmark and `BotHead`. Centre: a solid ink pill (solid navy over the dark hero) with the links at 68% and the active/hovered one on a 16% `layoutId` highlight; letters roll up a line on hover; a keycap with the command glyph only, no "Ctrl K" text (the shortcut stays, announced via `aria-keyshortcuts`). Right: "My bot", the "Play money" chip, theme toggle. Past the hero a paper fade (no border, no blur bar) keeps scrolled text out from behind the pieces. Mobile: full-overlay drawer (AnimatePresence).
 - **Badge/chip**: 4 px radius, 1 px hairline, mono 12 px. `EXAMPLE` badges stay (required by SPEC) and stay visibly distinct.
 - **Table**: hairline rows, `--surface-2` mono-caps header, right-aligned tabular numbers.
 - **Input/textarea**: 1 px `--line-2`, 4 px radius, 16 px text, focus ring 2 px `--accent` plus 2 px offset.
