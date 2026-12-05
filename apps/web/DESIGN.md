@@ -85,7 +85,7 @@ Rules:
 - Pause WebGL when offscreen (IntersectionObserver) or tab hidden; cap `devicePixelRatio` at 1.5; show the static fallback if WebGL is unavailable or the device is low power (`navigator.hardwareConcurrency <= 2` or `deviceMemory <= 2`).
 - Everything animated has a readable no-JS / pre-hydration state (server-rendered text is visible; JS only animates it).
 - Smooth scroll is Lenis, mounted once by `components/site/SmoothScroll.tsx` (it stands down for dialogs and reduced motion). No second scroll library.
-- Pointer: the system cursor is replaced by the owner's arrow (white fill, ink outline; ink fill on anything clickable), set in `app/globals.css` so it never lags. `components/site/Cursor.tsx` only adds the `data-cursor="Label"` pill that trails it.
+- Pointer: the owner's rounded-triangle pointer (white fill, black outline, the same on everything clickable; I-beam in text fields), set in `app/globals.css` so it never lags. `components/site/Cursor.tsx` only adds the `data-cursor="Label"` pill that trails it.
 
 ## Components (restyle, do not rename or remove)
 
