@@ -11,7 +11,7 @@ Inputs: the owner's Together-style design brief (dark/white band rhythm, hairlin
 - **Moments (the only rich things on a screen).**
   1. The **oracle ribbon**: five strands (BTC, ETH, SOL, XRP, Gold) braided into one ribbon, rendered with three.js in the hero. This is the single 3D object and the single gradient.
   2. The **live bot** (`DnaBot`): morphs as the visitor types their sentence.
-  3. The **arena board**: a dark race board lifted out of the white band. Each bot is a side-view runner pet standing on the head of its own season line and running along it (`RunnerChart`); example mode draws a seeded simulated history, live mode only a marker at the real current return, never an invented history.
+  3. The **arena board**: a dark pet playground lifted out of the white band (`components/site/Playground.tsx`). One climbing frame is the chart: one shared −15% to +15% scale for every bot, each bot's ledge clamped to its own pole at its current season return (beyond the scale it waits at the edge and says so), and the lit rail is the $100,000 start, with the sandbox below it for down. Pets live, play and climb or slide on their ledges; a ranked list beside or below the stage carries every fact for screen readers. No history is drawn in either mode. Example mode adds a fading dashed ghost ledge at the previous level after a simulated call; live mode shows only the real current return.
 - **Signature.** The feed tick: a live dot plus a mono round id and age (`round 50887 · 11m old`, component `PriceAge`) wherever a price appears. Nothing else repeats.
 
 Chrome stays quiet. No glows, no glossy blobs, no emoji, no decorative gradients anywhere except the ribbon.

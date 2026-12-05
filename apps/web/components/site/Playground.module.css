@@ -1,0 +1,272 @@
+/*
+ * Arena playground (night desk). Every vertical position is CSS: percent of the plot box from the column's --r
+ * (the clamped return), so the server render is already correct. Only transform and opacity animate (pet joints are
+ * SVG transform attributes written by the frame loop). Hairline tones, flat lights, no glows.
+ * Geometry numbers mirror GEO in playground-logic.ts: keep them in sync.
+ */
+
+/* stacked: the footer (call button) sits right under the stage, so the call moment stays on screen */
+.board { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "stage" "foot" "side"; }
+.foot { grid-area: foot; min-width: 0; }
+@media (min-width: 1180px) {
+  .board { grid-template-columns: minmax(0, 1fr) 320px; grid-template-areas: "stage side" "foot foot"; }
+  .side { border-top: 0 !important; border-left: 1px solid var(--line-night); }
+}
+
+/* ---------- stage ---------- */
+.stage {
+  --pet-n: 112; --plot-top: 128px; --plot-bot: 26px; --axis: 64px; --padR: 16px; --beam: 40px; --sign-h: 34px; --spread: 16px;
+  --pet: calc(var(--pet-n) * 1px);
+  --k: calc(var(--pet-n) / 112);
+  grid-area: stage;
+  position: relative;
+  height: 520px;
+  overflow: hidden;
+  isolation: isolate;
+  background: var(--night-2);
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.plot { position: absolute; left: 0; right: 0; top: var(--plot-top); bottom: var(--plot-bot); }
+
+/* far: a dome climber, barely there; it carries no data */
+.dome {
+  position: absolute; left: calc(var(--axis) + 2%); top: -2.5%; width: calc(96% - var(--axis) - var(--padR)); height: 52.5%;
+  overflow: visible; fill: none; stroke: #151935; stroke-width: 2.5; z-index: 0;
+}
+
+/* pit: the sand below the $100k rail (down this season) */
+.pit { position: absolute; left: 0; right: 0; bottom: 0; top: calc(var(--plot-top) + (100% - var(--plot-top) - var(--plot-bot)) / 2); background: #0A0C1F; background: color-mix(in srgb, var(--night-2), #000 30%); z-index: 1; }
+.sand { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+/* the sandbox fills the below-start zone: dunes up to 40% of the pit, its toys (1.5x) half dug in along every column */
+/* a small plate under the rail (over the poles, under ledges and pets) names the zone */
+.downCap { position: absolute; left: calc(var(--axis) + 6px); top: calc(50% + 9px); padding: 2px 4px; border-radius: 2px; background: #0A0C1F; background: color-mix(in srgb, var(--night-2), #000 30%); font: 400 11px/1 var(--f-mono); color: #8A8FA8; white-space: nowrap; z-index: 6; }
+.mounds { position: absolute; left: 0; bottom: 0; width: 100%; height: 40%; fill: #13172F; display: block; overflow: visible; }
+.crest { fill: none; stroke: #2A2F4E; stroke-width: 1; }
+.bucket, .tunnel, .castle, .rake { --s: calc(var(--k) * 1.5); position: absolute; bottom: 13%; line-height: 0; }
+.bucket :global(svg), .tunnel :global(svg), .castle :global(svg), .rake :global(svg) { display: block; width: 100%; height: 100%; }
+.bucket { left: calc(var(--axis) + 30px * var(--k)); width: calc(46px * var(--s)); height: calc(38px * var(--s)); }
+.tunnel { left: calc(var(--axis) + (100% - var(--axis) - var(--padR)) * 0.29 - 34px * var(--s)); width: calc(68px * var(--s)); height: calc(31px * var(--s)); bottom: 10%; }
+.castle { left: calc(var(--axis) + (100% - var(--axis) - var(--padR)) * 0.5 - 28px * var(--s)); width: calc(56px * var(--s)); height: calc(57px * var(--s)); bottom: 11%; }
+.rake { left: calc(var(--axis) + (100% - var(--axis) - var(--padR)) * 0.71 - 15px * var(--s)); width: calc(30px * var(--s)); height: calc(36px * var(--s)); }
+
+/* frame: top beam with monkey-bar rungs, A-frame legs */
+.beam { position: absolute; top: calc(var(--beam) - 2.5px); left: calc(var(--axis) + var(--spread) - 6px); right: calc(var(--padR) + var(--spread) - 10px); height: 5px; box-sizing: border-box; background: #262A45; border-top: 1px solid #454B70; border-radius: 3px; z-index: 3; }
+.rungs { position: absolute; left: 0; bottom: 100%; width: 100%; height: 7px; display: block; }
+.legL, .legR { position: absolute; top: var(--beam); bottom: 0; width: 5px; box-sizing: border-box; background: #22263F; border-left: 1px solid #3A4062; opacity: 0.6; transform-origin: 50% 0; z-index: 3; }
+.legL { left: calc(var(--axis) + var(--spread)); transform: skewX(-2deg); }
+.legR { right: calc(var(--padR) + var(--spread) - 6px); transform: skewX(2deg); }
+
+/* chart: dashed 5% lines, dotted ends, the lit $100k rail */
+.gridLine, .gridDot { position: absolute; left: calc(var(--axis) - 2px); right: calc(var(--padR) - 4px); height: 0; border-top: 1px dashed #262A44; z-index: 2; }
+.gridDot { border-top: 1px dotted #1C2038; }
+.rail { position: absolute; left: calc(var(--axis) - 6px); right: calc(var(--padR) - 8px); top: calc(50% - 0.75px); height: 6px; box-sizing: border-box; background: #2B3052; border-top: 1.5px solid rgba(143, 162, 255, 0.7); border-radius: 2px; z-index: 4; }
+
+/* axis gutter: labels, the axis line, minor ticks every 1%, a notch per bot in its colour */
+.axis { position: absolute; left: 0; top: 0; bottom: 0; width: var(--axis); z-index: 2; }
+.axis::after { content: ""; position: absolute; right: 0; top: -8px; bottom: -8px; width: 1px; background: var(--line-night); }
+.ticks { position: absolute; right: 0; top: 0; width: 10px; height: 100%; overflow: visible; display: block; }
+.tickS, .tickL { stroke: #34384F; stroke-width: 1; }
+.lab, .labStart {
+  position: absolute; right: 12px; transform: translateY(-50%);
+  font: 400 12px/1 var(--f-mono); color: var(--muted-night); font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right;
+}
+.labStart { color: #8FA2FF; transform: translateY(-6px); display: flex; flex-direction: column; align-items: flex-end; gap: 3px; }
+.labStart small { font: 400 10px/1 var(--f-mono); }
+.notch { position: absolute; right: -3px; width: 6px; height: 2px; top: calc((15 - var(--r)) * 100% / 30 - 1px); z-index: 3; }
+
+/* ---------- columns: one per bot ---------- */
+.cols { position: absolute; left: var(--axis); right: var(--padR); top: 0; bottom: 0; display: grid; }
+.col {
+  --plank: min(100% - 18px, 132px);
+  --pole: calc(50% + var(--plank) / 2 + 2px);
+  --ledge: calc((15 - var(--r)) * 100% / 30);
+  --pdx: 4;
+  position: relative; min-width: 0;
+}
+.col[data-prop="rocker"] { --pdx: 2; }
+
+.swag { position: absolute; top: calc(var(--beam) - var(--plot-top) + 2px); left: calc(var(--pole) - 100%); width: 100%; height: 15px; z-index: 3; }
+.swag svg { display: block; width: 100%; height: 100%; overflow: visible; fill: none; stroke: #3A4062; stroke-width: 1; }
+.bulb, .bulbLit {
+  position: absolute; left: 50%; top: 95%; width: 5.2px; height: 5.2px; margin: -2.6px; border-radius: 50%;
+  background: #2E3352; animation: bulb 8.8s ease-in-out infinite alternate;
+}
+.bulbLit { background: rgba(143, 162, 255, 0.7); }
+
+.pole { position: absolute; left: calc(var(--pole) - 1.75px); width: 3.5px; top: calc(var(--beam) - var(--plot-top)); bottom: calc(-1 * var(--plot-bot)); box-sizing: border-box; background: #1E2240; border-left: 1px solid #33395C; z-index: 5; }
+.knobs { position: absolute; left: calc(var(--pole) - 4px); top: 0; width: 8px; height: 100%; overflow: visible; display: block; z-index: 5; }
+.knobL { fill: #3E4468; }
+.knobS { fill: #2C3152; }
+/* the lit stem from the rail to the ledge makes each column a lollipop: the frame reads as a chart */
+.stem {
+  position: absolute; left: calc(var(--pole) - 1.5px); width: 3px;
+  top: calc((15 - max(var(--r), 0)) * 100% / 30); height: calc(var(--ra) * 100% / 30);
+  opacity: 0.5; z-index: 8; /* over the bracket, under the pets */
+}
+.stem[data-dir="up"] { background: var(--up-night); transform-origin: 50% 100%; }
+.stem[data-dir="down"] { background: var(--down-night); transform-origin: 50% 0; }
+.ghost { position: absolute; top: var(--ledge); left: calc(50% - var(--plank) / 2); width: var(--plank); height: 6px; box-sizing: border-box; border: 1px dashed var(--muted-night); border-radius: 3px; opacity: 0; z-index: 6; }
+.spark { position: absolute; top: calc(50% - 1px); left: calc(var(--pole) - 24px); width: 48px; height: 2px; border-radius: 1px; background: #C9D2FF; opacity: 0; z-index: 4; }
+
+/* ledge: its top edge is the bot's level */
+.ledge { position: absolute; left: 0; right: 0; top: var(--ledge); height: 0; z-index: 7; }
+.plankShadow { position: absolute; left: calc(50% - var(--plank) * 0.45); width: calc(var(--plank) * 0.9); top: calc(var(--sign-h) + 1px); height: 4px; border-radius: 50%; background: rgba(0, 0, 0, 0.3); }
+.bracket { position: absolute; left: calc(var(--pole) - 5px); width: 10px; top: -3px; height: calc(var(--sign-h) + 6px); border-radius: 2.5px; background: #3A4062; }
+.bracket b { position: absolute; left: 50%; top: 50%; width: 3.2px; height: 3.2px; margin: -1.6px; border-radius: 50%; background: #5E6790; }
+.sign {
+  position: absolute; top: 0; left: calc(50% - var(--plank) / 2); width: var(--plank); height: var(--sign-h); box-sizing: border-box;
+  display: flex; flex-direction: column; justify-content: center; gap: 2px; padding: 2px 5px; overflow: hidden;
+  background: #191D38; border: 1px solid #3A4062; border-top-color: rgba(140, 149, 192, 0.7); border-radius: 3px;
+}
+.sign[data-you] { border-color: #8FA2FF; }
+.signRow { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; font: 500 12.5px/1 var(--f-mono); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; white-space: nowrap; }
+.rk { font: 400 11px/1 var(--f-mono); color: var(--muted-night); }
+/* 5 px padding and -0.01em: "Momentum Max" fits the narrowest desktop plank (about 104 px at 760-800 px) */
+.signName { font: 500 11.5px/13px var(--f-body); letter-spacing: -0.01em; color: rgba(244, 245, 250, 0.86); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.signOff { font: 400 10.5px/12px var(--f-mono); color: var(--muted-night); white-space: nowrap; }
+.signPhone { display: none; }
+.flash { position: absolute; top: 0; left: calc(50% - var(--plank) / 2); width: var(--plank); height: 1.5px; border-radius: 1px; opacity: 0; background: var(--up-night); }
+.flash[data-dir="down"] { background: var(--down-night); }
+.chev { position: absolute; left: calc(var(--pole) - 3px); top: -13px; width: 6px; height: 6px; box-sizing: border-box; border-left: 1.5px solid #8FA2FF; border-top: 1.5px solid #8FA2FF; transform: rotate(45deg); }
+.chev[data-dir="down"] { top: calc(var(--sign-h) + 8px); transform: rotate(225deg); }
+@media (min-width: 760px) {
+  .col[data-off] { --sign-h: 46px; }
+}
+.up { color: var(--up-night); }
+.down { color: var(--down-night); }
+
+/* props: each its own <svg>, sized from its viewBox (k = pet / 112); origin = plank top at --dx */
+.prop {
+  position: absolute; line-height: 0;
+  left: calc(50% + (var(--dx) + var(--vx)) * var(--k) * 1px); top: calc(var(--vy) * var(--k) * 1px);
+  width: calc(var(--vw) * var(--k) * 1px); height: calc(var(--vh) * var(--k) * 1px);
+}
+.prop :global(svg) { display: block; width: 100%; height: 100%; overflow: visible; }
+.ball { top: calc(var(--ledge) + var(--vy) * var(--k) * 1px); z-index: 99; transform-origin: 50% 50%; will-change: transform; }
+/* the ball's shadow stays on the owner's plank (ball x = -36, r 8) */
+.ballShadow { position: absolute; left: calc(50% - 44px * var(--k)); top: calc(-2px * var(--k)); width: calc(16px * var(--k)); height: calc(4px * var(--k)); border-radius: 50%; background: rgba(0, 0, 0, 0.35); }
+.p_lantern [data-p="glow"] { animation: glow 3.2s ease-in-out infinite alternate; }
+.p_pennant [data-p="flag"] { transform-box: fill-box; transform-origin: 0 50%; animation: flag 1.6s ease-in-out infinite alternate; }
+.p_pinwheel [data-p="spin"] { transform-box: fill-box; transform-origin: 50% 50%; animation: spin 8.33s linear infinite; }
+.p_pinwheel [data-p="burst"] { transform-box: fill-box; transform-origin: 50% 50%; }
+
+/* pets: base position from CSS (feet on the ledge); the loop adds a transform (offsets, facing, rocking) */
+.pet {
+  position: absolute; width: var(--pet); height: calc(var(--pet) * 99 / 96);
+  left: calc(50% - var(--pet) / 2 + var(--pdx) * var(--k) * 1px);
+  top: calc(var(--ledge) - var(--pet) * 95.5 / 96);
+  transform-origin: 50% 96.5%; will-change: transform; cursor: pointer;
+}
+.petBox { width: 100%; height: 100%; }
+.petBox :global(svg) { display: block; width: 100%; height: 100%; overflow: visible; }
+.stageCrown { position: absolute; left: calc(50% - 8px * var(--k)); top: -7px; width: calc(16px * var(--k)); height: calc(12px * var(--k)); fill: var(--sun); overflow: visible; }
+.zz {
+  position: absolute; left: calc(50% + (var(--pdx) + 10) * var(--k) * 1px); top: calc(var(--ledge) - var(--pet) * 0.85);
+  font: 500 12px/1 var(--f-mono); color: #8FA2FF; opacity: 0; pointer-events: none; z-index: 960;
+}
+.zz + .zz { margin-left: 4px; }
+.col[data-sleep="1"] .zz { animation: zz 2.2s linear infinite; }
+.col[data-sleep="1"] .zz + .zz { animation-delay: -1.1s; }
+
+.front { position: absolute; left: 0; bottom: 0; width: 100%; height: 10px; display: block; fill: #0E1126; fill: color-mix(in srgb, var(--night-2), #000 8%); z-index: 950; pointer-events: none; }
+
+/* ---------- bubbles (HTML text only) ---------- */
+.overlay { position: absolute; inset: 0; pointer-events: none; z-index: 1000; }
+.bubble {
+  position: absolute; box-sizing: border-box; border-radius: 8px; padding: 7px 10px 8px;
+  background: #F4F5FA; color: #0A0B14; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35); transform-origin: 50% 100%;
+  animation: bubbleIn 260ms cubic-bezier(0.16, 1, 0.3, 1) 350ms backwards;
+}
+.bubble::after { content: ""; position: absolute; left: var(--tail, 50%); bottom: -4px; width: 8px; height: 8px; background: inherit; transform: translateX(-50%) rotate(45deg); border-radius: 0 0 2px 0; }
+.below { transform-origin: 50% 0; }
+.below::after { bottom: auto; top: -4px; border-radius: 2px 0 0 0; }
+.dots { display: flex; gap: 4px; padding: 8px 11px; animation-delay: 0ms; animation-duration: 160ms; }
+.dots i { width: 5px; height: 5px; border-radius: 50%; background: #0A0B14; opacity: 0.25; animation: dot 1s infinite; }
+.dots i:nth-child(2) { animation-delay: 0.16s; }
+.dots i:nth-child(3) { animation-delay: 0.32s; }
+.text { font: 400 12.5px/1.32 var(--f-body); text-wrap: pretty; }
+.reason { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.pts { display: block; margin-top: 3px; font: 500 11.5px/1.2 var(--f-mono); font-variant-numeric: tabular-nums; color: #5B6070; }
+.bubble[data-dir="up"] .pts { color: #0B7A53; }
+.bubble[data-dir="down"] .pts { color: #C23B25; }
+.chip { padding: 5px 6px; border: 1px solid #34384F; border-radius: 4px; background: var(--night); color: var(--muted-night); box-shadow: none; font: 500 12px/1 var(--f-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.chip::after { width: 7px; height: 7px; bottom: -4.5px; border-right: 1px solid #34384F; border-bottom: 1px solid #34384F; }
+.chip.below::after { top: -4.5px; border: 0; border-left: 1px solid #34384F; border-top: 1px solid #34384F; }
+.chip[data-dir="up"] { color: var(--up-night); }
+.chip[data-dir="down"] { color: var(--down-night); }
+
+/* ---------- ranked list (the one accessible reading) ---------- */
+.side { grid-area: side; display: flex; flex-direction: column; min-width: 0; border-top: 1px solid var(--line-night); }
+.key { margin: 0; padding: 14px 16px 12px; border-bottom: 1px solid var(--line-night); font: 400 13px/1.45 var(--f-body); color: var(--muted-night); }
+.key b { color: var(--on-night); font-weight: 500; }
+.stageTag { display: block; margin-top: 6px; font: 400 12px/1.4 var(--f-mono); color: var(--muted-night); }
+.list { list-style: none; margin: 0; padding: 0; }
+.row {
+  position: relative; min-height: 72px; box-sizing: border-box; padding: 10px 16px;
+  display: grid; grid-template-columns: 18px 34px minmax(0, 1fr) auto; grid-template-areas: "n av who fig" "n av said said"; column-gap: 10px; align-items: center;
+  border-bottom: 1px solid var(--line-night); background: var(--night-2);
+}
+.you { box-shadow: inset 2px 0 0 #8FA2FF; }
+.n { grid-area: n; font: 500 12px/1 var(--f-mono); color: var(--muted-night); font-variant-numeric: tabular-nums; }
+.av { grid-area: av; display: block; width: 34px; height: 34px; border-radius: 50%; overflow: hidden; background: #171A33; }
+.av :global(svg) { display: block; width: 100%; height: 100%; }
+.who { grid-area: who; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.who b { display: flex; align-items: center; gap: 6px; min-width: 0; font: 500 14.5px/1.2 var(--f-body); color: var(--on-night); }
+.nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.who :global(.crown) { display: inline-flex; flex: none; color: var(--sun); }
+.meta { font: 400 11px/1.3 var(--f-mono); color: var(--muted-night); }
+.tag { display: inline-block; padding: 2px 5px; border: 1px solid #34384F; border-radius: 3px; font: 500 12px/1 var(--f-mono); letter-spacing: 0.06em; }
+.tagYou { color: #8FA2FF; border-color: #8FA2FF; }
+.fig { grid-area: fig; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; font-variant-numeric: tabular-nums; }
+.ret { font: 500 14px/1.2 var(--f-mono); white-space: nowrap; }
+.usd { font: 400 11.5px/1.2 var(--f-mono); color: var(--muted-night); }
+/* one line, always the same height: the reason swaps in place on a call instead of growing the row (no layout shift) */
+.said { grid-area: said; min-width: 0; margin-top: 4px; font: 400 12.5px/1.35 var(--f-body); color: rgba(244, 245, 250, 0.8); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wait { color: var(--muted-night); }
+.note { margin: auto 0 0; padding: 12px 16px; border-top: 1px solid var(--line-night); font: 400 11.5px/1.5 var(--f-mono); color: var(--muted-night); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
+/* desktop: the stage bubble shows the reason, so the row keeps it for screen readers only */
+@media (min-width: 760px) {
+  .said { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
+}
+
+/* ---------- phone ---------- */
+@media (max-width: 759px) {
+  .stage { --pet-n: 78; --plot-top: 88px; --plot-bot: 22px; --axis: 44px; --padR: 6px; --beam: 22px; --sign-h: 16px; --spread: 10px; height: 400px; }
+  .col { --plank: min(100% - 6px, 60px); --pdx: -2; }
+  .board[data-n="6"] .col { --plank: calc(100% - 4px); }
+  .swag { height: 10px; }
+  .sign { padding: 0 3px; border-radius: 2px; }
+  .signRow, .signName, .signOff { display: none; }
+  .signPhone { display: block; font: 500 10px/14px var(--f-mono); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; white-space: nowrap; overflow: hidden; }
+  .lab, .labStart { font-size: 11px; right: 10px; }
+  .downCap { font-size: 10px; left: calc(var(--axis) + 3px); top: calc(50% + 7px); }
+  /* "$100k" at 11 px is 35 px wide in a 44 px gutter: smaller and 1 px righter keeps 4 px clear of the stage edge */
+  .labStart { font-size: 10px; letter-spacing: -0.02em; right: 9px; }
+  .row { min-height: 60px; }
+}
+
+/* ---------- keyframes (transform and opacity only) ---------- */
+@keyframes bulb { from { opacity: 0.78; } to { opacity: 1; } }
+@keyframes glow { from { opacity: 0.08; } to { opacity: 0.14; } }
+@keyframes flag { from { transform: skewY(-4deg); } to { transform: skewY(4deg); } }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes zz {
+  0% { opacity: 0; transform: translate(0, 0) scale(0.8); }
+  50% { opacity: 0.9; }
+  100% { opacity: 0; transform: translate(14px, -26px) scale(1.3); }
+}
+@keyframes dot { 0%, 100% { opacity: 0.2; transform: translateY(0); } 40% { opacity: 0.9; transform: translateY(-2px); } }
+@keyframes bubbleIn { from { opacity: 0; transform: translateY(6px) scale(0.92); } to { opacity: 1; transform: none; } }
+
+/* off screen or hidden tab: the loop stops and so do the keyframes */
+.stage[data-paused] *, .stage[data-paused] *::after { animation-play-state: paused !important; }
+/* reduced motion (OS setting or the footer toggle): a calm static scene */
+@media (prefers-reduced-motion: reduce) {
+  .stage *, .stage *::after { animation: none !important; }
+  .col[data-sleep="1"] .zz { opacity: 0.7; }
+}
+:global(html[data-motion="reduce"]) .stage *, :global(html[data-motion="reduce"]) .stage *::after { animation: none !important; }
+:global(html[data-motion="reduce"]) .col[data-sleep="1"] .zz { opacity: 0.7; }

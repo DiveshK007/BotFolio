@@ -23,12 +23,13 @@ const bots: Racer[] = [
 it("example mode: labelled EXAMPLE, ranked, with the call button and simulation note", () => {
   const html = renderToStaticMarkup(createElement(Arena, { initial: bots, btcSeries: [], btcRound: "1", status: "example" }));
   expect(html).toContain("EXAMPLE SIMULATION");
-  expect(html).toContain("Example: history simulated");
+  expect(html).toContain("Example: moves simulated");
   expect(html).toContain("Moves are simulated until the app is live.");
   expect(html).toContain("Run a call now");
   expect(html.indexOf("Sim Bot")).toBeLessThan(html.indexOf("Calm"));
   expect(html.indexOf("Calm")).toBeLessThan(html.indexOf("Dave"));
   expect(html).toContain('aria-label="Season return by bot, ranked"');
+  expect(html).toMatch(/ghost/); // the previous-level marker exists in example mode (live mode must not have it)
 });
 
 it("live mode: no history, no calls, no example copy, no bubble text from the example lines", () => {
@@ -36,7 +37,8 @@ it("live mode: no history, no calls, no example copy, no bubble text from the ex
   expect(html).toContain("LIVE · CURRENT RETURNS");
   expect(html).toContain("Current return only, no history yet");
   expect(html).not.toMatch(/example/i);
-  expect(html).not.toMatch(/<path d="M0\.0 /); // no simulated history line
+  expect(html).not.toMatch(/ghost/i); // no previous-level marker: live mode has no history
+  expect(html).not.toContain(" pts"); // no call moves anywhere
   expect(html).not.toContain("Run a call now");
   expect(html).not.toContain("BTC is moving");
 });

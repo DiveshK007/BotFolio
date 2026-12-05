@@ -32,9 +32,9 @@ const RINGS = 6;
 const RING_BAND = 9; // half-width of the front, CSS px
 const RING_TAIL = 90; // the comet tail behind the front, CSS px
 
-// Controls, chrome and dialogs are not bare page: a click there sends no ring.
+// Controls, chrome, dialogs and the arena playground (poking a pet) are not bare page: a click there sends no ring.
 const SOLID =
-  'a, button, input, textarea, select, label, summary, [role="button"], [role="option"], [role="menu"], [role="menuitem"], [role="dialog"], [role="tab"], [contenteditable], dialog, header, nav';
+  'a, button, input, textarea, select, label, summary, [role="button"], [role="option"], [role="menu"], [role="menuitem"], [role="dialog"], [role="tab"], [contenteditable], dialog, header, nav, .arena';
 
 /* ---------- pure helpers (unit-tested) ---------- */
 

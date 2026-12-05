@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { dnaTraits, type DnaMood } from "@/lib/dna";
-import { dustAmplitude, JOINTS, mixHex, moodGait, poseAt, poseTransforms, runnerSvg, runnerUid, STAND, traitsForBot } from "./runner-art";
+import { JOINTS, mixHex, moodGait, poseAt, poseTransforms, runnerSvg, runnerUid, STAND, traitsForBot } from "./runner-art";
 
 const MOODS: DnaMood[] = ["smile", "proud", "sad", "think", "o"];
 
@@ -174,14 +174,24 @@ describe("runnerSvg (markup)", () => {
   });
 });
 
-describe("dust and colour helpers", () => {
-  it("halves the dust for bots that are down 5 percent or more", () => {
-    expect(dustAmplitude(-5)).toBe(0.5);
-    expect(dustAmplitude(-12.4)).toBe(0.5);
-    expect(dustAmplitude(-4.9)).toBe(1);
-    expect(dustAmplitude(4.2)).toBe(1);
+describe("pupil gaze", () => {
+  const EYES = "translate(60 38) scale(1 1.00) translate(-60 -38)";
+
+  it("leaves the eyes string exactly as before when there is no gaze", () => {
+    expect(poseTransforms(STAND).eyes).toBe(EYES);
+    expect(poseTransforms({ ...STAND, gx: 0, gy: 0 }).eyes).toBe(EYES);
+    expect(poseTransforms({ ...STAND, gx: undefined, gy: undefined }).eyes).toBe(EYES);
   });
 
+  it("prefixes a pupil translate when a gaze is set", () => {
+    expect(poseTransforms({ ...STAND, gx: 1.5 }).eyes.startsWith("translate(1.50 0.00) ")).toBe(true);
+    expect(poseTransforms({ ...STAND, gx: -2.2, gy: 1.6 }).eyes).toBe(`translate(-2.20 1.60) ${EYES}`);
+    const t = dnaTraits("bot-12", "Gold Guru");
+    expect(runnerSvg(t, "rn0abc", "smile", { ...STAND, gx: 1 })).toContain('data-j="eyes" transform="translate(1.00 0.00) translate(60 38)');
+  });
+});
+
+describe("colour helpers", () => {
   it("mixes palette tones and passes non-hex values through", () => {
     expect(mixHex("#000000", "#FFFFFF", 0.5)).toBe("#808080");
     expect(mixHex("red", "#FFFFFF", 0.5)).toBe("red");

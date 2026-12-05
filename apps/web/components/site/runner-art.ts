@@ -2,11 +2,12 @@
  * Runner pets for the season race: side-on chibi creatures drawn as plain SVG strings (no DOM, no user text).
  * Identity comes from the frozen DNA traits (dnaTraits), read here and never re-derived: same palette, body shape,
  * antenna and accessory as the same bot's face-on head elsewhere on the site. Only the drawing is new.
- * The run cycle is pure maths (poseAt); RunnerChart writes the joint transforms each frame.
+ * The run cycle is pure maths (poseAt); the arena playground (Playground.tsx) writes the joint transforms each frame.
  */
 import { botSeed, dnaHash, dnaTraits, type DnaMood, type DnaTraits } from "@/lib/dna";
 
-export interface RunPose { hipN: number; kneeN: number; hipF: number; kneeF: number; armN: number; armF: number; bob: number; squash: number; lean: number; tilt: number; tail: number; ant: number; ears: number; blink: number }
+/** gx/gy: optional pupil gaze in viewBox units (callers clamp to ±2.2 / ±1.6); absent = eyes centred. */
+export interface RunPose { hipN: number; kneeN: number; hipF: number; kneeF: number; armN: number; armF: number; bob: number; squash: number; lean: number; tilt: number; tail: number; ant: number; ears: number; blink: number; gx?: number; gy?: number }
 
 const INK = "#1B1B2E";
 const f = (n: number) => n.toFixed(2);
@@ -93,7 +94,8 @@ export function poseTransforms(q: RunPose): Record<string, string> {
     ears: `rotate(${f(q.ears)} 48 30)`,
     ant: `rotate(${f(q.ant)} 48 16)`,
     tail: `translate(30 66) rotate(${f(q.tail)})`,
-    eyes: `translate(60 38) scale(1 ${f(q.blink)}) translate(-60 -38)`,
+    // The gaze prefix is only written when set, so a pose without gaze gives the same string as before.
+    eyes: `${q.gx || q.gy ? `translate(${f(q.gx ?? 0)} ${f(q.gy ?? 0)}) ` : ""}translate(60 38) scale(1 ${f(q.blink)}) translate(-60 -38)`,
   };
 }
 
@@ -112,9 +114,6 @@ export function traitsForBot(bot: { id: string | number; name?: string; personaT
 
 /** Unique, markup-safe id prefix per pet instance: letters and digits only, never the bot's name. */
 export const runnerUid = (seed: string, index: number) => `rn${index}x${dnaHash(seed).toString(36)}`;
-
-/** Dust is smaller for bots that are down 5 percent or more. */
-export const dustAmplitude = (ret: number) => (ret <= -5 ? 0.5 : 1);
 
 function headShape(body: string, fill: string): string {
   if (body === "square" || body === "tv") return `<rect x="25" y="15" width="46" height="46" rx="16" fill="${fill}"/>`;
