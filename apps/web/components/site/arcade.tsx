@@ -1,16 +1,14 @@
 "use client";
 /** Site widgets: Ticker (oracle strip), Arena (season race), Flap (countdown digits), HoloEffects (no-op), CustodyTrace. */
 import { reducedMotion } from "./fx";
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { motion } from "framer-motion";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { AssetId } from "@botfolio/shared";
-import { DnaBot as BotHead } from "./DnaBot";
-import { Badge, Icon } from "./ui";
-import { DrawPath } from "@/components/motion/DrawPath";
+import { Badge } from "./ui";
 import { useMotionOK } from "@/components/motion/useMotionOK";
-import { DUR, EASE_OUT } from "@/components/motion/tokens";
-import { cryptoDelayed, short, tickerAge, usd } from "@/lib/site/format";
+import { cryptoDelayed, tickerAge } from "@/lib/site/format";
 import type { DnaMood } from "@/lib/dna";
+import { RunnerLanes, type RunnerRow } from "./RunnerChart";
+import { advance, moodForMove, nextRet, rankRows, seriesFor } from "./runner-chart-logic";
 
 const rm = () => reducedMotion();
 
@@ -72,78 +70,85 @@ function nextSlot() {
   const t = new Date(ist); t.setDate(t.getDate() + 1); t.setHours(9, 0, 0, 0); return { ms: +t - +ist, label: "09:00 IST" };
 }
 const hms = (ms: number) => { const s = Math.max(0, Math.floor(ms / 1000)); return [Math.floor(s / 3600), Math.floor((s % 3600) / 60), s % 60].map(n => String(n).padStart(2, "0")).join(":"); };
-const laneX = (r: number) => Math.max(4, Math.min(96, 50 + (r / 14) * 46));
 const onNightPrimary = { "--bg": "#FFFFFF", "--fg": "#0A0B14" } as CSSProperties;
-const CROWN = <svg width="14" height="11" viewBox="0 0 16 12" aria-hidden="true" focusable="false" style={{ color: "var(--sun)" }}><path d="M1 11 2.5 3.5 6 7 8 1.5 10 7l3.5-3.5L15 11z" fill="currentColor" /></svg>;
-// The chart line uses the dark-band accent: 3:1 needs a lighter tint than #4C5BFF on --night-2.
-const CHART_STROKE = "#8FA2FF";
+const signed = (ret: number) => `${ret >= 0 ? "+" : "-"}${Math.abs(ret).toFixed(2)} percent`;
 
 /**
- * status "example": moves are simulated (seeded random walk) and labelled EXAMPLE SIMULATION.
- * status "live": pass real racers each revalidate; the client only animates between server values (no simulation).
+ * status "example": moves are simulated (seeded, one move per call) and labelled EXAMPLE SIMULATION; pets run along a
+ * simulated history that ends at the current return. status "live": real current returns only, one marker per bot, no
+ * history and no calls (the server has no call log yet). btcSeries and btcRound are unused: BTC is not drawn on the
+ * season race (SPEC section 1). page.tsx still passes them.
  */
-export function Arena({ initial, btcSeries, btcRound, status, note }: { initial: Racer[]; btcSeries: number[]; btcRound: string; status: "live" | "example"; note?: string }) {
+export function Arena({ initial, status, note }: { initial: Racer[]; btcSeries: number[]; btcRound: string; status: "live" | "example"; note?: string }) {
+  const example = status === "example";
   const [racers, setRacers] = useState<Racer[]>(initial);
-  const [series, setSeries] = useState(btcSeries);
+  // Deterministic from the racer (same on server and client), so the first render needs no effect.
+  const [hist, setHist] = useState<Record<string, number[]>>(() => (example ? Object.fromEntries(initial.map(r => [String(r.id), seriesFor(r.id, r.vol, r.ret)])) : {}));
+  const [moods, setMoods] = useState<Record<string, DnaMood>>({});
+  const [bubbles, setBubbles] = useState<Record<string, { text: string; mood: DnaMood } | "dots">>({});
   const [slot, setSlot] = useState<{ ms: number; label: string } | null>(null); // set on mount: avoids server/client clock mismatch
   const [calling, setCalling] = useState(false);
-  const [bubbles, setBubbles] = useState<Record<string, { text: string; mood: DnaMood } | "dots">>({});
+  const [announce, setAnnounce] = useState("");
   const box = useRef<HTMLDivElement>(null);
-  const runRef = useRef<() => void>(() => {});
-  const seed = useRef(1337);
-  const motionOK = useMotionOK();
-  const rand = () => { seed.current = (seed.current * 16807) % 2147483647; return (seed.current - 1) / 2147483646; };
+  const calls = useRef(0), timers = useRef<ReturnType<typeof setTimeout>[]>([]), runRef = useRef<() => void>(() => {});
+  const latest = useRef({ racers, hist });
+  useEffect(() => { latest.current = { racers, hist }; }, [racers, hist]);
+  useEffect(() => () => timers.current.forEach(clearTimeout), []);
   useEffect(() => {
     let visible = false;
     const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; }, { threshold: 0.15 });
     if (box.current) io.observe(box.current);
     const first = setTimeout(() => setSlot(nextSlot()), 0);
-    const clock = setInterval(() => { if (!visible) return; const s = nextSlot(); setSlot(s); if (Math.floor(s.ms / 1000) === 0) runRef.current(); /* auto-run at the real slot time */ }, 1000);
-    const walk = setInterval(() => {
-      if (!visible || calling || rm() || status !== "example") return;
-      setRacers(rs => rs.map(r => ({ ...r, ret: Math.max(-14, Math.min(14, r.ret + (rand() - 0.5) * r.vol)) })));
-      setSeries(s => [...s.slice(1), s[s.length - 1] * (1 + (rand() - 0.5) * 0.004)]);
-    }, 2200);
-    return () => { io.disconnect(); clearTimeout(first); clearInterval(clock); clearInterval(walk); };
-  }, [calling, status]);
+    const clock = setInterval(() => {
+      if (!visible || document.hidden) return;
+      const s = nextSlot(); setSlot(s);
+      if (example && Math.floor(s.ms / 1000) === 0) runRef.current(); /* auto-run at the real slot time */
+    }, 1000);
+    return () => { io.disconnect(); clearTimeout(first); clearInterval(clock); };
+  }, [example]);
   const runCall = () => {
-    if (calling) return; setCalling(true);
+    if (calling || !example) return;
+    setCalling(true);
+    setAnnounce("Bots are thinking.");
     setBubbles(Object.fromEntries(racers.map(r => [String(r.id), "dots" as const])));
-    const fast = rm();
-    setTimeout(() => {
-      const next = racers.map(r => ({ ...r, d: status === "example" ? (rand() - 0.45) * r.vol * 3.2 : 0 }));
-      setRacers(next.map(({ d, ...r }) => ({ ...r, ret: Math.max(-14, Math.min(14, r.ret + d)) })));
-      setBubbles(Object.fromEntries(next.map(r => [String(r.id), { text: r.d >= 0 ? r.lines[0] : r.lines[1], mood: (r.d > 0.15 ? "proud" : r.d < -0.15 ? "sad" : "think") as DnaMood }])));
-    }, fast ? 0 : 1500);
-    setTimeout(() => { setBubbles({}); setCalling(false); }, fast ? 2500 : 5200);
+    setMoods(Object.fromEntries(racers.map(r => [String(r.id), "think" as DnaMood])));
+    const fast = rm(), n = ++calls.current;
+    timers.current.push(setTimeout(() => {
+      const { racers: cur, hist: h } = latest.current;
+      const moves = cur.map(r => { const next = nextRet(r.ret, r.vol, r.id, n); return { r, next, move: next - r.ret }; });
+      setRacers(cur.map((r, i) => ({ ...r, ret: moves[i].next })));
+      setHist(Object.fromEntries(moves.map(({ r, next }) => [String(r.id), advance(h[String(r.id)] ?? seriesFor(r.id, r.vol, r.ret), r.id, n, r.vol, next)])));
+      setMoods(Object.fromEntries(moves.map(({ r, move }) => [String(r.id), moodForMove(move)])));
+      setBubbles(Object.fromEntries(moves.map(({ r, move }) => [String(r.id), { text: move >= 0 ? r.lines[0] : r.lines[1], mood: moodForMove(move) }])));
+      const ranked = rankRows(moves.map(({ r, next }) => ({ ...r, ret: next })));
+      if (ranked.length) setAnnounce(`Call done. Top: ${ranked[0].name} at ${signed(ranked[0].ret)}. Lowest: ${ranked[ranked.length - 1].name} at ${signed(ranked[ranked.length - 1].ret)}.`);
+    }, fast ? 300 : 1500));
+    timers.current.push(setTimeout(() => { setBubbles({}); setCalling(false); }, fast ? 2500 : 3600));
   };
   useEffect(() => { runRef.current = runCall; });
-  const humans = racers.filter(r => !r.isHouse); const top = humans.reduce((a, r) => (r.ret > a.ret ? r : a), humans[0]);
-  const ranked = useMemo(() => [...racers].sort((a, b) => b.ret - a.ret), [racers]);
-  const W = 600, H = 120, min = series.length ? Math.min(...series) : 0, max = series.length ? Math.max(...series) : 1, y = (v: number) => H - 14 - ((v - min) / (max - min || 1)) * (H - 40);
-  const pts = series.map((v, i) => `${((i / (series.length - 1)) * W).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
+  const humans = racers.filter(r => !r.isHouse);
+  const top = rankRows(humans)[0]; // same tie order as the lanes, so the crown sits on the first human lane
+  const rows: RunnerRow[] = racers.map(r => {
+    const id = String(r.id), b = bubbles[id];
+    return {
+      id, name: r.name, personaText: r.personaText, dnaSeed: r.dnaSeed, isHouse: r.isHouse, you: r.you, owner: r.owner,
+      ret: r.ret, path: example ? (hist[id] ?? null) : null, mood: moods[id] ?? "smile",
+      thinking: b === "dots", bubble: b && b !== "dots" ? b.text : null, crown: r === top,
+    };
+  });
+  const empty = !example && rows.length === 0; // live with nothing loaded (worker down): claim nothing, show the note
   return (
     <div className={`arena ${calling ? "calling" : ""}`} ref={box}>
       <div className="arena-head"><h3>Season race</h3>
-        <div className="slot"><span className="lbl">{`Next call at ${slot?.label ?? "…"}`}</span><Flap className="countdown" text={slot ? hms(slot.ms) : "--:--:--"} /></div>
-        {status === "example" ? <Badge kind="example">EXAMPLE SIMULATION</Badge> : <Badge kind="live">LIVE</Badge>}</div>
-      {series.length > 1 && <div className="spark" aria-hidden="true">
-        <DrawPath viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none"><polyline points={pts} fill="none" stroke={CHART_STROKE} strokeWidth={2} strokeLinejoin="round" vectorEffect="non-scaling-stroke" /></DrawPath>
-        <div className="now"><span>BTC/USDT</span><b>{usd(series[series.length - 1] ?? 0)}</b><span>{`round ${btcRound}${status === "example" ? " · example" : ""}`}</span></div></div>}
-      <ol className="lanes" aria-label="Season return by bot">
-        {ranked.map(r => { const b = bubbles[String(r.id)]; const x = laneX(r.ret); return (
-          <motion.li layout={motionOK ? "position" : false} transition={{ duration: DUR.base, ease: [...EASE_OUT] as [number, number, number, number] }} key={r.id} className={`lane ${r.you ? "you" : ""}`}>
-            <div className="who"><b>{r.name}</b>{r.isHouse ? <span className="house">HOUSE</span> : r.you ? <span className="house" style={{ color: "#8FA2FF" }}>YOURS</span> : r.owner ? <span className="mono text-[12px] text-muted-night">{short(r.owner)}</span> : null}</div>
-            <div className="track"><span className={`runner ${x < 30 ? "l" : x > 70 ? "r" : ""}`} style={{ transform: `translate(calc(${x}cqw - 26px), -50%)` }}>
-              <BotHead size={54} bot={{ id: r.id, name: r.name, personaText: r.personaText, dnaSeed: r.dnaSeed }} mood={b && b !== "dots" ? b.mood : "smile"} />
-              {/* role="img": screen readers ignore aria-label on a plain span (axe aria-prohibited-attr, #147) */}
-              {r === top && <span className="crown" role="img" aria-label="Top human-raised bot">{CROWN}</span>}
-              {b && <span className={`think ${b === "dots" ? "dots" : ""}`}>{b === "dots" ? "thinking" : b.text}</span>}
-            </span></div>
-            <div className={`ret ${r.ret >= 0 ? "up" : "down"}`}><Icon name={r.ret >= 0 ? "arrowUp" : "arrowDown"} size={14} />{`${r.ret >= 0 ? "+" : "−"}${Math.abs(r.ret).toFixed(2)}%`}</div>
-          </motion.li>); })}
-      </ol>
-      <div className="arena-foot"><span>Centre line = $100,000. Right of it = up this season.{status === "example" ? " Moves are simulated until the app is live." : ""}{note ? ` ${note}` : ""}</span><button className="btn sm" type="button" style={onNightPrimary} onClick={runCall} disabled={calling}>{status === "example" ? "Run a call now" : "Replay the last call"}</button></div>
+        <div className="slot"><span className="lbl">{`Next call at ${slot?.label ?? "--:-- IST" /* same mono width as "13:00 IST": no wrap shift when the clock mounts */}`}</span><Flap className="countdown" text={slot ? hms(slot.ms) : "--:--:--"} /></div>
+        {example ? <Badge kind="example">EXAMPLE SIMULATION</Badge> : empty ? null : <Badge kind="live">LIVE · CURRENT RETURNS</Badge>}</div>
+      {!empty && <RunnerLanes rows={rows} mode={example ? "example" : "live"} announce={announce} />}
+      <div className="arena-foot"><span>{example
+        ? `Centre line = $100,000. Above it = up this season. Moves are simulated until the app is live.${note ? ` ${note}` : ""}`
+        : empty ? note ?? ""
+        : `Current season return, settled against QIE's official mainnet oracle.${note ? ` ${note}` : ""}`}</span>
+        {/* aria-disabled, not disabled: a disabled button drops keyboard focus mid-call; runCall already ignores repeats. */}
+        {example && <button className="btn sm" type="button" style={onNightPrimary} onClick={runCall} aria-disabled={calling}>Run a call now</button>}</div>
     </div>
   );
 }
