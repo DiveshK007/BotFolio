@@ -16,6 +16,7 @@ import { Cursor } from "@/components/site/Cursor";
 import { Paper } from "@/components/site/Paper";
 import "./globals.css";
 import "../styles/site-v3.css";
+import "../styles/polish.css";
 
 // DESIGN.md type: Geist for narrative text, Geist Mono for labels and figures. --font-pixel (styles/tokens.css) aliases the mono.
 const geist = Geist({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-geist", display: "swap", fallback: ["system-ui", "Arial"] });
