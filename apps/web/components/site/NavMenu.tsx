@@ -54,13 +54,13 @@ function Drawer({ active, onClose, onSearch }: { active: string; onClose: () => 
       exit={{ opacity: 0 }}
       transition={{ duration: ok ? DUR.base : 0, ease: EASE_OUT }}
     >
-      <div className="mx-auto flex h-16 w-full max-w-[1280px] items-center justify-between px-4 md:px-8">
+      <div className="mx-auto flex h-16 w-full max-w-(--page-max) items-center justify-between px-(--pad)">
         <Wordmark />
-        <button type="button" onClick={onClose} aria-label="Close menu" className="inline-flex size-11 items-center justify-center rounded-[4px] border border-line-2">
+        <button type="button" onClick={onClose} aria-label="Close menu" className="inline-flex size-11 items-center justify-center rounded-full border border-line-2 bg-glass">
           <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" focusable="false"><path d="M4 4l10 10M14 4L4 14" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" /></svg>
         </button>
       </div>
-      <nav aria-label="Site" className="mx-auto flex w-full max-w-[1280px] flex-1 flex-col px-4 pt-4 md:px-8">
+      <nav aria-label="Site" className="mx-auto flex w-full max-w-(--page-max) flex-1 flex-col px-(--pad) pt-4">
         {onSearch && (
           <motion.div {...rise(0)}>
             <button type="button" onClick={() => { onClose(); onSearch(); }} className="flex min-h-11 w-full items-center gap-3 border-b border-line py-3 text-left text-base text-muted">
@@ -71,14 +71,14 @@ function Drawer({ active, onClose, onSearch }: { active: string; onClose: () => 
         )}
         {[...NAV_LINKS, ["/me", "My bot"] as const].map(([href, label], i) => (
           <motion.div key={href} {...rise(i + 1)}>
-            <Link href={href} onClick={onClose} aria-current={href === active ? "page" : undefined} className="flex min-h-11 items-center justify-between border-b border-line py-3 text-2xl font-medium tracking-[-0.02em] aria-[current=page]:text-accent-ink">
+            <Link href={href} onClick={onClose} aria-current={href === active ? "page" : undefined} className="flex min-h-11 items-center justify-between border-b border-line py-3 text-[32px] font-medium leading-tight tracking-[-0.035em] aria-[current=page]:text-accent-ink">
               {label}
             </Link>
           </motion.div>
         ))}
       </nav>
-      <p className="mx-auto w-full max-w-[1280px] px-4 pb-6 md:px-8">
-        <span className="inline-flex items-center rounded-[4px] border border-line-2 px-2 py-1 font-mono text-xs">Play money</span>
+      <p className="mx-auto w-full max-w-(--page-max) px-(--pad) pb-6">
+        <span className="inline-flex h-7 items-center rounded-full border border-line-2 px-3 font-mono text-xs">Play money</span>
       </p>
     </motion.div>
   );

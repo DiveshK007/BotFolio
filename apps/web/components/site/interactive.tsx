@@ -52,8 +52,8 @@ export function FlipCard({ card, status }: { card: CardPayload; status: DataStat
         <div className="flip-inner">
           <div className="face-f" aria-hidden={flipped} inert={flipped}>
             <div className="share-card">
-              <div className="top"><div className="who"><BotHead size={52} bot={card.bot} mood={card.kind === "roast" ? "sad" : "smile"} /><div><b style={{ font: "500 20px var(--f-display)", color: "#fff" }}>{card.bot.name}</b><div className="score">{[card.season !== null && `Season ${card.season}`, card.trust !== null && `trust ${card.trust}`].filter(Boolean).join(" · ")}</div></div></div><span className="kind">{kindLabel}</span></div>
-              {card.kind === "challenge" && card.opponent && <div className="faceoff" aria-hidden="true"><BotHead size={96} bot={card.bot} mood="proud" /><span className="vs">VS</span><BotHead size={96} bot={card.opponent} version={2} /></div>}{card.kind === "evolution" && <div className="row" style={{ gap: 6 }} aria-hidden="true"><BotHead size={64} bot={card.bot} version={1} /><span style={{ color: "var(--on-night)" }}><Icon name="arrowRight" size={22} /></span><BotHead size={64} bot={card.bot} version={2} mood="proud" /></div>}<p className="big">{card.headline}</p><p style={{ color: "#C9CEDA" }}>{card.line}</p>
+              <div className="top"><div className="who"><BotHead size={52} bot={card.bot} mood={card.kind === "roast" ? "sad" : "smile"} /><div><b style={{ font: "500 20px var(--f-display)", color: "var(--on-night)" }}>{card.bot.name}</b><div className="score">{[card.season !== null && `Season ${card.season}`, card.trust !== null && `trust ${card.trust}`].filter(Boolean).join(" · ")}</div></div></div><span className="kind">{kindLabel}</span></div>
+              {card.kind === "challenge" && card.opponent && <div className="faceoff" aria-hidden="true"><BotHead size={96} bot={card.bot} mood="proud" /><span className="vs">VS</span><BotHead size={96} bot={card.opponent} version={2} /></div>}{card.kind === "evolution" && <div className="row" style={{ gap: 6 }} aria-hidden="true"><BotHead size={64} bot={card.bot} version={1} /><span style={{ color: "var(--on-night)" }}><Icon name="arrowRight" size={22} /></span><BotHead size={64} bot={card.bot} version={2} mood="proud" /></div>}<p className="big">{card.headline}</p><p style={{ color: "var(--muted-night)" }}>{card.line}</p>
               <div className="foot"><span>Settled against QIE&apos;s official mainnet oracle · play money · not advice</span><span>tx {short(card.proofs[0]?.txHash ?? "0x")}</span></div>
             </div>
           </div>
@@ -98,7 +98,7 @@ export function AgentDemo() {
   return (
     <div className="bf"><div className="grid g2" style={{ alignItems: "start" }}>
       <div className="stack">
-        <h2>Ask an agent: &quot;Is AlphaWolf actually good?&quot;</h2>
+        <h2 className="text-[clamp(28px,3vw,40px)] leading-[1.08] tracking-[-0.03em]">Ask an agent: &quot;Is AlphaWolf actually good?&quot;</h2>
         <p className="muted">The agent calls <span className="mono">get_bot_record</span>, then <span className="mono">verify_trade</span> to re-read a trade and its oracle round from QIE, and answers from chain data.</p>
         <div className="row"><button className="btn accent" type="button" onClick={play}><Icon name="play" size={16} />Replay the conversation</button><Badge kind="example">EXAMPLE replay</Badge></div>
       </div>

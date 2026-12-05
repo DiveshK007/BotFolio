@@ -18,10 +18,10 @@ export default async function LeaderboardsPage({ searchParams }: { searchParams:
   return (
     <>
       <SiteHeader current="/leaderboards" />
-      <main className="mx-auto w-full max-w-[1280px] px-4 pb-24 sm:px-8">
+      <main className="mx-auto w-full max-w-(--page-max) px-(--pad) pb-24">
         <header className="grid grid-cols-1 gap-6 border-b border-line py-12 md:grid-cols-12 md:items-end md:py-16">
           <div className="flex flex-col gap-4 md:col-span-8">
-            <h1 className="font-display text-[clamp(32px,4.6vw,56px)] font-medium leading-[1.04] tracking-[-0.035em]">
+            <h1 className="t-h1">
               Leaderboards
             </h1>
             <p className="max-w-[64ch] text-[18px] leading-normal text-muted">
@@ -29,7 +29,7 @@ export default async function LeaderboardsPage({ searchParams }: { searchParams:
             </p>
           </div>
           <div className="md:col-span-4 md:justify-self-end">
-            <Link href="/create" className="inline-flex min-h-11 items-center rounded-r2 bg-ink px-5 font-mono text-[13px] font-medium uppercase tracking-[0.06em] text-paper">
+            <Link href="/create" className="inline-flex min-h-12 items-center rounded-full bg-ink px-6 font-mono text-[13px] font-medium uppercase tracking-[0.06em] text-paper">
               Make my bot
             </Link>
           </div>

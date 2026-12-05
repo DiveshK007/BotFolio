@@ -29,13 +29,14 @@ export function feedbackUrl(raw: string | undefined): string | null {
 
 const FEEDBACK = feedbackUrl(process.env.NEXT_PUBLIC_FEEDBACK_URL);
 
-const linkCls = "inline-flex min-h-11 items-center text-sm text-ink hover:text-accent-ink";
+const linkCls = "inline-flex min-h-11 items-center text-[15px] text-ink underline-offset-4 hover:underline";
 
+/** A link column: a mono label over plain links. No box, no side rule (DESIGN.md v5: whitespace, not borders). */
 function Column({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="border-b border-line py-4 sm:px-6 sm:odd:border-r sm:odd:pl-0 sm:even:pr-0">
+    <div className="min-w-0">
       <p className="font-mono text-xs text-muted">{label}</p>
-      <ul className="mt-1 flex flex-col">{children}</ul>
+      <ul className="mt-2 flex flex-col">{children}</ul>
     </div>
   );
 }
@@ -43,25 +44,32 @@ function Column({ label, children }: { label: string; children: React.ReactNode 
 export function PlayMoneyFooter({ feedback = FEEDBACK }: { feedback?: string | null }) {
   return (
     <footer className="overflow-hidden border-t border-line bg-paper text-ink">
-      <div className="mx-auto w-full max-w-[1280px] px-4 pt-12 md:px-8">
-        <p className="text-lg font-medium tracking-[-0.01em]">{PLAY_MONEY_LINE}</p>
-        <p className="mt-1 text-sm text-muted">Settled against QIE&apos;s official mainnet oracle.</p>
-        <nav aria-label="Site and legal" className="mt-8 grid grid-cols-1 border-t border-line sm:grid-cols-2">
-          <Column label="Explore">
-            {EXPLORE.map(([href, label]) => <li key={href}><Link href={href} className={linkCls}>{label}</Link></li>)}
-          </Column>
-          <Column label="Company">
-            {COMPANY.map(([href, label]) => <li key={href}><Link href={href} className={linkCls}>{label}</Link></li>)}
-            {feedback && (
-              <li>
-                <a href={feedback} target="_blank" rel="noopener noreferrer" className={linkCls}>Feedback</a>
-              </li>
-            )}
-          </Column>
-        </nav>
-        <SiteControls />
+      <div className="mx-auto w-full max-w-(--page-max) px-(--pad) pt-16 md:pt-20">
+        {/* Legal line first, then the link columns on the same row from 768 px. */}
+        <div className="grid grid-cols-1 gap-x-6 gap-y-10 md:grid-cols-2">
+          <div>
+            <p className="max-w-[18ch] text-[28px] font-medium leading-[1.05] tracking-[-0.03em] md:text-[36px]">{PLAY_MONEY_LINE}</p>
+            <p className="mt-4 font-mono text-xs text-muted">Settled against QIE&apos;s official mainnet oracle.</p>
+          </div>
+          <nav aria-label="Site and legal" className="grid grid-cols-2 gap-6">
+            <Column label="Explore">
+              {EXPLORE.map(([href, label]) => <li key={href}><Link href={href} className={linkCls}>{label}</Link></li>)}
+            </Column>
+            <Column label="Company">
+              {COMPANY.map(([href, label]) => <li key={href}><Link href={href} className={linkCls}>{label}</Link></li>)}
+              {feedback && (
+                <li>
+                  <a href={feedback} target="_blank" rel="noopener noreferrer" className={linkCls}>Feedback</a>
+                </li>
+              )}
+            </Column>
+          </nav>
+        </div>
+        <div className="mt-12 border-t border-line pt-2">
+          <SiteControls />
+        </div>
       </div>
-      <WordmarkBanner className="mt-12" />
+      <WordmarkBanner className="mt-10" />
     </footer>
   );
 }

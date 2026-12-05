@@ -100,7 +100,7 @@ function Palette({ ok, onClose, pending }: { ok: boolean; onClose: () => void; p
         role="dialog"
         aria-modal="true"
         aria-labelledby={`${uid}-label`}
-        className={`${glass.glass} ${glass.panel} relative w-full max-w-[560px] overflow-hidden rounded-[8px] text-ink shadow-[var(--shadow-lg)]`}
+        className={`${glass.glass} ${glass.panel} relative w-full max-w-[560px] overflow-hidden rounded-[20px] text-ink shadow-[var(--shadow-lg)]`}
         initial={{ opacity: 0, scale: 0.98 }}
         animate={{ opacity: 1, scale: 1 }}
         exit={{ opacity: 0, scale: 0.98 }}
@@ -142,7 +142,7 @@ function Palette({ ok, onClose, pending }: { ok: boolean; onClose: () => void; p
                     aria-selected={shown[at] === c}
                     onMouseEnter={() => setActive(shown.indexOf(c))}
                     onClick={() => run(c)}
-                    className="flex min-h-11 cursor-pointer items-center justify-between gap-4 rounded-[4px] px-3 py-2 text-sm font-medium aria-selected:bg-surface-2"
+                    className="flex min-h-11 cursor-pointer items-center justify-between gap-4 rounded-full px-4 py-2 text-sm font-medium aria-selected:bg-surface-2"
                   >
                     <span>{c.label}</span>
                     <span className="font-mono text-xs font-normal text-muted">{c.hint}</span>

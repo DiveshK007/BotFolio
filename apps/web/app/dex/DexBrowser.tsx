@@ -31,7 +31,7 @@ export function DexBrowser({ bots, example }: { bots: DexBot[]; example: boolean
   );
   const list = withTraits.filter(({ b, t }) => GROUPS.every(([k]) => !f[k] || t[k] === f[k]) && (!q || b.name.toLowerCase().includes(q.toLowerCase())));
   const current = list.find(({ b }) => b.id === active) ?? list[0];
-  const chip = "min-h-11 rounded-r2 border px-3 text-sm font-medium";
+  const chip = "min-h-11 rounded-full border px-4 text-sm font-normal";
 
   return (
     <>
@@ -43,7 +43,7 @@ export function DexBrowser({ bots, example }: { bots: DexBot[]; example: boolean
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Search by name"
-            className="min-h-11 rounded-r2 border border-line-2 bg-surface px-3 text-base font-normal"
+            className="min-h-12 rounded-full border border-line-input bg-surface px-5 text-base font-normal"
           />
         </label>
         {GROUPS.map(([k, label, opts]) => (
@@ -61,7 +61,7 @@ export function DexBrowser({ bots, example }: { bots: DexBot[]; example: boolean
                     setF((x) => ({ ...x, [k]: x[k] === o ? null : o }));
                     track("dex_filter", { group: k, value: o });
                   }}
-                  className={`${chip} ${on ? "border-ink bg-ink text-paper" : "border-line bg-surface text-ink hover:border-line-2"}`}
+                  className={`${chip} ${on ? "border-ink bg-ink text-paper" : "border-line-2 bg-transparent text-ink hover:border-ink"}`}
                 >
                   {LABEL[o]}
                 </button>
@@ -73,7 +73,7 @@ export function DexBrowser({ bots, example }: { bots: DexBot[]; example: boolean
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="font-mono text-[13px] text-muted" aria-live="polite">
             {list.length} of {bots.length} bots
-            {example && <span className="ml-2 rounded-r2 border border-line-2 px-1.5 py-0.5 text-[12px] uppercase tracking-[0.06em] text-ink">EXAMPLE BOTS</span>}
+            {example && <span className="example-pill ml-2">EXAMPLE BOTS</span>}
           </p>
           <button
             type="button"
@@ -137,7 +137,7 @@ export function DexBrowser({ bots, example }: { bots: DexBot[]; example: boolean
                   </div>
                 ))}
               </dl>
-              <Link href={`/bot/${current.b.id}`} className="inline-flex min-h-11 items-center justify-center rounded-r2 border border-line-night px-4 text-sm font-medium text-on-night hover:border-muted-night">
+              <Link href={`/bot/${current.b.id}`} className="inline-flex min-h-11 items-center justify-center rounded-full border border-line-night px-4 text-sm font-medium text-on-night hover:border-muted-night">
                 See its record
               </Link>
             </div>
@@ -148,7 +148,7 @@ export function DexBrowser({ bots, example }: { bots: DexBot[]; example: boolean
           <p>
             <b className="font-medium">No bot has that combo yet.</b> Yours could be the first.
           </p>
-          <Link href="/create" className="inline-flex min-h-11 items-center rounded-r2 bg-ink px-4 font-mono text-[13px] font-medium uppercase tracking-[0.06em] text-paper">
+          <Link href="/create" className="inline-flex min-h-12 items-center rounded-full bg-ink px-6 font-mono text-[13px] font-medium uppercase tracking-[0.06em] text-paper">
             Make one
           </Link>
         </div>

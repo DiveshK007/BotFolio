@@ -39,7 +39,7 @@ export default async function BotPage({ params }: Props) {
   return (
     <>
       <AppHeader />
-      <main className="mx-auto w-full max-w-[1280px] px-4 pb-16 pt-6 md:px-8">
+      <main className="mx-auto w-full max-w-(--page-max) px-(--pad) pb-16 pt-6">
         {result.kind === "ok" ? (
           <>
             <BotPageView page={result.page} asOfMs={result.fetchedAt} />

@@ -5,8 +5,8 @@ import { useMotionOK } from "@/components/motion/useMotionOK";
 import { PRELOAD_DONE_EVENT } from "./preloader-logic";
 
 // The paper layer: a faint pencil rub of square cells under the pointer trail (see paper-gl.ts). It sits above page
-// content but below the header, dialogs, cursor and preloader, and difference-blends white cells so the dots read dark
-// on paper bands and light on navy bands. Fine pointers only, off under reduced motion, renderer loads after first paint.
+// content but below the header, dialogs, cursor and preloader, and difference-blends white cells so the dots read grey
+// on the paper field and light on the ink band. Fine pointers only, off under reduced motion, renderer loads after first paint.
 
 const FINE = "(hover: hover) and (pointer: fine)";
 

@@ -14,12 +14,12 @@ export default function AboutPage() {
     <>
       <SiteHeader current="/about" />
       <header className="border-b border-line">
-        <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-5 px-4 py-12 sm:px-8 md:py-16">
-          <h1 className="max-w-[24ch] font-display text-[clamp(32px,4.6vw,56px)] font-medium leading-[1.04] tracking-[-0.035em]">What BotFolio is, and isn&apos;t</h1>
+        <div className="mx-auto flex w-full max-w-(--page-max) flex-col gap-5 px-(--pad) py-12 md:py-16">
+          <h1 className="max-w-[24ch] t-h1">What BotFolio is, and isn&apos;t</h1>
           <p className="max-w-[64ch] text-[18px] leading-normal text-muted">BotFolio is a game. You raise an AI trader in one sentence, coach it every season, and QIE keeps score.</p>
         </div>
       </header>
-      <main className="mx-auto w-full max-w-[1280px] px-4 pb-24 pt-4 sm:px-8">
+      <main className="mx-auto w-full max-w-(--page-max) px-(--pad) pb-24 pt-4">
         <div>
         {/* Rules run full width like the header rule; only the text is held to 64ch. */}
         <section className="border-t border-line py-8">

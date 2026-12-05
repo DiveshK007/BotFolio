@@ -93,7 +93,7 @@ export function CorrectCall({ ctx, botId, decisionUuid }: { ctx: OwnerCtx; botId
               type="button"
               aria-pressed={chip === id}
               onClick={() => setChip(id)}
-              className={`relative min-h-11 overflow-hidden rounded-r2 border px-3 font-mono text-[13px] uppercase tracking-[0.06em] ${chip === id ? "border-ink text-paper" : "border-line-2 bg-surface"}`}
+              className={`relative min-h-11 overflow-hidden rounded-full border px-3 font-mono text-[13px] uppercase tracking-[0.06em] ${chip === id ? "border-ink text-paper" : "border-line-2 bg-surface"}`}
             >
               {chip === id && (
                 <motion.span
@@ -114,7 +114,7 @@ export function CorrectCall({ ctx, botId, decisionUuid }: { ctx: OwnerCtx; botId
           value={note}
           maxLength={MAX_NOTE}
           onChange={(e) => setNote(e.target.value)}
-          className="min-h-11 rounded-r2 border border-line-2 bg-surface px-3 text-base"
+          className="min-h-11 rounded-full border border-line-input bg-surface px-3 text-base"
           placeholder="e.g. stop chasing gold"
         />
       </label>

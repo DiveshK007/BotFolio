@@ -59,8 +59,9 @@ if (!fontPaths.sans || !fontPaths.mono) console.warn("Geist woff2 not found (run
 
 /* ---------------------------------------------------------------- tokens */
 const W = 1000, H = 1250;
-// Night-desk tokens (DESIGN.md). Hairlines are 2px here: the plate is shown at roughly half size.
-const C = { ground: "#F4F4F8", card: "#FFFFFF", ink: "#0A0B14", muted: "#5B6070", line: "#CDCEDA", accent: "#2B50FF", g1: "#FFC93C", g2: "#FF5C7A", g3: "#4C5BFF" };
+// v5 "paper field" tokens (DESIGN.md), light theme. Hairlines are 2px and radii doubled here: the plate is shown at
+// roughly half size. Ink only: no gradient, the one bright element per plate is the pet (2) or blue ink (5).
+const C = { ground: "#F7F5F1", ink: "#111216", muted: "#5B5D66", line: "#D3D1CC", line2: "#BDBBB7", accent: "#2B50FF", dot: "#D99A1E" };
 const SENTENCE = EXAMPLE_SENTENCES[0]; // "Careful like my dad, loves gold" (SPEC §2.1)
 const BOT = "Gold Guru"; // lib/site/sample.ts bot 12, persona "Careful like my dad, loves gold"
 const TX = `0x${"e0a1".padEnd(60, "0")}0001`; // same EXAMPLE pattern as demos.tsx exHash()
@@ -81,17 +82,18 @@ html,body{width:${W}px;height:${H}px;overflow:hidden;background:${C.ground};colo
 .cap.foot{margin-top:auto;padding-top:16px;border-top:2px solid ${C.ink}}
 h1{margin-top:40px;font-weight:500;font-size:64px;line-height:72px;letter-spacing:-.035em}
 .art{position:relative;margin-top:48px;height:800px}
-.card{background:${C.card};border:2px solid ${C.ink};border-radius:8px}
+.card{background:${C.ground};border:2px solid ${C.line2};border-radius:40px}
 .label{font:500 20px/24px "Geist Mono",ui-monospace,monospace;letter-spacing:.06em;text-transform:uppercase;color:${C.muted}}
-.tag{display:inline-block;vertical-align:middle;font:500 16px/20px "Geist Mono",ui-monospace,monospace;letter-spacing:.08em;
-  padding:2px 8px;border:2px dashed ${C.ink};border-radius:4px;color:${C.ink};background:${C.card}}
-.chip{display:inline-block;font:400 24px/32px Geist,sans-serif;padding:8px 16px;border:2px solid ${C.line};border-radius:8px;background:${C.card}}
+.tag{display:inline-flex;align-items:center;gap:10px;vertical-align:middle;font:500 16px/20px "Geist Mono",ui-monospace,monospace;letter-spacing:.08em;
+  padding:6px 16px;border:2px solid ${C.line2};border-radius:999px;color:${C.muted};background:transparent;white-space:nowrap}
+.tag::before{content:"";width:10px;height:10px;border-radius:50%;background:${C.dot}}
+.chip{display:inline-block;font:400 24px/32px Geist,sans-serif;padding:8px 16px;border:2px solid ${C.line2};border-radius:999px;background:transparent}
 .chip.on{border-color:${C.ink}}
-.chip.fill{background:${C.ink};color:${C.card};border-color:${C.ink}}
-.btn{display:inline-flex;align-items:center;justify-content:center;height:88px;padding:0 40px;border-radius:8px;
+.chip.fill{background:${C.ink};color:${C.ground};border-color:${C.ink}}
+.btn{display:inline-flex;align-items:center;justify-content:center;height:88px;padding:0 44px;border-radius:999px;
   font:500 24px/1 "Geist Mono",monospace;letter-spacing:.06em;text-transform:uppercase}
-.btn.primary{background:${C.ink};color:${C.card}}
-.btn.ghost{border:2px solid ${C.ink};background:${C.card}}
+.btn.primary{background:${C.ink};color:${C.ground}}
+.btn.ghost{border:2px solid ${C.line2};background:transparent}
 .muted{color:${C.muted}}
 .row{display:flex;align-items:center;gap:16px}
 .kv{display:grid;grid-template-columns:200px 1fr;align-items:baseline;padding:16px 0;border-bottom:2px solid ${C.line};font-size:26px;line-height:32px}
@@ -140,7 +142,7 @@ function two() {
     return `<div style="position:absolute;left:0;right:0;top:${top}px">
       <div class="row" style="justify-content:space-between"><span style="font-size:26px">${label}</span><span class="row" style="gap:12px">${tag()}<span class="mono" style="font-size:28px">${fmt(value)}</span></span></div>
       <svg width="${w}" height="64" style="margin-top:12px;overflow:visible"><line x1="0" x2="${w}" y1="28" y2="28" stroke="${C.ink}" stroke-width="2"/>${tk}
-        <rect x="${x(at) - 12}" y="16" width="24" height="24" rx="4" fill="${C.ink}"/>
+        <rect x="${x(at) - 12}" y="16" width="24" height="24" rx="12" fill="${C.ink}"/>
         <text x="0" y="62" font-family="Geist Mono" font-size="18" fill="${C.muted}">${fmt(lo)}</text><text x="${w}" y="62" text-anchor="end" font-family="Geist Mono" font-size="18" fill="${C.muted}">${fmt(hi)}</text></svg></div>`;
   };
   return `
@@ -161,7 +163,7 @@ function two() {
 }
 
 /* ---------------------------------------------------------------- 3 Oracle-priced trade */
-// Five feeds (SPEC §0.2) braided into one trade: Gold sets the price, the others feed the max-per-coin check.
+// Five feeds (SPEC §0.2) braided by ink threads into one trade: Gold sets the price, the others feed the max-per-coin check.
 function three() {
   const feeds = [["BTC", "BTC / USDT", 50887, "4m", "30 min"], ["ETH", "ETH / USDT", 31204, "9m", "30 min"], ["SOL", "SOL / USDT", 22918, "6m", "30 min"], ["XRP", "XRP / USDT", 27740, "12m", "30 min"], ["Gold", "Gold / USD", 14811, "1h 52m", "6 h"]];
   const y0 = 56, rh = 76, dotX = 820, meet = [436, 588];
@@ -172,16 +174,13 @@ function three() {
   // Each strand runs right of the lower rows' dots (top row outermost), drops below the table, then braids into the card.
   const strands = feeds.map((_, i) => {
     const y = y0 + i * rh + rh / 2, x = 864 - i * 8;
-    return `<circle cx="${dotX}" cy="${y}" r="6" fill="${C.ink}"/><path d="M${dotX} ${y} H${x - 12} Q${x} ${y} ${x} ${y + 12} V${y0 + 5 * rh + 16} C${x} ${meet[1] - 40} ${meet[0] + 60 + (i - 2) * 36} ${meet[1] - 96} ${meet[0]} ${meet[1]}" fill="none" stroke="url(#strand)" stroke-width="4" stroke-linecap="round"/>`;
+    return `<circle cx="${dotX}" cy="${y}" r="6" fill="${C.ink}"/><path d="M${dotX} ${y} H${x - 12} Q${x} ${y} ${x} ${y + 12} V${y0 + 5 * rh + 16} C${x} ${meet[1] - 40} ${meet[0] + 60 + (i - 2) * 36} ${meet[1] - 96} ${meet[0]} ${meet[1]}" fill="none" stroke="${C.ink}" stroke-width="3" stroke-linecap="round"/>`;
   }).join("");
   return `
     <div style="position:absolute;left:0;width:796px;top:0;display:grid;grid-template-columns:120px 200px 1fr 150px;align-items:center;height:40px">
       <span class="label">Feed</span><span class="label">Pair</span><span class="row" style="gap:12px"><span class="label">Round · age</span>${tag()}</span><span class="label" style="text-align:right">Max age</span></div>
     ${rows}
-    <svg style="position:absolute;left:0;top:0" width="872" height="800">
-      <defs><linearGradient id="strand" gradientUnits="userSpaceOnUse" x1="${dotX}" y1="${y0}" x2="${meet[0]}" y2="${meet[1]}">
-        <stop offset="0" stop-color="${C.g1}"/><stop offset=".5" stop-color="${C.g2}"/><stop offset="1" stop-color="${C.g3}"/></linearGradient></defs>
-      ${strands}</svg>
+    <svg style="position:absolute;left:0;top:0" width="872" height="800">${strands}</svg>
     <div class="card" style="position:absolute;left:0;right:0;top:${meet[1]}px;height:212px;padding:28px 32px">
       <div class="row" style="justify-content:space-between"><span class="mono" style="font-size:22px">PaperLedger.executeBatch · latestRoundData()</span>${tag()}</div>
       <p style="margin-top:20px;font-size:52px;line-height:60px;font-weight:500;letter-spacing:-.03em">Put 40% in Gold</p>
@@ -257,7 +256,7 @@ const PLATES = [
     alt: "The pet drawn from the example sentence standing on a ruled floor, named Gold Guru (example), with its traits listed, two limit sliders set to 40% max per coin and 6 trades per day (example), and the BotRegistry.createBot call.",
     facts: [["Who acts", "You, with one passkey tap"], ["Where it runs", "BotRegistry on QIE mainnet"], ["What is recorded", "Persona hash and both limits"], ["Gas", "Sent by our relayer, never paid by you"], ["Wallet", "Created quietly, no seed phrase"]] },
   { title: "Oracle-priced trade", draw: three, foot: "settled against QIE's official mainnet oracle",
-    alt: "Five oracle feeds, BTC, ETH, SOL, XRP and Gold, each with an example round and age, braided by one coloured strand into a single trade: Put 40% in Gold, priced inside the contract.",
+    alt: "Five oracle feeds, BTC, ETH, SOL, XRP and Gold, each with an example round and age, braided by ink threads into a single trade: Put 40% in Gold, priced inside the contract.",
     facts: [["Who acts", "The runner, 09:00, 13:00, 17:00, 21:00 IST"], ["Where it runs", "PaperLedger on QIE mainnet"], ["Price", "Read inside the contract with latestRoundData()"], ["What is recorded", "Trade with price, oracle round and update time"], ["Stale feed", "Max age 30 min crypto, 6 h gold: skip and hold"]] },
   { title: "You coach it", draw: four, foot: "each correction is a small tx you sign",
     alt: "A timeline: the bot's 21:00 call to put 40% in Gold, your bad call with the four reason chips and too risky chosen, the bot's one-line reply (example), and the SeasonLedger.recordCorrection record, too risky three times this season.",

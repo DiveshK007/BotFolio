@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { CARD, GHOST, PrimaryButton, SECTION_TITLE } from "./controls";
+import { CARD, GHOST, PrimaryButton } from "./controls";
 
 export type SignInKind = "passkey" | "qie";
 
@@ -42,9 +42,13 @@ export function SignInStep({ blocked, busy, options, onSignIn }: SignInStepProps
 
   if (blocked) {
     return (
-      <section role="status" className={CARD}>
-        <h2 className={SECTION_TITLE}>Bot creation isn&apos;t live yet</h2>
-        <p className="text-sm">{blocked}</p>
+      // A quiet note, not a card: nothing here is the visitor's to fix.
+      <section role="status" className="flex flex-col gap-1.5">
+        <h2 className="inline-flex items-center gap-2 font-mono text-xs uppercase tracking-[.06em] text-ink">
+          <span aria-hidden="true" className="size-1.5 rounded-full bg-muted" />
+          Bot creation isn&apos;t live yet
+        </h2>
+        <p className="text-sm text-muted">{blocked}</p>
       </section>
     );
   }

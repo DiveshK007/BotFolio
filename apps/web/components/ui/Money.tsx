@@ -41,7 +41,7 @@ export function Money({ valueE8, startValueE8, delta = false, className = "" }: 
         id={id}
         role="note"
         hidden={!open}
-        className="absolute left-0 top-full z-10 mt-1 w-max max-w-[16rem] rounded-r1 border border-line bg-surface px-2 py-1 text-xs font-normal text-muted shadow-card-lg"
+        className="absolute left-0 top-full z-10 mt-1 w-max max-w-[16rem] rounded-[12px] border border-line bg-surface px-2 py-1 text-xs font-normal text-muted shadow-card-lg"
       >
         {note}. Play money.
       </span>

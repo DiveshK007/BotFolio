@@ -112,7 +112,7 @@ export function DailyCallCard({
               aria-pressed={pick === up}
               disabled={!canPick}
               onClick={() => choose(up)}
-              className={`relative min-h-12 overflow-hidden rounded-r2 border font-mono text-[15px] uppercase tracking-[0.06em] disabled:opacity-60 ${up ? "border-up text-up" : "border-down text-down"}`}
+              className={`relative min-h-12 overflow-hidden rounded-full border font-mono text-[15px] uppercase tracking-[0.06em] disabled:opacity-60 ${up ? "border-up text-up" : "border-down text-down"}`}
             >
               {pick === up && (
                 <motion.span

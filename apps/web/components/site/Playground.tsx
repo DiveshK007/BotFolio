@@ -32,7 +32,8 @@ export interface PlaygroundRow {
   ret: number; mood: DnaMood; thinking: boolean; bubble: string | null; move: number | null; crown: boolean;
 }
 
-const CROWN = <svg width="14" height="11" viewBox="0 0 16 12" aria-hidden="true" focusable="false"><path d="M1 11 2.5 3.5 6 7 8 1.5 10 7l3.5-3.5L15 11z" fill="currentColor" /></svg>;
+// The top human-raised bot's marker: a plain dot, not a crown (no trophy imagery, CLAUDE.md). Still read out by its label.
+const CROWN = <svg width="8" height="8" viewBox="0 0 8 8" aria-hidden="true" focusable="false"><circle cx="4" cy="4" r="3.5" fill="currentColor" /></svg>;
 const f1 = (n: number) => n.toFixed(1);
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -613,7 +614,7 @@ const Column = memo(function Column({ row, i, rank, prop, traits, engRef, mode, 
       {ballOwner && <div ref={ball} className={`${styles.prop} ${styles.ball}`} style={ballVars} dangerouslySetInnerHTML={ballHtml} />}
       <div ref={wrap} className={styles.pet} style={{ zIndex: z }} onPointerDown={e => { e.preventDefault(); const eng = engOf(engRef), p = eng.pets.get(id); if (p) poke(eng, p); }}>
         <div ref={host} className={styles.petBox} dangerouslySetInnerHTML={inner} />
-        {row.crown && <svg className={styles.stageCrown} viewBox="0 0 16 12" focusable="false"><path d="M1 11 2.5 3.5 6 7 8 1.5 10 7l3.5-3.5L15 11z" /></svg>}
+        {row.crown && <svg className={styles.stageCrown} viewBox="0 0 16 12" focusable="false" aria-hidden="true"><circle cx="8" cy="6" r="3.5" /></svg>}
       </div>
       <span className={styles.zz}>z</span><span className={styles.zz}>z</span>
     </div>
@@ -785,7 +786,7 @@ export function Playground({ rows, mode, announce = "", summary = "", foot }: { 
       </div>
       <div className={styles.stage} ref={stage} aria-hidden="true" onPointerMove={onMove} onPointerLeave={() => { engOf(engRef).pointer = null; }}>
         <div className={styles.pit}>
-          <svg className={styles.sand} focusable="false"><defs><pattern id={`${uid}sand`} width="7" height="7" patternUnits="userSpaceOnUse"><circle cx="1.5" cy="1.5" r=".8" fill="#1E2342" /><circle cx="5" cy="4.8" r=".6" fill="#191D38" /></pattern></defs><rect width="100%" height="100%" fill={`url(#${uid}sand)`} /></svg>
+          <svg className={styles.sand} focusable="false"><defs><pattern id={`${uid}sand`} width="7" height="7" patternUnits="userSpaceOnUse"><circle cx="1.5" cy="1.5" r=".8" fill="#24252A" /><circle cx="5" cy="4.8" r=".6" fill="#1E1F24" /></pattern></defs><rect width="100%" height="100%" fill={`url(#${uid}sand)`} /></svg>
           <svg className={styles.mounds} viewBox="0 0 400 40" preserveAspectRatio="none" focusable="false"><path d="M0 40V20Q25 8 60 14T140 11T220 16T300 9T400 14V40Z" /><path className={styles.crest} d="M0 20Q25 8 60 14T140 11T220 16T300 9T400 14" vectorEffect="non-scaling-stroke" /></svg>
           <span className={styles.bucket} dangerouslySetInnerHTML={{ __html: BUCKET_SVG }} />
           <span className={styles.tunnel} dangerouslySetInnerHTML={{ __html: TUNNEL_SVG }} />
@@ -793,7 +794,7 @@ export function Playground({ rows, mode, announce = "", summary = "", foot }: { 
           <span className={styles.rake} dangerouslySetInnerHTML={{ __html: RAKE_SVG }} />
         </div>
         <i className={styles.legL} /><i className={styles.legR} />
-        <div className={styles.beam}><svg className={styles.rungs} focusable="false"><defs><pattern id={`${uid}rung`} width="24" height="7" patternUnits="userSpaceOnUse"><rect x="11" width="2" height="7" rx="1" fill="#2C3152" /></pattern></defs><rect width="100%" height="100%" fill={`url(#${uid}rung)`} /></svg></div>
+        <div className={styles.beam}><svg className={styles.rungs} focusable="false"><defs><pattern id={`${uid}rung`} width="24" height="7" patternUnits="userSpaceOnUse"><rect x="11" width="2" height="7" rx="1" fill="#323338" /></pattern></defs><rect width="100%" height="100%" fill={`url(#${uid}rung)`} /></svg></div>
         <div className={styles.plot} ref={plot}>
           <svg className={styles.dome} viewBox="0 0 1000 1000" preserveAspectRatio="none" focusable="false">
             <path d="M140 1000A360 1000 0 0 1 860 1000M276.8 1000A223.2 1000 0 0 1 723.2 1000M410 1000A90 1000 0 0 1 590 1000M170 580Q500 680 830 580M255 260Q500 360 745 260" vectorEffect="non-scaling-stroke" />

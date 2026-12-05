@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { ASSETS } from "@botfolio/shared";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { SplitReveal } from "@/components/motion/SplitReveal";
-import { RibbonHero } from "@/components/three/RibbonHero";
 import { ExplorerLink } from "@/components/ui/ExplorerLink";
 import { isAddress } from "@/lib/format";
 import { VerifyTx } from "@/components/site/extras";
@@ -35,7 +34,7 @@ const head = "font-display text-[clamp(28px,3vw,36px)] font-medium leading-[1.15
 const body = "flex flex-col gap-4 md:col-span-8 text-base leading-[1.55]";
 const kv = "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 border-t border-line py-4 first:border-t-0";
 const key = "font-mono text-[13px] font-medium text-ink";
-const code = "overflow-x-auto rounded-r2 bg-night p-4 font-mono text-xs leading-relaxed text-on-night";
+const code = "overflow-x-auto rounded-r2 bg-night p-5 font-mono text-xs leading-relaxed text-on-night";
 
 // S8 (SPEC §2.4): how verification works, contracts, feeds, oracle caveat, trust rules, replay. Static: no data fetching.
 export default function ProofPage() {
@@ -45,26 +44,18 @@ export default function ProofPage() {
   return (
     <>
       <SiteHeader current="/proof" />
-      <main className="mx-auto w-full max-w-[1280px] px-4 pb-24 sm:px-8">
-        {/* Full-bleed night band: the margin cancels the main column's padding so the band reaches both viewport edges. */}
-        <header className="mb-12 ml-[calc(50%-50vw)] w-screen bg-night text-on-night">
-          <div className="mx-auto grid max-w-[1280px] grid-cols-1 items-center gap-6 px-4 py-8 sm:px-8 md:grid-cols-2 md:gap-8 md:py-16">
-            <div className="flex flex-col gap-5">
-              <p className="font-mono text-[13px] text-muted-night">QIE mainnet · chain 1990</p>
-              <SplitReveal as="h1" className="font-display text-[clamp(32px,4.6vw,56px)] font-medium leading-[1.04] tracking-[-0.035em]">
-                Don&apos;t trust us. Check.
-              </SplitReveal>
-              <p className="max-w-[64ch] text-[18px] leading-normal text-muted-night">
-                Every trade is settled against QIE&apos;s official mainnet oracle (chain 1990). The contract reads the price
-                itself, so we can&apos;t pick it. Here are the contracts, the price feeds, what the oracle can and can&apos;t
-                promise, and how to recompute a whole season yourself.
-              </p>
-            </div>
-            {/* The only 3D on this route. The box is fixed-height, so the canvas never shifts the layout. */}
-            <div className="h-[240px] overflow-hidden md:h-[280px]">
-              <RibbonHero variant="compact" />
-            </div>
-          </div>
+      <main className="mx-auto w-full max-w-(--page-max) px-(--pad) pb-24">
+        {/* v5: the proof page opens on the paper field like every other page. The ribbon is retired (DESIGN.md: WebGL only on / for the hero stage). */}
+        <header className="flex flex-col gap-6 pb-16 pt-10 md:pb-24 md:pt-16">
+          <p className="font-mono text-[13px] text-muted">QIE mainnet · chain 1990</p>
+          <SplitReveal as="h1" className="t-h1 max-w-[12ch]">
+            Don&apos;t trust us. Check.
+          </SplitReveal>
+          <p className="max-w-[64ch] text-[18px] leading-normal text-muted">
+            Every trade is settled against QIE&apos;s official mainnet oracle (chain 1990). The contract reads the price
+            itself, so we can&apos;t pick it. Here are the contracts, the price feeds, what the oracle can and can&apos;t
+            promise, and how to recompute a whole season yourself.
+          </p>
         </header>
 
         {/* v3: verify any tx against QIE mainnet (app/api/site/verify). */}
@@ -72,7 +63,7 @@ export default function ProofPage() {
           <h2 id="verifyH" className={head}>Verify any BotFolio transaction</h2>
           <div className={body}>
             <p className="text-muted">Paste a tx hash. We read it from QIE mainnet and tell you which block it&apos;s in, whether it went to a BotFolio contract and, for a trade, the oracle round and price the contract read itself.</p>
-            <div className="rounded-r2 border border-line p-4">
+            <div className="rounded-r2 border border-line bg-surface p-5">
               <VerifyTx explorer={process.env.NEXT_PUBLIC_QIE_EXPLORER_URL ?? "https://mainnet.qie.digital"} />
             </div>
           </div>

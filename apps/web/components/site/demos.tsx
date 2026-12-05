@@ -1,7 +1,7 @@
 "use client";
 /** Home-page signature widget: CoachDemo. EXAMPLE, keyboard and touch friendly. (How it works moved to HowDrum.tsx.) */
 import Link from "next/link";
-import { type CSSProperties, useState } from "react";
+import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { DnaBot as BotHead } from "./DnaBot";
 import { Badge, Icon, TxChip } from "./ui";
@@ -11,11 +11,8 @@ import { money, short, usd } from "@/lib/site/format";
 
 const exHash = (n: number) => `0x${"e0a1".padEnd(60, "0")}${String(n).padStart(4, "0")}`;
 const EASE = [...EASE_OUT] as [number, number, number, number];
-// Dark-band controls: white primary, outlined ghost. Inline because the shared .btn classes assume a light page.
-const NIGHT_PRIMARY = { "--bg": "#FFFFFF", "--fg": "#0A0B14" } as CSSProperties;
-const NIGHT_GHOST = { color: "var(--on-night)", borderColor: "var(--line-night)" } as CSSProperties;
 
-/* ---------- CoachDemo: hairline stepper, night card with the conversation ---------- */
+/* ---------- CoachDemo: hairline stepper, a paper-hi card with the conversation (DESIGN.md v5: no ink card on the paper field) ---------- */
 const CHIP_DIFF: Record<string, { what: string; from: string; to: string }> = {
   "too risky": { what: "Max per coin", from: "40%", to: "25%" },
   "too timid": { what: "Max per coin", from: "40%", to: "45%" },
@@ -27,7 +24,7 @@ export function CoachDemo({ solPrice }: { solPrice: { price: number; roundId: st
   const motionOK = useMotionOK();
   const [step, setStep] = useState(0); const [chip, setChip] = useState<string | null>(null); const [big, setBig] = useState<"allow" | "shrink" | "block" | null>(null);
   const reset = () => { setStep(0); setChip(null); setBig(null); };
-  const wolf = (body: React.ReactNode, mood: "smile" | "sad" = "smile") => <div className="flex items-start gap-3"><BotHead size={48} seed="bot-7" hint="AlphaWolf" mood={mood} /><div className="min-w-0 flex-1 rounded-r2 border border-line-night bg-night px-4 py-3 text-[15px] leading-normal">{body}</div></div>;
+  const wolf = (body: React.ReactNode, mood: "smile" | "sad" = "smile") => <div className="flex items-start gap-3"><BotHead size={48} seed="bot-7" hint="AlphaWolf" mood={mood} /><div className="min-w-0 flex-1 rounded-r2 border border-line bg-paper px-4 py-3 text-[15px] leading-normal">{body}</div></div>;
   const d = CHIP_DIFF[chip ?? "too risky"];
   return (
     <div className="grid items-start gap-6 md:grid-cols-[minmax(0,.8fr)_minmax(0,1.2fr)] md:gap-10">
@@ -35,28 +32,28 @@ export function CoachDemo({ solPrice }: { solPrice: { price: number; roundId: st
         <li key={s} aria-current={k === step ? "step" : undefined} className={`flex items-center gap-3 border-l py-3 pl-5 text-[15px] leading-snug ${k === step ? "border-ink text-ink" : k < step ? "border-ink/40 text-ink" : "border-line text-muted"}`}>
           <span className={`w-6 shrink-0 font-mono text-[12px] tabular-nums ${k === step ? "text-accent-ink" : ""}`}>{String(k + 1).padStart(2, "0")}</span>{s}
         </li>))}</ol>
-      <div id="coachStage" aria-live="polite" className="min-h-[280px] rounded-r2 border border-line-night bg-night-2 p-5 text-on-night md:p-6">
+      <div id="coachStage" aria-live="polite" className="min-h-[280px] rounded-r2 border border-line bg-paper-hi p-5 text-ink md:p-6">
         <AnimatePresence mode="wait" initial={false}>
           <motion.div key={step} initial={motionOK ? { opacity: 0, y: 8 } : false} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: motionOK ? DUR.fast : 0, ease: EASE }}>
-            {step === 0 && <>{wolf(<><b className="font-medium">AlphaWolf</b> <span className="text-muted-night">· 21:00 call</span><br />Put 40% in Gold. Gold fell 3.1% overnight. Down {money(4100)}.<span className="mt-2 block text-muted-night">&quot;Bought the top like it was on sale.&quot;</span></>, "sad")}
-              <p className="mt-4 text-[14px] text-muted-night">Every call comes with a one-line reason and, for losses, a roast.</p><div className="row mt-4"><button className="btn" type="button" style={NIGHT_PRIMARY} onClick={() => setStep(1)}>Bad call</button></div></>}
-            {step === 1 && <><h3>What went wrong?</h3><p className="mt-2 text-[14px] text-muted-night">Pick a reason. You&apos;ve already told AlphaWolf this twice this season.</p>
+            {step === 0 && <>{wolf(<><b className="font-medium">AlphaWolf</b> <span className="text-muted">· 21:00 call</span><br />Put 40% in Gold. Gold fell 3.1% overnight. Down {money(4100)}.<span className="mt-2 block text-muted">&quot;Bought the top like it was on sale.&quot;</span></>, "sad")}
+              <p className="mt-4 text-[14px] text-muted">Every call comes with a one-line reason and, for losses, a roast.</p><div className="row mt-4"><button className="btn" type="button" onClick={() => setStep(1)}>Bad call</button></div></>}
+            {step === 1 && <><h3>What went wrong?</h3><p className="mt-2 text-[14px] text-muted">Pick a reason. You&apos;ve already told AlphaWolf this twice this season.</p>
               <div className="row mt-4" role="group" aria-label="Reason">{Object.keys(CHIP_DIFF).map(c => <button key={c} className="chip" aria-pressed={chip === c} onClick={() => setChip(c)}>{c}</button>)}</div>
-              {chip && <><div className="mt-4 flex flex-wrap items-center gap-3 rounded-r2 border border-line-night bg-night p-4"><span className="inline-flex gap-1" role="img" aria-label="3 of 3 this season"><i className="size-2 rounded-full bg-on-night" /><i className="size-2 rounded-full bg-on-night" /><i className="size-2 rounded-full bg-on-night" /></span><span>&quot;{chip}&quot; ×3 this season · signed by you</span><TxChip hash={exHash(2)} label="recordCorrection" /></div>
-                <div className="row mt-4"><button className="btn" type="button" style={NIGHT_PRIMARY} onClick={() => setStep(2)}>Next</button></div></>}</>}
-            {step === 2 && <>{wolf(<><b className="font-medium">AlphaWolf wants to put 35% in SOL. Allow?</b><br /><span className="text-[14px] text-muted-night">Anything that would put 30% or more in one coin waits for you.</span></>)}
-              <div className="row mt-4"><button className="btn" type="button" style={NIGHT_PRIMARY} onClick={() => setBig("allow")}>Allow</button><button className="btn ghost" type="button" style={NIGHT_GHOST} onClick={() => setBig("shrink")}>Shrink to safe size</button><button className="btn ghost" type="button" style={NIGHT_GHOST} onClick={() => setBig("block")}>Block</button></div>
-              {big && <><div className="mt-4 flex flex-wrap items-center gap-3 rounded-r2 border border-line-night bg-night p-4">{big === "allow" ? <>Your signature is the trade. <TxChip hash={exHash(3)} label="executeApproved" /><span className="mono small">SOL {usd(solPrice.price)} · round {solPrice.roundId}</span></> : big === "shrink" ? "OK. The bot buys a smaller amount, under 30%, in its next batch." : "Blocked. That counts as coaching for its next version."}</div>
-                <div className="row mt-4"><button className="btn" type="button" style={NIGHT_PRIMARY} onClick={() => setStep(3)}>Fast-forward to season close</button></div></>}
-              <p className="mt-3 text-[14px] text-muted-night">No answer in 2 hours? The bot does the safe-size version itself, so it never stalls.</p></>}
-            {step === 3 && <><div className="flex flex-wrap items-center justify-between gap-3"><h3>Season 1 closed. AlphaWolf proposes v2</h3><Badge kind="example">EXAMPLE</Badge></div><p className="mt-2 text-[14px] text-muted-night">Battle vs the house bots: 4th of 4. Every change below is tied to something you said.</p>
-              <div className="mt-4 grid gap-2"><div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-r2 border border-line-night bg-night px-4 py-3"><div><span className="text-[14px] text-muted-night">You said &quot;{chip ?? "too risky"}&quot; 3×</span><br /><b className="font-medium">{d.what}</b> <span className="text-muted-night line-through">{d.from}</span> <Icon name="arrowRight" size={16} className="inline-icon" /> <span className="font-display text-[20px] font-medium tabular-nums">{d.to}</span></div></div>
-                {big === "block" && <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-r2 border border-line-night bg-night px-4 py-3"><div><span className="text-[14px] text-muted-night">You blocked 1 big move</span><br /><b className="font-medium">Max trades per day</b> <span className="text-muted-night line-through">6</span> <Icon name="arrowRight" size={16} className="inline-icon" /> <span className="font-display text-[20px] font-medium tabular-nums">4</span></div></div>}</div>
-              <div className="row mt-4"><button className="btn" type="button" style={NIGHT_PRIMARY} onClick={() => setStep(4)}>Approve v2</button><button className="btn ghost" type="button" style={NIGHT_GHOST} onClick={reset}>Keep v1</button></div>
-              <p className="mt-3 text-[14px] text-muted-night">Not approved by 08:30 the next morning? The bot keeps v1.</p></>}
-            {step === 4 && <><h3>v2 is on QIE</h3><p className="mt-2 text-muted-night">Anyone can now see v1 <Icon name="arrowRight" size={16} className="inline-icon" /> v2 and exactly why it changed.</p>
-              <div className="mt-4 flex flex-wrap items-center gap-3 rounded-r2 border border-line-night bg-night p-4"><span className="mono small">VersionCommitted · bot 7 · v2</span><TxChip hash={exHash(4)} label={short(`0x${"c0f1".padEnd(60, "0")}0002`)} /><Badge kind="example">EXAMPLE</Badge></div>
-              <div className="row mt-4"><Link className="btn" href="/card/example-evolution">See the evolution card</Link><button className="btn ghost" type="button" style={NIGHT_GHOST} onClick={reset}>Start over</button></div></>}
+              {chip && <><div className="mt-4 flex flex-wrap items-center gap-3 rounded-r2 bg-surface-2 p-4"><span className="inline-flex gap-1" role="img" aria-label="3 of 3 this season"><i className="size-2 rounded-full bg-ink" /><i className="size-2 rounded-full bg-ink" /><i className="size-2 rounded-full bg-ink" /></span><span>&quot;{chip}&quot; ×3 this season · signed by you</span><TxChip hash={exHash(2)} label="recordCorrection" /></div>
+                <div className="row mt-4"><button className="btn" type="button" onClick={() => setStep(2)}>Next</button></div></>}</>}
+            {step === 2 && <>{wolf(<><b className="font-medium">AlphaWolf wants to put 35% in SOL. Allow?</b><br /><span className="text-[14px] text-muted">Anything that would put 30% or more in one coin waits for you.</span></>)}
+              <div className="row mt-4"><button className="btn" type="button" onClick={() => setBig("allow")}>Allow</button><button className="btn ghost" type="button" onClick={() => setBig("shrink")}>Shrink to safe size</button><button className="btn ghost" type="button" onClick={() => setBig("block")}>Block</button></div>
+              {big && <><div className="mt-4 flex flex-wrap items-center gap-3 rounded-r2 bg-surface-2 p-4">{big === "allow" ? <>Your signature is the trade. <TxChip hash={exHash(3)} label="executeApproved" /><span className="mono small">SOL {usd(solPrice.price)} · round {solPrice.roundId}</span></> : big === "shrink" ? "OK. The bot buys a smaller amount, under 30%, in its next batch." : "Blocked. That counts as coaching for its next version."}</div>
+                <div className="row mt-4"><button className="btn" type="button" onClick={() => setStep(3)}>Fast-forward to season close</button></div></>}
+              <p className="mt-3 text-[14px] text-muted">No answer in 2 hours? The bot does the safe-size version itself, so it never stalls.</p></>}
+            {step === 3 && <><div className="flex flex-wrap items-center justify-between gap-3"><h3>Season 1 closed. AlphaWolf proposes v2</h3><Badge kind="example">EXAMPLE</Badge></div><p className="mt-2 text-[14px] text-muted">Battle vs the house bots: 4th of 4. Every change below is tied to something you said.</p>
+              <div className="mt-4 grid gap-2"><div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-r2 bg-surface-2 px-4 py-3"><div><span className="text-[14px] text-muted">You said &quot;{chip ?? "too risky"}&quot; 3×</span><br /><b className="font-medium">{d.what}</b> <span className="text-muted line-through">{d.from}</span> <Icon name="arrowRight" size={16} className="inline-icon" /> <span className="font-display text-[20px] font-medium tabular-nums">{d.to}</span></div></div>
+                {big === "block" && <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-r2 bg-surface-2 px-4 py-3"><div><span className="text-[14px] text-muted">You blocked 1 big move</span><br /><b className="font-medium">Max trades per day</b> <span className="text-muted line-through">6</span> <Icon name="arrowRight" size={16} className="inline-icon" /> <span className="font-display text-[20px] font-medium tabular-nums">4</span></div></div>}</div>
+              <div className="row mt-4"><button className="btn" type="button" onClick={() => setStep(4)}>Approve v2</button><button className="btn ghost" type="button" onClick={reset}>Keep v1</button></div>
+              <p className="mt-3 text-[14px] text-muted">Not approved by 08:30 the next morning? The bot keeps v1.</p></>}
+            {step === 4 && <><h3>v2 is on QIE</h3><p className="mt-2 text-muted">Anyone can now see v1 <Icon name="arrowRight" size={16} className="inline-icon" /> v2 and exactly why it changed.</p>
+              <div className="mt-4 flex flex-wrap items-center gap-3 rounded-r2 bg-surface-2 p-4"><span className="mono small">VersionCommitted · bot 7 · v2</span><TxChip hash={exHash(4)} label={short(`0x${"c0f1".padEnd(60, "0")}0002`)} /><Badge kind="example">EXAMPLE</Badge></div>
+              <div className="row mt-4"><Link className="btn" href="/card/example-evolution">See the evolution card</Link><button className="btn ghost" type="button" onClick={reset}>Start over</button></div></>}
           </motion.div>
         </AnimatePresence>
       </div>

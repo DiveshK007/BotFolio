@@ -6,7 +6,7 @@ export default function Loading() {
   return (
     <>
       <AppHeader />
-      <main className="mx-auto w-full max-w-[1280px] px-4 pb-24 sm:px-8">
+      <main className="mx-auto w-full max-w-(--page-max) px-(--pad) pb-24">
         <SkeletonRegion>
           <SkeletonHeader wide />
           <Bar h={360} className="mt-8 rounded-r2" />

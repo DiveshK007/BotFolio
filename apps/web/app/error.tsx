@@ -8,7 +8,7 @@ export default function RootError({ reset }: { error: Error & { digest?: string 
   return (
     <>
       <AppHeader />
-      <main className="mx-auto w-full max-w-[1280px] px-4 pb-16 pt-6 md:px-8">
+      <main className="mx-auto w-full max-w-(--page-max) px-(--pad) pb-16 pt-6">
         <section className={`${CARD} p-6 md:flex-row md:items-end md:justify-between md:gap-8 md:p-8`}>
           <div className="flex max-w-2xl flex-col gap-3">
             <h1 className={PAGE_TITLE}>This page failed to load</h1>

@@ -49,9 +49,9 @@ export function LeaderboardsView({ season }: { season: number | null }) {
 
   if (!workerUrl)
     return (
-      <div className="flex flex-col gap-3 rounded-r2 border border-line bg-surface-2 p-5">
+      <div className="flex flex-col gap-3 border-y border-line py-5">
         <p className="flex flex-wrap items-center gap-2 text-sm">
-          <span className="rounded-r1 border border-line-2 px-1.5 py-0.5 font-mono text-[11px] uppercase tracking-[0.06em]">Example</span>
+          <span className="example-pill">Example</span>
           Live boards are not connected in this build.
         </p>
         <p className="max-w-[64ch] text-sm text-muted">The four boards appear here once the worker is on. Every bot is scored the same way.</p>
@@ -67,7 +67,7 @@ export function LeaderboardsView({ season }: { season: number | null }) {
         <div className="flex flex-wrap gap-3">
           <button
             type="button"
-            className="inline-flex min-h-11 items-center rounded-r2 border border-line-2 px-4 text-sm font-medium"
+            className="inline-flex min-h-11 items-center rounded-full border border-line-2 px-5 text-sm font-medium"
             onClick={() => {
               setLoad({ status: "loading" });
               setAttempt((n) => n + 1);
@@ -118,12 +118,12 @@ function SeasonBar({ boards, currentSeason }: { boards: Leaderboards; currentSea
         <p className="flex flex-wrap items-center justify-center gap-3 text-center">
           <b className="font-display text-[22px] font-medium tracking-[-0.012em]">Season {season}</b>
           {live ? (
-            <span className="inline-flex items-center gap-1.5 rounded-r1 border border-line px-2 py-0.5 font-mono text-xs uppercase tracking-[0.06em] text-ink">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-line-2 px-2.5 py-0.5 font-mono text-[11px] uppercase tracking-[0.06em] text-ink">
               <span aria-hidden="true" className="size-1.5 rounded-full bg-up" />
               Live · provisional
             </span>
           ) : (
-            <span className="rounded-r1 border border-line px-2 py-0.5 font-mono text-xs uppercase tracking-[0.06em] text-muted">Final</span>
+            <span className="rounded-full border border-line-2 px-2.5 py-0.5 font-mono text-[11px] uppercase tracking-[0.06em] text-muted">Final</span>
           )}
         </p>
         {season < currentSeason ? (
@@ -150,7 +150,7 @@ function Tabs({ tab, onChange }: { tab: BoardKey; onChange: (t: BoardKey) => voi
     document.getElementById(`tab-${BOARDS[i]!.key}`)?.focus();
   };
   return (
-    <div role="tablist" aria-label="Boards" className="mt-6 grid grid-cols-2 gap-1 rounded-r2 border border-line bg-surface p-1 sm:grid-cols-4" onKeyDown={onKey}>
+    <div role="tablist" aria-label="Boards" className="mt-6 grid grid-cols-2 gap-1 rounded-[28px] border border-line-2 p-1 sm:grid-cols-4 sm:rounded-full" onKeyDown={onKey}>
       {BOARDS.map((b) => {
         const on = b.key === tab;
         return (
@@ -163,13 +163,13 @@ function Tabs({ tab, onChange }: { tab: BoardKey; onChange: (t: BoardKey) => voi
             aria-controls={`board-${b.key}`}
             tabIndex={on ? 0 : -1}
             onClick={() => onChange(b.key)}
-            className={`relative min-h-11 rounded-r2 px-3 py-2 text-sm font-medium leading-tight transition-colors ${on ? "text-paper" : "text-ink hover:bg-surface-2"}`}
+            className={`relative min-h-11 rounded-full px-3 py-2 text-sm font-medium leading-tight transition-colors ${on ? "text-paper" : "text-ink hover:bg-surface-2"}`}
           >
             {on && (
               <motion.span
                 layoutId="board-pill"
                 aria-hidden="true"
-                className="absolute inset-0 rounded-r2 bg-ink"
+                className="absolute inset-0 rounded-full bg-ink"
                 transition={motionOK ? { duration: DUR.base, ease: EASE_OUT } : { duration: 0 }}
               />
             )}
@@ -196,7 +196,7 @@ function Board({ boards, tab }: { boards: Leaderboards; tab: BoardKey }) {
       {note}
       {rows.length ? (
         <div className="overflow-hidden rounded-r2 border border-line">
-          <div aria-hidden="true" className="hidden grid-cols-[64px_minmax(0,1fr)_200px] gap-4 bg-surface-2 px-4 py-2 font-mono text-xs uppercase tracking-[0.06em] text-muted sm:grid">
+          <div aria-hidden="true" className="hidden grid-cols-[64px_minmax(0,1fr)_200px] gap-4 border-b border-line-2 px-4 py-2 font-mono text-[11px] uppercase tracking-[0.06em] text-muted sm:grid">
             <span>Rank</span>
             <span>Bot</span>
             <span className="text-right">{METRIC_LABEL[tab]}</span>
@@ -204,7 +204,7 @@ function Board({ boards, tab }: { boards: Leaderboards; tab: BoardKey }) {
           <ol>{rows}</ol>
         </div>
       ) : (
-        <p className="rounded-r2 border border-line bg-surface-2 p-4 text-sm text-muted">{EMPTY[tab]}</p>
+        <p className="rounded-r2 bg-surface-2 p-5 text-sm text-muted">{EMPTY[tab]}</p>
       )}
     </>
   );
@@ -287,9 +287,9 @@ function Skeleton() {
       <div className="flex h-11 items-center justify-center border-b border-line pb-4">
         <div className="h-6 w-40 rounded-r1 bg-surface-2" />
       </div>
-      <div className="mt-6 grid h-[54px] grid-cols-2 gap-1 rounded-r2 border border-line bg-surface p-1 sm:grid-cols-4">
+      <div className="mt-6 grid h-[54px] grid-cols-2 gap-1 rounded-full border border-line-2 p-1 sm:grid-cols-4">
         {[0, 1, 2, 3].map((i) => (
-          <div key={i} className="rounded-r2 bg-surface-2" />
+          <div key={i} className="rounded-full bg-surface-2" />
         ))}
       </div>
       <div className="mt-6 overflow-hidden rounded-r2 border border-line">

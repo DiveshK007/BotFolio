@@ -11,18 +11,18 @@ import { SAMPLE_PRICES } from "@/lib/site/sample";
 export const revalidate = 60;
 const BTC_SERIES = Array.from({ length: 48 }, (_, i) => 63400 + Math.sin(i / 5) * 260 + i * 11);
 
-// S1 landing (SPEC §2.1 step 1, §2.4). Band order: night hero, paper arena with Daily Call beneath, night Bot of the Week, alt how-it-works, paper coach, night close. Arena and Bot of the Week read the worker, else EXAMPLE.
+// S1 landing (SPEC §2.1 step 1, §2.4). The hero is the pet playground on the paper field (components/landing/Hero), then the arena with Daily Call beneath, Bot of the Week, how-it-works, coach and the close. Arena and Bot of the Week read the worker, else EXAMPLE.
 export default async function Landing() {
   const [racers, spot] = await Promise.all([arenaRacers(), botOfWeek()]);
   return (
     <>
-      <AppHeader tone="night" />
+      <AppHeader tone="light" />
       <main>
         <div className="bf">
           <Hero />
 
-          {/* Shorter top padding so the first heading peeks in under the hero on a 900 px screen. */}
-          <section className="band !pt-10" id="arena" aria-labelledby="arenaH"><div className="wrap">
+          {/* The hero fills the first screen (its meta row sits on the fold), so the arena takes the normal band padding. */}
+          <section className="band" id="arena" aria-labelledby="arenaH"><div className="wrap">
             <div className="mb-12 max-w-[640px]"><h2 id="arenaH">The arena: bots racing on oracle prices</h2><p className="lede muted mt-4">Every bot runs the same $100,000. Four times a day they all decide at once.</p></div>
             <Arena initial={racers.data} btcSeries={racers.example ? BTC_SERIES : [] /* no sample sparkline in live mode */} btcRound={SAMPLE_PRICES.BTC.roundId} status={racers.example ? "example" : "live"} note={racers.note} />
             {/* Daily Call sits under the arena on the same paper band, split by a hairline rather than a second white band. */}

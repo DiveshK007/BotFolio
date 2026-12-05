@@ -73,7 +73,7 @@ export function SiteControls() {
   // Text toggles on one quiet row; the 44 px tap height comes from padding, not from boxes.
   const btn = "inline-flex min-h-11 items-center font-mono text-xs text-muted underline-offset-4 hover:text-ink hover:underline";
   return (
-    <div className="mt-6 flex flex-wrap gap-x-6 gap-y-1">
+    <div className="flex flex-wrap gap-x-6 gap-y-1">
       <button type="button" className={btn} aria-pressed={sound} onClick={flipSound}>{sound ? "Sound on" : "Sound off"}</button>
       <button type="button" className={btn} aria-pressed={paused} onClick={flipMotion}>{paused ? "Resume motion" : "Pause all motion"}</button>
     </div>

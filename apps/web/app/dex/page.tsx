@@ -11,10 +11,10 @@ export default async function Dex() {
   return (
     <>
       <SiteHeader current="/dex" />
-      <main className="mx-auto w-full max-w-[1280px] px-4 pb-24 sm:px-8">
+      <main className="mx-auto w-full max-w-(--page-max) px-(--pad) pb-24">
         <header className="grid grid-cols-1 gap-6 border-b border-line py-12 md:grid-cols-12 md:items-end md:py-16">
           <div className="flex flex-col gap-4 md:col-span-9">
-            <h1 className="font-display text-[clamp(32px,4.6vw,56px)] font-medium leading-[1.04] tracking-[-0.035em]">
+            <h1 className="t-h1">
               Bot Dex
             </h1>
             <p className="max-w-[64ch] text-[18px] leading-normal text-muted">

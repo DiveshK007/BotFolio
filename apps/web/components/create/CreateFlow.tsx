@@ -6,8 +6,9 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { Hex } from "viem";
 import { SentenceForm } from "@/components/landing/SentenceForm";
+import { DnaBot } from "@/components/site/DnaBot";
+import { petFor, speechFor } from "@/components/three/stage/logic";
 import { ExplorerLink } from "@/components/ui/ExplorerLink";
-import { DUR, EASE_OUT } from "@/components/motion/tokens";
 import { useMotionOK } from "@/components/motion/useMotionOK";
 import { getCreateConfig } from "@/lib/config";
 import type { LaunchStep } from "@/lib/create-bot";
@@ -60,25 +61,44 @@ const needsSignIn = (e: unknown) => e instanceof FlowError && (e.code === "SIGNE
 // sessionStorage is browser-only; the server render has no draft.
 const noDraftOnServer = () => undefined;
 
-/** Progress through the three steps; the indicator slides between them (shared layout). */
+/** The three steps as one mono line under the title; the current one is ink with a dot (not colour alone). */
 function StepRail({ current }: { current: number }) {
-  const ok = useMotionOK();
   return (
-    <ol aria-label="Progress" className="flex gap-6 border-b border-line font-mono text-xs text-muted">
+    <ol aria-label="Progress" className="flex flex-wrap gap-x-6 gap-y-1 font-mono text-xs uppercase tracking-[.06em] text-muted">
       {STEPS.map((label, i) => (
-        <li key={label} aria-current={i === current ? "step" : undefined} className={`relative pb-3 ${i === current ? "text-ink" : ""}`}>
+        <li key={label} aria-current={i === current ? "step" : undefined} className={`inline-flex items-center gap-2 ${i === current ? "text-ink" : ""}`}>
+          {i === current && <span aria-hidden="true" className="size-1.5 rounded-full bg-ink" />}
+          <span className="tabular-nums">0{i + 1}</span>
           {label}
-          {i === current && (
-            <motion.span
-              layoutId="create-step"
-              aria-hidden="true"
-              className="absolute inset-x-0 -bottom-px h-0.5 bg-ink"
-              transition={{ duration: ok ? DUR.base : 0, ease: EASE_OUT }}
-            />
-          )}
         </li>
       ))}
     </ol>
+  );
+}
+
+/**
+ * The pet this sentence makes: the same seed and look the hero stage drops in (petFor), so /create stays in the pet
+ * world. It morphs 420 ms after the last key, like the hero, so it doesn't flicker on every letter. Decorative.
+ */
+function LivePet({ text }: { text: string }) {
+  const [shown, setShown] = useState(text);
+  useEffect(() => {
+    const t = setTimeout(() => setShown(text), 420);
+    return () => clearTimeout(t);
+  }, [text]);
+  const pet = petFor(shown);
+  return (
+    <div aria-hidden="true" className="flex min-h-[300px] flex-col items-center justify-center min-[980px]:min-h-[460px]">
+      {/* The hero's speech bubble: white in both themes, tail pointing at the pet. */}
+      <p className="relative mb-6 max-w-[calc(100%-20px)] rounded-2xl border border-[rgba(17,18,22,.1)] bg-white px-3.5 py-2.5 text-[14px] leading-[1.35] tracking-[-0.01em] text-[#111216] after:absolute after:-bottom-[6px] after:left-1/2 after:size-[11px] after:-translate-x-1/2 after:rotate-45 after:rounded-br-[3px] after:border-b after:border-r after:border-[rgba(17,18,22,.1)] after:bg-white after:content-['']">
+        {speechFor(shown)}
+      </p>
+      <div className="relative">
+        {/* Soft contact shadow, the stage's floor. */}
+        <span className="absolute -bottom-3 left-1/2 h-7 w-[90%] -translate-x-1/2 rounded-[50%] bg-[radial-gradient(closest-side,rgba(17,18,22,.16),transparent)] dark:bg-[radial-gradient(closest-side,rgba(0,0,0,.5),transparent)]" />
+        <DnaBot seed={pet.seed} hint={pet.hint} size={220} className="relative" idle />
+      </div>
+    </div>
   );
 }
 
@@ -97,20 +117,6 @@ function PersonaLoading() {
       </div>
       <p className="text-sm text-muted">{slow ? "Still working. This is taking longer than usual…" : "Giving your bot a personality…"}</p>
     </div>
-  );
-}
-
-// The three steps, so the empty desk on wide screens says what happens next.
-function NextSteps() {
-  return (
-    <ol aria-label="What happens next" className="hidden flex-col divide-y divide-line border-y border-line min-[980px]:flex">
-      {STEPS.map((label, i) => (
-        <li key={label} className="flex items-baseline gap-4 py-4">
-          <span className="font-mono text-xs text-muted">0{i + 1}</span>
-          <span className="font-display text-[22px] font-medium leading-[1.2] tracking-[-0.012em]">{label}</span>
-        </li>
-      ))}
-    </ol>
   );
 }
 
@@ -140,6 +146,7 @@ export function CreateFlow() {
   const [draft, setDraft] = useState<PersonaDraft>();
   const [limits, setLimits] = useState<BotLimits>();
   const [phase, setPhase] = useState<Phase>({ name: "signin", busy: null });
+  const [typed, setTyped] = useState(""); // the composer's live text, for the pet preview
   // A step change moves focus to its heading, so keyboard and screen-reader users land on the new step. No scroll jump.
   const titleRef = useRef<HTMLHeadingElement>(null);
   const seenPhase = useRef(phase.name);
@@ -250,14 +257,18 @@ export function CreateFlow() {
     // Same shell as the composer, so the footer does not jump when the draft check finishes.
     return (
       <div className="grid gap-8 min-[980px]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] min-[980px]:items-start min-[980px]:gap-x-12">
-        <div className="flex max-w-2xl flex-col gap-4">
+        <div className="flex min-w-0 max-w-2xl flex-col gap-6">
           <h1 className={PAGE_TITLE}>Describe your bot</h1>
-          <div aria-hidden="true" className="min-h-[290px] rounded-r2 bg-surface-2 md:min-h-[318px]" />
+          <StepRail current={-1} />
+          {/* An invisible copy of the composer reserves its exact height, so the footer does not jump when the draft check finishes. */}
+          <div aria-hidden="true" inert className="invisible">
+            <SentenceForm />
+          </div>
           <p role="status" className="sr-only">
             Loading…
           </p>
         </div>
-        <NextSteps />
+        <LivePet text="" />
       </div>
     );
   }
@@ -265,16 +276,14 @@ export function CreateFlow() {
   if (sentence === null) {
     return (
       <div className="grid gap-8 min-[980px]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] min-[980px]:items-start min-[980px]:gap-x-12">
-        <div className="flex max-w-2xl flex-col gap-4">
+        {/* min-w-0: the grid item may shrink below its content, so nothing in the composer can widen the page. */}
+        <div className="flex min-w-0 max-w-2xl flex-col gap-6">
           <h1 className={PAGE_TITLE}>Describe your bot</h1>
-          {/* SentenceForm is drawn for the night band (its button and chips read .bf .band.night, so the .bf ancestor is required). The band's vertical padding is overridden here. */}
-          <div className="bf">
-            <div className="band night rounded-r2 px-5 py-5! md:px-6 md:py-6!">
-              <SentenceForm />
-            </div>
-          </div>
+          <StepRail current={-1} />
+          {/* The same pill composer as the hero, straight on paper (its colours are theme tokens); the pet beside it morphs as they type. */}
+          <SentenceForm onTextChange={(t) => setTyped(t)} />
         </div>
-        <NextSteps />
+        <LivePet text={typed} />
       </div>
     );
   }
@@ -325,8 +334,8 @@ export function CreateFlow() {
       </p>
 
       <div className="flex flex-col gap-4 min-[980px]:col-start-1 min-[980px]:row-start-1">
-        <StepRail current={stepIndex} />
         <h1 ref={titleRef} tabIndex={-1} className={`${PAGE_TITLE} focus:outline-none`}>{draft ? "Meet your bot" : "Make your bot"}</h1>
+        <StepRail current={stepIndex} />
 
         <div className="flex items-start justify-between gap-3 rounded-r2 border border-line bg-surface-2 px-4 text-sm">
           <p className="min-w-0 py-3 [overflow-wrap:anywhere]">
@@ -365,12 +374,7 @@ export function CreateFlow() {
             <PersonaCard persona={draft.persona} dnaSeed={draft.dnaSeed ?? sentenceSeed(sentence)} />
           </motion.div>
         ) : (
-          <div
-            aria-hidden="true"
-            className="hidden min-h-64 items-center justify-center rounded-r2 border border-dashed border-line font-mono text-xs text-muted min-[980px]:flex"
-          >
-            Your bot appears here
-          </div>
+          <LivePet text={sentence} />
         )}
       </div>
 

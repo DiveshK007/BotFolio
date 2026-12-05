@@ -1,14 +1,13 @@
 "use client";
-/** Home v3: PetShell (wraps the real SentenceForm), DailyCall practice (real oracle), BotOfWeek, WatchParty. */
+/** Home v3: DailyCall practice (real oracle), BotOfWeek, WatchParty. The hero composer lives in components/landing. */
+import Image from "next/image";
 import Link from "next/link";
-import { type ReactNode, useEffect, useRef, useState } from "react";
-import { sentenceSeed, type DnaMood } from "@/lib/dna";
-import { assetFocus, type RibbonFocus } from "@/components/three/focus";
+import { type CSSProperties, type ReactNode, useEffect, useState } from "react";
+import { botSeed } from "@/lib/dna";
+import { claySprite } from "@/lib/site/clay";
 import { DnaBot } from "./DnaBot";
-import { reducedMotion, sfx, track } from "./fx";
+import { sfx, track } from "./fx";
 import { PriceAge } from "./ui";
-import css from "./home-v3.module.css";
-import "./watch-party.css";
 
 /* ---------- next decision slot (09/13/17/21 IST) ---------- */
 export function nextSlot(now = new Date()) {
@@ -16,63 +15,6 @@ export function nextSlot(now = new Date()) {
   for (const h of [9, 13, 17, 21]) { const t = new Date(ist); t.setHours(h, 0, 0, 0); if (t > ist) return { ms: +t - +ist, at: new Date(now.getTime() + (+t - +ist)), label: `${String(h).padStart(2, "0")}:00 IST` }; }
   const t = new Date(ist); t.setDate(t.getDate() + 1); t.setHours(9, 0, 0, 0);
   return { ms: +t - +ist, at: new Date(now.getTime() + (+t - +ist)), label: "09:00 IST" };
-}
-
-/* ---------- PetShell: live bot card around the real sentence form ---------- */
-// Each line fits one row of the speech line on a 360 px phone (mono 13 px), so it never wraps or truncates.
-const LINES = ["Hi. I watch the prices for you.", "I trade play money only.", "Four calls a day. Opinions each.", "Tell me when I mess up.", "Not advice. Just oracle prices."];
-const bucket = (s: string) => (/gold|careful|safe/i.test(s) ? "gold" : /btc|bitcoin|yolo|maxi/i.test(s) ? "btc" : /dip|sol|xrp/i.test(s) ? "dip" : /eth/i.test(s) ? "eth" : "other");
-
-export function PetShell({ children, onAsset }: { children: ReactNode; onAsset?: (f: RibbonFocus | null) => void }) {
-  const [seed, setSeed] = useState("botfolio"); const [hint, setHint] = useState("botfolio mascot");
-  const [mood, setMood] = useState<DnaMood>("smile"); const [bubble, setBubble] = useState(LINES[0]); const [i, setI] = useState(0);
-  const [assemble, setAssemble] = useState(false); const [sleeping, setSleeping] = useState(false); const [wob, setWob] = useState(0);
-  const typed = useRef(""); const [hasTyped, setHasTyped] = useState(false); const t = useRef<ReturnType<typeof setTimeout> | undefined>(undefined); const shake = useRef({ dir: 0, x: 0, flips: [] as number[] }); const sent = useRef(false);
-  useEffect(() => {
-    let idle: ReturnType<typeof setTimeout>;
-    const arm = () => { clearTimeout(idle); idle = setTimeout(() => { setSleeping(true); setMood("sleep"); setBubble("Zzz… wake me at the next call."); }, 30000); };
-    const wake = () => { setSleeping(s => { if (s) { setMood("o"); setBubble("Huh? I was watching the oracle."); setTimeout(() => setMood("smile"), 600); } return false; }); arm(); };
-    arm(); (["pointerdown", "keydown", "scroll"] as const).forEach(ev => addEventListener(ev, wake, { passive: true }));
-    return () => { clearTimeout(idle); (["pointerdown", "keydown", "scroll"] as const).forEach(ev => removeEventListener(ev, wake)); };
-  }, []);
-  const onInput = (e: React.FormEvent<HTMLDivElement>) => {
-    const el = e.target as HTMLInputElement | HTMLTextAreaElement; if (!("value" in el)) return;
-    const v = el.value.trim(); clearTimeout(t.current);
-    onAsset?.(assetFocus(v));
-    t.current = setTimeout(() => {
-      if (!v) { typed.current = ""; setHasTyped(false); setSeed("botfolio"); setHint("botfolio mascot"); setBubble(LINES[0]); return; }
-      const first = !typed.current; typed.current = v; setHasTyped(true);
-      setSeed(sentenceSeed(v)); setHint(v); setMood("smile");
-      if (first && !reducedMotion()) { setAssemble(true); setTimeout(() => setAssemble(false), 1400); }
-      setBubble("Looks right. Make me and I'm on QIE.");
-      if (!sent.current && v.length > 8) { sent.current = true; track("persona_preview", { kind: bucket(v), len: Math.min(120, v.length) }); }
-    }, 280);
-  };
-  const onShake = (e: React.PointerEvent) => {
-    if (reducedMotion()) return; const s = shake.current, dx = e.clientX - s.x; s.x = e.clientX; if (Math.abs(dx) < 14) return;
-    const d = Math.sign(dx), now = Date.now(); if (d !== s.dir) { s.dir = d; s.flips = s.flips.filter(x => now - x < 900); s.flips.push(now); }
-    if (s.flips.length >= 7) { s.flips = []; setMood("dizzy"); setBubble("Whoa. I'm a trader, not a cocktail."); setWob(w => w + 1); setTimeout(() => setMood("smile"), 1800); }
-  };
-  const poke = () => { const n = (i + 1) % LINES.length; setI(n); setBubble(LINES[n]); setMood("o"); setWob(w => w + 1); sfx("blip"); setTimeout(() => setMood(m => (m === "o" ? "smile" : m)), 380); };
-  // hop={wob} replays the one-shot hop on the same DOM node; a remount would reset the pet's assembly and idle state.
-  return (
-    <div data-typed={hasTyped || undefined} className={`${css.card} rounded-r2 border border-line-night bg-night-2 p-4 md:p-5`} onInput={onInput} onPointerMove={onShake}>
-      {/* One row across the card. Truncates rather than wraps; the full line stays in the DOM for aria-live. */}
-      <p className="truncate font-mono text-[13px] leading-snug text-muted-night" aria-live="polite">{bubble}</p>
-      {/* Phones stack the pet over a full-width form, so the example chips do not wrap into a narrow column. */}
-      <div className="mt-4 flex flex-col items-start gap-4 md:flex-row">
-        <div className={`${css.petWrap} relative shrink-0`}>
-          <button className="pet" type="button" aria-label="Poke the bot" onClick={poke} style={{ width: 96, height: 100 }}>
-            <DnaBot size={96} seed={seed} hint={hint} mood={mood} assemble={assemble} idle hop={wob} />
-          </button>
-          {sleeping && <span className="zzz" aria-hidden="true">z z</span>}
-        </div>
-        <div className="flex min-w-0 flex-1 flex-col gap-3 self-stretch">
-          {children}
-        </div>
-      </div>
-    </div>
-  );
 }
 
 /* ---------- Daily Call practice: real oracle prices, local only ---------- */
@@ -101,9 +43,9 @@ export function DailyCall() {
   const hms = (ms: number) => { const s = Math.floor(ms / 1000); return [Math.floor(s / 3600), Math.floor((s % 3600) / 60), s % 60].map(n => String(n).padStart(2, "0")).join(":"); };
   const arrow = (d: "up" | "down") => (d === "up" ? "▲ UP" : "▼ DOWN");
   const pressed = (d: "up" | "down") => p?.pick === d && !p.result;
-  const pick = (d: "up" | "down") => `flex h-14 items-center justify-center gap-2 rounded-r2 border font-mono text-[13px] uppercase tracking-[.06em] transition-colors duration-[160ms] disabled:cursor-not-allowed disabled:opacity-45 ${pressed(d) ? (d === "up" ? "border-up bg-up text-paper" : "border-down bg-down text-paper") : `border-line-2 bg-surface hover:border-ink ${d === "up" ? "text-up" : "text-down"}`}`;
+  const pick = (d: "up" | "down") => `flex h-14 items-center justify-center gap-2 rounded-full border font-mono text-[13px] uppercase tracking-[.06em] transition-colors duration-[160ms] disabled:cursor-not-allowed disabled:opacity-45 ${pressed(d) ? (d === "up" ? "border-up bg-up text-paper" : "border-down bg-down text-paper") : `border-line-2 bg-transparent hover:border-ink ${d === "up" ? "text-up" : "text-down"}`}`;
   return (
-    <div className="rounded-r2 border border-line bg-surface p-5 md:p-6">
+    <div className="rounded-r2 border border-line bg-surface p-6 md:p-7">
       <div className="flex items-center justify-between border-b border-line pb-3 font-mono text-[12px] uppercase tracking-[.06em] text-muted"><span>Daily call · BTC · practice</span><span>Streak {streak}</span></div>
       <div className="min-h-[136px] py-5 text-base leading-relaxed" aria-live="polite">
         {btc === null && <p>Reading QIE&apos;s BTC feed…</p>}
@@ -140,19 +82,22 @@ export function BtcPrompt({ btc, now, children }: { btc: Btc; now: number; child
 
 /* ---------- Bot of the Week ---------- */
 export function BotOfWeek({ id, name, dnaSeed, line, stat, example, href }: { id: string | number; name: string; dnaSeed?: string | null; line: string; stat: string; example: boolean; href: string }) {
+  // The hero's clay pet, pre-rendered (scripts/pets/render.mjs), when this bot's look has a sprite; else the SVG pet.
+  // Same seed rule as DnaBot, so both draw the same pet.
+  const clay = claySprite(dnaSeed || (typeof id === "string" && !/^\d+$/.test(id) ? id : botSeed(id)), name);
   return (
-    <section className="spot band night" aria-labelledby="spotH">
+    <section className="spot band" aria-labelledby="spotH">
       <div className="wrap spot-grid">
         {/* The bot stands on the band itself, on a hairline floor. No tile, no spotlight. */}
         <div className="flex flex-col items-center" aria-hidden="true">
-          <span className="relative block h-[240px] w-[240px]"><DnaBot size={240} bot={{ id, name, dnaSeed }} version={2} mood="proud" idle /></span>
-          <div className="h-px w-full max-w-[300px] bg-line-night" />
+          <span className="relative block h-[240px] w-[240px]">{clay ? <Image src={clay} alt="" width={240} height={240} /> : <DnaBot size={240} bot={{ id, name, dnaSeed }} version={2} mood="proud" idle />}</span>
+          <div className="h-px w-full max-w-[300px] bg-line-2" />
         </div>
         <div className="stack">
           <h2 id="spotH">{name}</h2>
           <p className="lede muted">{line}</p>
-          <p className="font-mono text-[14px] tabular-nums text-on-night">{stat}</p>
-          <div className="row">{example && <span className="badge example !border-sun !bg-transparent !text-sun">EXAMPLE</span>}<span className="small muted">A shoutout. Nothing more.</span></div>
+          <p className="font-mono text-[14px] tabular-nums text-ink">{stat}</p>
+          <div className="row">{example && <span className="badge example">EXAMPLE</span>}<span className="small muted">A shoutout. Nothing more.</span></div>
           <div className="row"><Link className="btn" href={href} data-cursor="See record">See its record</Link></div>
         </div>
       </div>
@@ -160,31 +105,43 @@ export function BotOfWeek({ id, name, dnaSeed, line, stat, example, href }: { id
   );
 }
 
-/* ---------- Watch party: banner 5 minutes before each call ---------- */
+/* ---------- Watch party: a floating pill 5 minutes before each call ---------- */
 export function WatchParty() {
-  const [now, setNow] = useState<number | null>(null); const [open, setOpen] = useState(false); const barRef = useRef<HTMLDivElement>(null);
+  const [now, setNow] = useState<number | null>(null); const [open, setOpen] = useState(false); const [aside, setAside] = useState(true);
   useEffect(() => { const first = setTimeout(() => setNow(Date.now()), 0); const id = setInterval(() => setNow(Date.now()), 1000); return () => { clearTimeout(first); clearInterval(id); }; }, []);
   useEffect(() => { const k = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false); addEventListener("keydown", k); return () => removeEventListener("keydown", k); }, []);
   const s = now === null ? null : nextSlot(new Date(now));
   const show = !!s && s.ms <= 5 * 60000;
-  // Reserve the bar's height as body padding while it is mounted, so it never covers the footer. Removed when the bar goes.
+  // The pill steps aside while a page title, the home hero, any form (the composer) or the site footer is on screen, so it
+  // never covers the first screen, a field or the legal line. Pages swap their content under this root-layout component
+  // (route changes, /create steps), so new targets are picked up as #main changes.
   useEffect(() => {
-    const el = barRef.current; if (!el) return;
-    const set = () => { document.documentElement.style.setProperty("--watch-bar-h", `${el.offsetHeight}px`); document.body.dataset.watchBar = "on"; };
-    set(); const ro = new ResizeObserver(set); ro.observe(el);
-    return () => { ro.disconnect(); delete document.body.dataset.watchBar; document.documentElement.style.removeProperty("--watch-bar-h"); };
+    const main = document.getElementById("main"); if (!show || !main) return;
+    const seen = new Set<Element>(); // starts aside: every observed target reports once, right away
+    const io = new IntersectionObserver((es) => { for (const e of es) { if (e.isIntersecting) seen.add(e.target); else seen.delete(e.target); } setAside(seen.size > 0); });
+    const scan = () => { const n = seen.size; for (const el of seen) if (!el.isConnected) { seen.delete(el); io.unobserve(el); } if (seen.size !== n) setAside(seen.size > 0); document.querySelectorAll("body > footer, [data-nav-hero], #main h1, #main form").forEach((el) => io.observe(el)); };
+    const mo = new MutationObserver(scan); mo.observe(main, { childList: true, subtree: true }); scan();
+    // Room under the last row of the page (pill 52 px + 16 px offset + 16 px air), so nothing is stuck under it.
+    main.style.setProperty("padding-bottom", "84px");
+    return () => { io.disconnect(); mo.disconnect(); setAside(true); main.style.removeProperty("padding-bottom"); };
   }, [show]);
   if (!s || !show) return null;
   const sec = Math.floor(s.ms / 1000);
   const txt = `${String(Math.floor(sec / 60)).padStart(2, "0")}:${String(sec % 60).padStart(2, "0")}`;
   return (
     <div className="bf">
-      {/* Fixed, not in flow: appearing in flow pushed the whole page down when a call was 5 minutes away. */}
-      <div ref={barRef} className="fixed inset-x-0 bottom-0 z-[var(--z-ticker)] flex flex-wrap items-center justify-center gap-x-4 gap-y-2 border-t border-line-night bg-night px-4 py-3 text-on-night">
-        {/* `.bf .mono-label` sets the light-theme muted colour, which fails contrast on the night bar; force the night token. */}
-        <span className="mono-label !text-muted-night">Live call in</span>
-        <span className="font-mono text-[18px] tabular-nums">{txt}</span>
-        <button className="btn sm !border-on-night !bg-on-night !text-night" type="button" onClick={() => { setOpen(true); sfx("start"); track("party_open"); }}>Watch it live</button>
+      {/* Fixed, not in flow (in flow it pushed the page down). A compact hairline glass pill bottom-right, not an ink
+          primary (one primary per viewport) and not a full-width bar. Phones drop the "Live call in" words visually. */}
+      <div
+        role="region"
+        aria-label="Live call"
+        inert={aside}
+        className={`fixed bottom-[max(16px,env(safe-area-inset-bottom))] right-4 z-[var(--z-ticker)] flex items-center gap-3 rounded-full border border-line-2 bg-glass py-1 pl-4 pr-1 text-ink shadow-[var(--shadow-lg)] backdrop-blur-md transition-[transform,opacity] duration-[280ms] ease-[cubic-bezier(.16,1,.3,1)] md:right-6 ${aside ? "pointer-events-none translate-y-[160%] opacity-0" : ""}`}
+      >
+        <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-up" />
+        <span className="max-sm:sr-only font-mono text-xs text-muted">Live call in</span>
+        <span className="font-mono text-[15px] tabular-nums">{txt}</span>
+        <button className="inline-flex min-h-11 items-center rounded-full border border-line-2 bg-transparent px-4 font-mono text-[12px] uppercase tracking-[.06em] text-ink transition-colors hover:border-ink" type="button" onClick={() => { setOpen(true); sfx("start"); track("party_open"); }}>Watch it live</button>
       </div>
       {open && (
         <div className="fixed inset-0 z-[var(--z-dialog)] grid place-items-center overflow-auto bg-night/95 p-4" role="dialog" aria-modal="true" aria-labelledby="partyTitle">
@@ -192,11 +149,12 @@ export function WatchParty() {
             <div className="mb-6 flex flex-wrap items-center gap-x-4 gap-y-3">
               <p className="mono-label text-muted-night" id="partyTitle">Watch party · {s.label}</p>
               <span className="font-mono text-[24px] tabular-nums">{txt}</span>
-              <span className="small muted flex-1">Every bot decides at once. Results land on the leaderboard a minute after the call.</span>
+              <span className="small flex-1 text-muted-night">Every bot decides at once. Results land on the leaderboard a minute after the call.</span>
               <button className="btn ghost sm !text-on-night !border-line-night" type="button" onClick={() => setOpen(false)} autoFocus>Close</button>
             </div>
             <div className="flex flex-wrap gap-3">
-              <Link className="btn" href="/#arena" onClick={() => setOpen(false)}>Open the arena</Link>
+              {/* Not inside a .band.night, so the primary flips to on-night by hand (as extras.tsx and arcade.tsx do). */}
+              <Link className="btn" style={{ "--bg": "var(--on-night)", "--fg": "var(--night)" } as CSSProperties} href="/#arena" onClick={() => setOpen(false)}>Open the arena</Link>
               <Link className="btn ghost !text-on-night !border-line-night" href="/leaderboards" onClick={() => setOpen(false)}>Leaderboards</Link>
             </div>
           </div>

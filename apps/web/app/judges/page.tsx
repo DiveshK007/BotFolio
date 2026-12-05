@@ -55,11 +55,11 @@ export default async function Judges() {
     <>
       <SiteHeader current="/judges" />
       {/* .bf scopes the site widgets (ContractsTable, ActivityPanel, JudgesTour) that this page renders. */}
-      <main className="bf mx-auto w-full max-w-[1280px] px-4 pb-24 sm:px-8">
+      <main className="bf mx-auto w-full max-w-(--page-max) px-(--pad) pb-24">
         <header className="grid grid-cols-1 gap-6 border-b border-line py-12 md:grid-cols-12 md:items-end md:py-16">
           <div className="flex flex-col gap-4 md:col-span-9">
             <p className={STEP}>90-second tour · 6 steps</p>
-            <h1 className="font-display text-[clamp(32px,4.6vw,56px)] font-medium leading-[1.04] tracking-[-0.035em]">
+            <h1 className="t-h1">
               For judges: the 90-second tour
             </h1>
             <p className={LEDE}>{SENTENCE}</p>
@@ -133,9 +133,9 @@ export default async function Judges() {
           <div className={BODY}>
             <p className="font-display text-[clamp(24px,2.6vw,32px)] font-medium leading-[1.2] tracking-[-0.02em]">{SENTENCE}</p>
             <div className="flex flex-wrap items-center gap-3">
-              <CopyButton text={SENTENCE} label="Copy the sentence" className="inline-flex min-h-11 items-center rounded-r2 bg-ink px-4 font-mono text-[13px] font-medium uppercase tracking-[0.06em] text-paper" />
-              <a className="inline-flex min-h-11 items-center rounded-r2 border border-line-2 px-4 text-sm font-medium" href="https://github.com/DiveshK007/BotFolio" rel="noopener">Repo</a>
-              <Link className="inline-flex min-h-11 items-center rounded-r2 border border-line-2 px-4 text-sm font-medium" href="/proof">Proof page</Link>
+              <CopyButton text={SENTENCE} label="Copy the sentence" className="inline-flex min-h-12 items-center rounded-full bg-ink px-6 font-mono text-[13px] font-medium uppercase tracking-[0.06em] text-paper" />
+              <a className="inline-flex min-h-11 items-center rounded-full border border-line-2 px-5 text-sm font-medium" href="https://github.com/DiveshK007/BotFolio" rel="noopener">Repo</a>
+              <Link className="inline-flex min-h-11 items-center rounded-full border border-line-2 px-5 text-sm font-medium" href="/proof">Proof page</Link>
             </div>
             {VIDEO ? (
               <a className="flex max-w-xl items-center gap-4 rounded-r2 border border-line p-4" href={VIDEO} rel="noopener"><div className="flex size-11 shrink-0 items-center justify-center rounded-r2 bg-ink text-paper"><Icon name="play" size={20} /></div><div><b className="font-medium">Demo video, 3 minutes</b><p className="text-sm text-muted">Recorded on QIE mainnet. Anything not live is labelled.</p></div></a>

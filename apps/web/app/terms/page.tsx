@@ -16,12 +16,12 @@ export default function TermsPage() {
     <>
       <SiteHeader current="/terms" />
       <header className="border-b border-line">
-        <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-4 px-4 py-12 sm:px-8 md:py-16">
-          <h1 className="font-display text-[clamp(32px,4.6vw,56px)] font-medium leading-[1.04] tracking-[-0.035em]">Terms of use</h1>
+        <div className="mx-auto flex w-full max-w-(--page-max) flex-col gap-4 px-(--pad) py-12 md:py-16">
+          <h1 className="t-h1">Terms of use</h1>
           <p className="font-mono text-[12px] text-muted">Last updated 25 November 2026.</p>
         </div>
       </header>
-      <main className="mx-auto w-full max-w-[1280px] px-4 pb-24 pt-10 sm:px-8">
+      <main className="mx-auto w-full max-w-(--page-max) px-(--pad) pb-24 pt-10">
         <div className="max-w-[64ch]">
         <p className="text-sm font-medium">{PLAY_MONEY_LINE}</p>
 

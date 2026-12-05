@@ -18,7 +18,7 @@ import "./globals.css";
 import "../styles/site-v3.css";
 import "../styles/polish.css";
 
-// DESIGN.md type: Geist for narrative text, Geist Mono for labels and figures. --font-pixel (styles/tokens.css) aliases the mono.
+// DESIGN.md v5 type: Geist for narrative text, Geist Mono for labels and figures. --font-pixel (styles/tokens.css) aliases the mono.
 const geist = Geist({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-geist", display: "swap", fallback: ["system-ui", "Arial"] });
 const geistMono = Geist_Mono({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-geist-mono", display: "swap", fallback: ["ui-monospace", "Menlo"] });
 
@@ -40,8 +40,8 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#FFFFFF" },
-    { media: "(prefers-color-scheme: dark)", color: "#0B0D1A" },
+    { media: "(prefers-color-scheme: light)", color: "#EEEBE5" },
+    { media: "(prefers-color-scheme: dark)", color: "#121318" },
   ],
 };
 
@@ -67,9 +67,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <RouteProgress />
         </Suspense>
         <StatusBanner />
-        {/* 41 px is the strip's rendered height, so the placeholder does not shift the page when the feed arrives. */}
+        {/* 32 px is the strip's fixed height (.bf .ticker), so the placeholder does not shift the page when the feed arrives. */}
         <div className="bf">
-          <Suspense fallback={<div aria-hidden="true" style={{ height: 41 }} />}>
+          <Suspense fallback={<div aria-hidden="true" style={{ height: 32 }} />}>
             <TickerSlot />
           </Suspense>
         </div>

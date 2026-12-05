@@ -10,8 +10,8 @@ export default function manifest(): MetadataRoute.Manifest {
     scope: "/",
     display: "standalone",
     orientation: "portrait",
-    background_color: "#FAFAF7",
-    theme_color: "#2B50FF",
+    background_color: "#EEEBE5",
+    theme_color: "#EEEBE5",
     categories: ["entertainment", "education"],
     // UNVERIFIED: some Android launchers want PNG 192/512 icons for the install prompt; add them if the phone check shows a blank icon.
     icons: [{ src: "/icon.svg", sizes: "any", type: "image/svg+xml", purpose: "any" }],

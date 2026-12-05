@@ -21,8 +21,8 @@ describe("AppHeader", () => {
     expect(html).toContain('aria-label="Switch to dark theme"');
   });
 
-  it("starts in the night tone only when asked", () => {
-    expect(render({ current: "/", tone: "night" })).toContain('data-dark="true"');
-    expect(render({ current: "/" })).toContain('data-dark="false"');
+  it("looks the same on every page: the paper hero has no night tone", () => {
+    expect(render({ current: "/", tone: "night" })).not.toContain("data-dark");
+    expect(render({ current: "/", tone: "night" })).toBe(render({ current: "/" }));
   });
 });

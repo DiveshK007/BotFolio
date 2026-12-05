@@ -8,6 +8,9 @@ import {
   TEXEL,
   WIDEN,
   cellGeometry,
+  cellHash,
+  cellOn,
+  ringEnergy,
   decayStep,
   fixedSteps,
   makeRings,
@@ -111,5 +114,36 @@ describe("rings", () => {
     expect(ringDone(inner, 10 + inner.delay + inner.life - 0.01)).toBe(false);
     expect(ringDone(inner, 10 + inner.delay + inner.life + 0.001)).toBe(true);
     expect(ringAt(inner, 10 + inner.delay + inner.life + 0.001)).toBeNull();
+  });
+});
+
+describe("print", () => {
+  it("hashes a cell to a stable value in [0, 1), different per cell and per clock tick", () => {
+    const a = cellHash(12, 3400, 0);
+    expect(a).toBe(cellHash(12, 3400, 0));
+    expect(a).toBeGreaterThanOrEqual(0);
+    expect(a).toBeLessThan(1);
+    expect(cellHash(13, 3400, 0)).not.toBe(a);
+    expect(cellHash(12, 3400, 7)).not.toBe(a);
+    const xs = Array.from({ length: 2000 }, (_, i) => cellHash(i % 50, Math.floor(i / 50), 1));
+    const mean = xs.reduce((s, v) => s + v, 0) / xs.length;
+    expect(mean).toBeGreaterThan(0.45);
+    expect(mean).toBeLessThan(0.55);
+  });
+
+  it("gives a ring's energy at its front, a faint tail inside it and nothing far outside", () => {
+    const front = [100, 100, 50, 1];
+    expect(ringEnergy(front, 150, 100)).toBeCloseTo(1.25 + 0.16);
+    expect(ringEnergy(front, 120, 100)).toBeGreaterThan(0);
+    expect(ringEnergy(front, 120, 100)).toBeLessThan(0.2);
+    expect(ringEnergy(front, 300, 100)).toBeLessThan(1e-6);
+    expect(ringEnergy([100, 100, 50, 0], 150, 100)).toBe(0);
+  });
+
+  it("lights no cell below the energy floor and some cells at full energy", () => {
+    expect(cellOn(1, 1, 0, 0.01)).toBe(false);
+    const lit = Array.from({ length: 1000 }, (_, i) => cellOn(i, 7, 3, 1)).filter(Boolean).length;
+    expect(lit).toBeGreaterThan(250);
+    expect(lit).toBeLessThan(550);
   });
 });

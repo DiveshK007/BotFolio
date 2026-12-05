@@ -1,11 +1,11 @@
-/* Site nav chrome (DESIGN.md "Nav"; the full-pill shape is an owner-approved exception for the nav only).
-   Tone is set once on .bar through custom properties; every child reads them, so colour changes
-   (night hero -> paper, light -> dark theme) are plain transitions. */
+/* Site nav chrome (DESIGN.md v5 "Nav", matched to the chosen H1 prototype). Every control is a pill.
+   Tone is set once on .bar through custom properties; every child reads them, so the light -> dark theme change is a plain transition.
+   There is no night-hero tone any more: the hero is the paper field. */
 
 .bar {
   --fg: var(--ink);
-  --chip-bg: color-mix(in srgb, var(--paper) 72%, transparent);
-  --chip-line: color-mix(in srgb, var(--ink) 18%, transparent);
+  --chip-bg: var(--glass);
+  --chip-line: var(--line-2);
   --chip-hover-bg: var(--ink);
   --chip-hover-fg: var(--paper);
   /* The pill is solid ink (the portfolio's nav): it stays one flat, high-contrast object whatever scrolls under it. Chips stay glass. */
@@ -13,7 +13,7 @@
   --pill-solid: var(--ink);
   --chip-solid: var(--paper);
   --pill-fg: var(--paper);
-  --pill-line: rgba(255, 255, 255, 0.08);
+  --pill-line: transparent;
 
   position: sticky;
   top: 0;
@@ -31,21 +31,7 @@
   --pill-solid: var(--surface-2);
   --chip-solid: var(--surface);
   --pill-fg: var(--ink);
-  --pill-line: rgba(255, 255, 255, 0.1);
-}
-
-/* Over the dark hero. More specific than the dark-theme rule above so it always wins. Solid navy: the yellow ribbon behind a translucent pill took link text to 3.2:1 (measured), solid is always 15:1+. */
-:global(html[data-theme]) .bar[data-dark="true"] {
-  --fg: #f4f5fa;
-  --chip-bg: color-mix(in srgb, var(--night-2) 72%, transparent);
-  --chip-line: rgba(255, 255, 255, 0.24);
-  --chip-hover-bg: #f4f5fa;
-  --chip-hover-fg: #080a1c;
-  --pill-bg: var(--night-2);
-  --pill-solid: var(--night-2);
-  --chip-solid: var(--night-2);
-  --pill-fg: #f4f5fa;
-  --pill-line: rgba(255, 255, 255, 0.1);
+  --pill-line: var(--line);
 }
 
 /* Past the hero a paper fade keeps scrolled text out from between the floating pieces (the portfolio's approach): no bar, no border. */
@@ -61,7 +47,7 @@
   opacity: 1;
 }
 
-/* Outlined translucent chip: wordmark, theme toggle, menu button. 44 px under 980 px, 36 px above. */
+/* Outlined glass chip: wordmark, theme toggle, menu button. 44 px under 980 px, 40 px above (the prototype). */
 .chip {
   display: inline-flex;
   align-items: center;
@@ -71,7 +57,6 @@
   border-radius: 999px;
   background: var(--chip-bg);
   color: var(--fg);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12); /* faint top highlight, the glass edge */
   backdrop-filter: blur(14px) saturate(1.2);
   -webkit-backdrop-filter: blur(14px) saturate(1.2);
   pointer-events: auto;
@@ -121,10 +106,11 @@
 .play {
   display: inline-flex;
   align-items: center;
-  padding: 4px 8px;
+  height: 28px;
+  padding: 0 12px;
   white-space: nowrap; /* "Play money" wrapped at 1024 px */
   border: 1px solid var(--chip-line);
-  border-radius: 4px;
+  border-radius: 999px;
   background: var(--chip-bg);
   color: var(--fg);
   font-family: var(--f-mono);
@@ -148,7 +134,7 @@
   }
 }
 
-/* The centre pill: solid ink, 4 px padding, links at 68% and the active/hovered one at full strength on a 16% highlight. */
+/* The centre pill: solid ink, 4 px padding, links at 68% and the active/hovered one at full strength on a 14% highlight. */
 .pill {
   display: none;
   align-items: center;
@@ -157,7 +143,7 @@
   border-radius: 999px;
   background: var(--pill-bg);
   color: var(--pill-fg);
-  box-shadow: 0 0 0 1px var(--pill-line), 0 10px 24px -12px rgba(8, 10, 28, 0.45);
+  box-shadow: 0 0 0 1px var(--pill-line), 0 10px 30px -12px rgba(17, 18, 22, 0.45); /* floating chrome: the one soft shadow, as in the prototype */
   pointer-events: auto;
   transition:
     background-color var(--dur-base) var(--ease-out),
@@ -175,10 +161,12 @@
   position: relative;
   display: inline-flex;
   align-items: center;
-  padding: 7px 12px;
+  height: 36px;
+  padding: 0 14px;
   border-radius: 999px;
-  font-size: 13px;
-  font-weight: 500;
+  font-size: 14px;
+  font-weight: 400;
+  letter-spacing: -0.01em;
   line-height: 1.35;
   color: color-mix(in srgb, var(--pill-fg) 68%, transparent);
   transition: color var(--dur-fast) var(--ease-out);
@@ -225,15 +213,15 @@
 .hl {
   position: absolute;
   inset: 0;
-  background: color-mix(in srgb, var(--pill-fg) 16%, transparent);
+  background: color-mix(in srgb, var(--pill-fg) 14%, transparent);
 }
 /* One keycap with a lip along the bottom; it lights on hover, then presses. */
 .cmd {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: 30px;
-  padding: 0 5px 0 3px;
+  height: 36px;
+  padding: 0 4px 0 6px;
   border-radius: 999px;
   color: var(--pill-fg);
   cursor: pointer;
@@ -245,12 +233,12 @@
 .kbd {
   display: inline-grid;
   place-items: center;
-  width: 22px;
-  height: 22px;
+  width: 30px;
+  height: 26px;
   border: 1px solid color-mix(in srgb, var(--pill-fg) 22%, transparent);
-  border-radius: 6px;
-  background: color-mix(in srgb, var(--pill-fg) 9%, transparent);
-  box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--pill-fg) 12%, transparent);
+  border-bottom-width: 2px;
+  border-radius: 7px;
+  background: transparent;
   transition:
     background-color var(--dur-fast) var(--ease-out),
     border-color var(--dur-fast) var(--ease-out),
@@ -262,14 +250,19 @@
 .cmd:focus-visible .kbd {
   border-color: var(--pill-fg);
   background: var(--pill-fg);
-  box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--pill-bg) 16%, transparent);
   color: var(--pill-bg);
 }
 .cmd:active .kbd {
   transform: translateY(1px);
-  box-shadow: none;
 }
 
+/* 980 to 1179 px: six links and the keycap must fit beside the chips, so the links tighten (the prototype's tablet step). */
+@media (min-width: 980px) and (max-width: 1179px) {
+  .link {
+    padding: 0 10px;
+    font-size: 13.5px;
+  }
+}
 @media (min-width: 980px) {
   .pill {
     display: flex;
@@ -278,13 +271,24 @@
     display: inline-flex;
   }
   .chip {
-    height: 36px;
+    height: 40px;
   }
   .round {
-    width: 36px;
+    width: 40px;
   }
   .burger {
     display: none; /* unlayered CSS beats Tailwind's layered utilities, so hide it here, not with min-[980px]:hidden */
+  }
+}
+/* Touch laptops and tablets in landscape get the desktop pill: every target grows to the 44 px floor. */
+@media (min-width: 980px) and (pointer: coarse) {
+  .link,
+  .cmd,
+  .chip {
+    height: 44px;
+  }
+  .round {
+    width: 44px;
   }
 }
 

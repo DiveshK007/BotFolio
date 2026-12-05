@@ -11,8 +11,6 @@ import { NAV_LINKS, NavMenu } from "@/components/site/NavMenu";
 import { ThemeToggle } from "@/components/site/ThemeToggle";
 import { Wordmark } from "@/components/site/Wordmark";
 
-const NAV_H = 64;
-
 /** Each letter carries a copy of itself one line below (text-shadow); on hover the row rolls up, letter after letter. Decorative: the link keeps its text in a sr-only span. */
 function Roll({ text }: { text: string }) {
   return (
@@ -24,8 +22,11 @@ function Roll({ text }: { text: string }) {
   );
 }
 
-/** The one site nav. `tone="night"` sits over a dark hero until the page scrolls past it. A page can mark its hero with `data-nav-hero`. */
-export function AppHeader({ current, tone = "light" }: { current?: string; tone?: "light" | "night" }) {
+/**
+ * The one site nav (DESIGN.md v5): floating pills on the paper field, the same on every page.
+ * `tone` is kept so existing callers still compile; the paper hero needs no night tone, so it changes nothing.
+ */
+export function AppHeader({ current }: { current?: string; tone?: "light" | "night" }) {
   const path = usePathname();
   const here = current ?? path;
   const isActive = (href: string) => (href === "/#arena" ? here === "/" || here === "/#arena" : here === href || here.startsWith(`${href}/`));
@@ -35,17 +36,12 @@ export function AppHeader({ current, tone = "light" }: { current?: string; tone?
   const [menuOpen, setMenuOpen] = useState(false);
   const [cmdOpen, setCmdOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const [pastHero, setPastHero] = useState(false);
   const menuBtn = useRef<HTMLButtonElement>(null);
   const barRef = useRef<HTMLElement>(null);
   const ok = useMotionOK();
   const { scrollY } = useScroll();
 
-  const measure = useCallback((y: number) => {
-    setScrolled(y > 8);
-    const hero = tone === "night" ? document.querySelector("[data-nav-hero], main .hero, main .bf > :first-child") : null;
-    setPastHero(hero ? hero.getBoundingClientRect().bottom <= NAV_H : y > NAV_H);
-  }, [tone]);
+  const measure = useCallback((y: number) => setScrolled(y > 8), []);
   useMotionValueEvent(scrollY, "change", measure);
   // Pages that mount already scrolled (back/forward, #hash) need one measurement; the timer keeps the state update out of the effect body.
   useEffect(() => { const id = setTimeout(() => measure(scrollY.get()), 0); return () => clearTimeout(id); }, [measure, scrollY]);
@@ -73,15 +69,14 @@ export function AppHeader({ current, tone = "light" }: { current?: string; tone?
     return () => { ro.disconnect(); root.style.removeProperty("--header-h"); };
   }, []);
 
-  const dark = tone === "night" && !pastHero;
   const pillAt = hover ?? activeHref;
   const closeMenu = () => { setMenuOpen(false); menuBtn.current?.focus(); };
 
   return (
     <>
-      <header ref={barRef} className={s.bar} data-dark={dark ? "true" : "false"}>
-        <div aria-hidden="true" className={s.fill} data-on={scrolled && !dark ? "true" : "false"} />
-        <div className="relative mx-auto grid h-16 w-full grid-cols-[1fr_auto] items-center gap-4 px-4 md:px-8 min-[980px]:grid-cols-[1fr_auto_1fr]">
+      <header ref={barRef} className={s.bar}>
+        <div aria-hidden="true" className={s.fill} data-on={scrolled ? "true" : "false"} />
+        <div className="relative mx-auto grid h-16 w-full max-w-(--page-max) grid-cols-[1fr_auto] items-center gap-4 px-(--pad) min-[980px]:grid-cols-[1fr_auto_1fr]">
           <Link href="/" aria-label="BotFolio home" className={`${s.chip} ${s.mark} justify-self-start`}>
             <Wordmark compact />
           </Link>

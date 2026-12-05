@@ -71,7 +71,7 @@ function nextSlot() {
   const t = new Date(ist); t.setDate(t.getDate() + 1); t.setHours(9, 0, 0, 0); return { ms: +t - +ist, label: "09:00 IST" };
 }
 const hms = (ms: number) => { const s = Math.max(0, Math.floor(ms / 1000)); return [Math.floor(s / 3600), Math.floor((s % 3600) / 60), s % 60].map(n => String(n).padStart(2, "0")).join(":"); };
-const onNightPrimary = { "--bg": "#FFFFFF", "--fg": "#0A0B14" } as CSSProperties;
+const onNightPrimary = { "--bg": "var(--on-night)", "--fg": "var(--night)" } as CSSProperties;
 const signed = (ret: number) => `${ret >= 0 ? "+" : "-"}${Math.abs(ret).toFixed(2)} percent`;
 
 /**

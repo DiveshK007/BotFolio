@@ -18,7 +18,7 @@ export function Wordmark({ className = "", compact = false }: { className?: stri
  */
 export function WordmarkBanner({ className = "" }: { className?: string }) {
   return (
-    <div aria-hidden="true" className={`pointer-events-none select-none overflow-hidden whitespace-nowrap font-display font-medium text-surface-2 text-[28vw] h-[0.54em] ${className}`}>
+    <div aria-hidden="true" className={`pointer-events-none select-none overflow-hidden whitespace-nowrap font-display font-medium text-line-solid text-[28vw] h-[0.54em] ${className}`}>
       <span className="-mt-[0.13em] block text-center leading-none tracking-[-0.06em]">BotFolio</span>
     </div>
   );
