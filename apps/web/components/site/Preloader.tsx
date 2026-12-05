@@ -87,10 +87,8 @@ export function Preloader() {
       paint();
       // The hero starts on this event, so its entrance and the overlay's lift are one motion.
       window.dispatchEvent(new Event(PRELOAD_DONE_EVENT));
-      const lifted = root.animate(
-        [{ clipPath: "inset(0 0 0 0)" }, { clipPath: "inset(0 0 100% 0)" }],
-        { duration: LIFT_MS, easing: EASE_OUT_CSS, fill: "forwards" },
-      );
+      // A cross-fade, not a wipe: the overlay is the same paper as the hero, so a lifting edge would read as a glitch.
+      const lifted = root.animate([{ opacity: 1 }, { opacity: 0 }], { duration: LIFT_MS, easing: EASE_OUT_CSS, fill: "forwards" });
       word.animate(
         [
           { transform: "translateY(0)", opacity: 1 },
@@ -133,7 +131,7 @@ export function Preloader() {
     // scene never mount it, so they do not download it.
     if (sceneAvailable()) {
       const sceneTimeout = new Promise<void>((resolve) => timers.push(window.setTimeout(resolve, SCENE_TIMEOUT_MS)));
-      void Promise.race([import("@/components/three/RibbonScene").then(() => undefined, () => undefined), sceneTimeout]).then(() => mark("scene"));
+      void Promise.race([import("@/components/three/HeroStage").then(() => undefined, () => undefined), sceneTimeout]).then(() => mark("scene"));
     } else {
       mark("scene");
     }

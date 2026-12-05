@@ -1,31 +1,308 @@
-/* Phones under 800 px tall (below lg): the hero stack must put "Make my bot" above the fold at 360x740 and 375x667.
-   Taller phones and desktop keep the DESIGN.md sizes. Scoped under .bf so these beat styles/site-v3.css without !important. */
-:global(.bf) .band.band {
-  padding-top: 96px;
+/* S1 hero, "clay toys on a light stage" (DESIGN.md v5). Desktop: type and composer left, the stage right.
+   Tablets in portrait and phones (<= 960 px): type on top, the stage in the middle, the composer below. Every colour is a token.
+   Gutter and page width are the site tokens (--pad, --page-max), so the hero lines up with every section below. */
+.hero {
+  /* Clear space between the floating nav (64 px) and the top of the headline. */
+  --drop: clamp(64px, 10vh, 112px);
+  --frame-ar: 1.7619; /* the stage's fit box (plinth plus tallest prop): 3.7 x 2.1 scene units, see fitBox() */
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  /* Under the sticky 64 px nav; one screen minus the 32 px ticker, so the fold lands on the meta row, not on the next headline. */
+  margin-top: -64px;
+  min-height: max(640px, calc(100svh - 32px));
 }
 
-@media (max-width: 767px) and (max-height: 800px) {
-  :global(.bf) .band.band {
-    padding-top: 80px;
+/* The canvas layer: covers the hero, behind the copy, never takes a click. Its ::before is the pool of light the
+   stage stands in; the scene moves it onto the slot (--sx/--sy). */
+.stage {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+.stage::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(48% 62% at var(--sx, 75%) var(--sy, 60%), var(--paper-hi) 0%, transparent 70%);
+}
+
+.layout {
+  position: relative;
+  width: 100%;
+  max-width: var(--page-max);
+  margin-inline: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 46fr) minmax(0, 54fr);
+  /* Top-aligned, not centred: the headline sits at a fixed distance under the nav and never moves when the composer changes. */
+  grid-template-rows: auto auto 1fr;
+  grid-template-areas:
+    "copy slot"
+    "form slot"
+    ". slot";
+  padding: calc(64px + var(--drop)) var(--pad) 64px;
+}
+
+.copy {
+  grid-area: copy;
+  max-width: 700px;
+}
+.title.title {
+  margin: 0;
+  /* The prototype's hero size (owner-chosen H1), a step under --fs-h1 so the stage and the composer keep their air (DESIGN.md "Type"). */
+  font: 500 clamp(46px, 7.1vw, 112px) / 0.94 var(--f-display);
+  letter-spacing: -0.045em;
+  max-width: 6.9em;
+  text-wrap: balance;
+  color: var(--ink);
+}
+.lede.lede {
+  margin: 26px 0 0;
+  max-width: 34em;
+  font-size: clamp(16px, 1.25vw, 18px);
+  line-height: 1.5;
+  letter-spacing: -0.005em;
+  color: var(--muted);
+}
+.composer {
+  grid-area: form;
+  margin-top: 30px;
+}
+
+/* The stage frames itself into this box. It is sized by the grid alone, so the canvas never shifts the layout.
+   It reaches up into the top padding, so the stage still starts just under the nav. */
+.slot {
+  grid-area: slot;
+  position: relative;
+  margin: calc(8px - var(--drop)) -2vw 0 0;
+  min-height: 320px;
+}
+/* The size container is absolutely placed, so it is measured after the grid is laid out (a grid item that is its own
+   size container reads 0 for cqh while its row is still being sized). */
+.box {
+  position: absolute;
+  inset: 0;
+  container-type: size;
+}
+/* The fit box, sized like `object-fit: contain`. Poster and bubble are placed in its coordinates. */
+.frame {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(100cqw, calc(100cqh * var(--frame-ar)));
+  aspect-ratio: var(--frame-ar);
+  translate: -50% -50%;
+  container-type: size;
+}
+
+/* The pre-rendered stage (scripts: harness render of the still frame, 1600 x 1200 with the fit box at 272,300.5 1056 x 599).
+   Shown without JS, before the canvas, and on devices without WebGL or with little power. Fades out under the first frame. */
+.poster {
+  position: absolute;
+  left: -25.7576%;
+  top: -50.1669%;
+  width: 151.515%;
+  height: 200.334%;
+  background: url("/hero/stage-poster.webp") center / 100% 100% no-repeat;
+  transition: opacity 0.5s var(--ease-out);
+}
+:global(html[data-theme="dark"]) .poster {
+  background-image: url("/hero/stage-poster-dark.webp");
+}
+.poster[data-off] {
+  opacity: 0;
+}
+
+/* The pet's speech bubble. The scene moves it over your pet's head every frame; the defaults below match the poster. */
+.bubble {
+  position: absolute;
+  z-index: 2;
+  left: calc(54.5% - 26px);
+  top: 21.2%;
+  --tail: 26px;
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 16px;
+  background: #ffffff;
+  color: #111216;
+  border: 1px solid rgba(17, 18, 22, 0.1);
+  font: 400 14px/1.35 var(--f-body);
+  letter-spacing: -0.01em;
+  /* One line at normal text sizes; enlarged text wraps inside the stage instead of running off the screen (WCAG 1.4.4). */
+  width: max-content;
+  max-width: calc(100cqw - 20px);
+  pointer-events: none;
+  transform: translateY(calc(-100% - 6px));
+  animation: bubble-in 0.4s var(--ease-out) 1.1s both;
+}
+.bubble::after {
+  content: "";
+  position: absolute;
+  left: var(--tail);
+  bottom: -6px;
+  width: 11px;
+  height: 11px;
+  background: #ffffff;
+  border-right: 1px solid rgba(17, 18, 22, 0.1);
+  border-bottom: 1px solid rgba(17, 18, 22, 0.1);
+  border-bottom-right-radius: 3px;
+  transform: translateX(-50%) rotate(45deg);
+}
+.say {
+  display: inline-block;
+  animation: say-in 0.28s var(--ease-out) both;
+}
+@keyframes bubble-in {
+  from {
+    opacity: 0;
   }
-  :global(.bf) .wrap.wrap {
-    margin-top: 0;
+}
+@keyframes say-in {
+  from {
+    opacity: 0;
   }
-  :global(.bf) .column.column {
-    gap: 12px;
-  }
-  .title.title {
-    font-size: clamp(34px, min(9.5vw, 6.2vh), 44px) !important;
+}
+
+/* One hairline meta row on the hero floor. */
+.meta {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  max-width: var(--page-max);
+  margin-inline: auto;
+  padding: 0 var(--pad);
+}
+.meta > :first-child {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  min-height: 44px;
+  border-top: 1px solid var(--line);
+  font: 400 12px/1.3 var(--f-mono);
+  letter-spacing: 0.02em;
+  color: var(--muted);
+}
+.meta :global(.badge) {
+  margin-right: 6px;
+}
+
+/* Small laptops: the copy takes a little more than half (the prototype's 52/48). */
+@media (max-width: 1060px) {
+  .layout {
+    grid-template-columns: minmax(0, 52fr) minmax(0, 48fr);
   }
   .lede.lede {
-    font-size: 16px !important;
-    line-height: 1.35 !important;
+    font-size: 16px;
+  }
+  /* The meta row keeps to one line: the oracle line is in the lede already. */
+  .oracle {
+    display: none;
   }
 }
 
-/* Below lg the ribbon sits under the composer; on short phones it is hidden so the composer and button own the first screen. */
-@media (max-width: 1023px) and (max-height: 700px) {
-  .ribbon {
+/* Tablets in portrait: stacked like a phone, so the stage gets the full width and the pets stay big. */
+@media (max-width: 960px) {
+  .hero {
+    --drop: clamp(40px, 6vh, 72px);
+  }
+  .stage::before {
+    background: radial-gradient(70% 40% at var(--sx, 50%) var(--sy, 55%), var(--paper-hi) 0%, transparent 70%);
+  }
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(300px, 1fr) auto;
+    grid-template-areas: "copy" "slot" "form";
+  }
+  .title.title {
+    font-size: clamp(56px, 9.4vw, 88px);
+  }
+  .slot {
+    margin: 8px calc(-1 * var(--pad)) 16px;
+  }
+  .composer {
+    margin-top: 0;
+  }
+}
+
+/* Phones: one column. The stage takes what is left between the type and the composer, so the composer sits at thumb
+   reach. The 36 px meta row lands just under the fold (the prototype drops it), which gives the stage that room. */
+@media (max-width: 720px) {
+  .hero {
+    grid-template-rows: minmax(0, 1fr) auto;
+    min-height: max(600px, calc(100svh - 32px + 36px));
+  }
+  .stage::before {
+    background: radial-gradient(70% 40% at var(--sx, 50%) var(--sy, 55%), var(--paper-hi) 0%, transparent 70%);
+  }
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(240px, 1fr) auto;
+    padding: 84px var(--pad) 12px;
+  }
+  /* Phones: clamp(42px, 12.2vw, 56px), the prototype's phone size (DESIGN.md "Type"): three lines at 360 px. */
+  .title.title {
+    font-size: clamp(42px, 12.2vw, 56px);
+    max-width: none;
+  }
+  .lede.lede {
+    margin-top: 14px;
+    font-size: 15px;
+    max-width: 30em;
+  }
+  /* Shifted 28 px down (and 28 px into the composer row, which paints over it): air between the lede and the bubble.
+     Its plinth lip may run under the composer; the pets never do. */
+  .slot {
+    margin: 28px calc(-1 * var(--pad)) -28px;
+    min-height: 240px;
+  }
+  /* The narrow fit box (fitBox(true): 3.25 wide, target moved -0.15): scale 3.7 / 3.25, then the cast centred. The plinth
+     bleeds past the screen edges; no pet does. */
+  .poster {
+    transform: translateX(2.31cqw) scale(1.1385);
+  }
+  /* Same framing: your pet's head is at 57.4% across and 18.4% down the frame. Held 10 px off the right edge, as the
+     live scene clamps it, so the canvas fades in under the same bubble. */
+  .bubble {
+    left: auto;
+    right: 10px;
+    top: 18.4%;
+    --tail: calc(100% - 42.6cqw + 10px);
+    font-size: 13px;
+    padding: 8px 12px;
+  }
+  .composer {
+    position: relative;
+    z-index: 1;
+    margin-top: 0;
+  }
+  .meta {
+    position: static;
+    padding-bottom: 4px;
+  }
+  .meta > :first-child {
+    border-top: 0;
+    min-height: 32px;
+    font-size: 11px;
+  }
+  .oracle {
     display: none;
   }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bubble,
+  .say {
+    animation: none;
+  }
+  .poster {
+    transition: none;
+  }
+}
+:global(html[data-motion="reduce"]) .bubble,
+:global(html[data-motion="reduce"]) .say {
+  animation: none;
 }

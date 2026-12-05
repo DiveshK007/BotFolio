@@ -96,11 +96,14 @@ void main() {
   vec3 sheet = mix(uHi, uLo, rule * 0.2);
   col = mix(sheet, col, step(hash(cell + 7.0) * 0.92 + 0.04, uReady));
 
-  // A 1 CSS px hairline round the sheet, so a pale plate reads on a pale band. No shadow.
-  float e = min(min(px.x, uPlane.x - px.x), min(px.y, uPlane.y - px.y));
+  // A 1 CSS px hairline round the sheet, so a pale plate reads on a pale band, and 20 px corners (DESIGN.md surfaces).
+  // No shadow. e is the distance inside the rounded edge, in CSS px.
+  float r = min(20.0, 0.5 * min(uPlane.x, uPlane.y));
+  vec2 q = abs(px - 0.5 * uPlane) - 0.5 * uPlane + r;
+  float e = r - length(max(q, 0.0)) - min(max(q.x, q.y), 0.0);
   float w = fwidth(e);
   col = mix(col, uEdge, 1.0 - smoothstep(w * (uDpr - 0.5), w * (uDpr + 0.5), e));
-  gl_FragColor = vec4(col, uAlpha);
+  gl_FragColor = vec4(col, uAlpha * smoothstep(0.0, w, e));
 }`;
 
 const FOV = 30;
@@ -109,15 +112,15 @@ const PRINT_S = 0.85; // seconds for a sheet to print once its texture is in
 // Plates are diagrams: keep their linework solid (the portfolio's diagram levels and 3 px cell).
 const CELL = 3;
 const LEVELS = [0.3, 0.88] as const;
-// The sheets are paper in both themes: ink on the plates' own ground (scripts/plates/PLATES.md, #F4F4F8).
-const LO = "#0A0B14";
-const HI = "#F4F4F8";
-const EDGE = "#CDCEDA";
+// The sheets are paper in both themes: ink on the plates' own ground (scripts/plates/PLATES.md, --paper-hi #F7F5F1).
+const LO = "#111216";
+const HI = "#F7F5F1";
+const EDGE = "#BDBBB7"; // --line-2-solid (light)
 
 /** Authored sRGB hex straight into a vec3: no colour management, the shader writes what it reads. */
 function rgb(hex: string): Vector3 {
   const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
-  const n = m ? parseInt(m[1], 16) : 0xcdceda;
+  const n = m ? parseInt(m[1], 16) : 0xbdbbb7;
   return new Vector3(((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255);
 }
 
@@ -163,7 +166,8 @@ export function createPlateDeck(
   const geometry = new PlaneGeometry(1, 1, 1, 32);
   const lo = rgb(LO);
   const hi = rgb(HI);
-  const edge = rgb(getComputedStyle(host).getPropertyValue("--line-2").trim() || EDGE);
+  // The solid twin: --line-2 is rgba(), which rgb() cannot read.
+  const edge = rgb(getComputedStyle(host).getPropertyValue("--line-2-solid").trim() || EDGE);
   const maxAniso = renderer.capabilities.getMaxAnisotropy();
   let W = 1;
   let H = 1;
