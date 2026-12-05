@@ -16,7 +16,8 @@ describe("AppHeader", () => {
   it("has the command-key button and the theme toggle", () => {
     const html = render({ current: "/proof" });
     expect(html).toContain('aria-label="Open command menu"');
-    expect(html).toContain('title="Search (Ctrl K or Cmd K)"');
+    expect(html).toContain('aria-keyshortcuts="Control+K Meta+K"');
+    expect(html).not.toMatch(/Ctrl K|⌘K/);
     expect(html).toContain('aria-label="Switch to dark theme"');
   });
 

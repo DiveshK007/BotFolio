@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion, useMotionValueEvent, useScroll } from "framer-motion";
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { useMotionOK } from "@/components/motion/useMotionOK";
 import { DUR, EASE_OUT } from "@/components/motion/tokens";
 import { CommandMenu } from "@/components/site/CommandMenu";
@@ -12,9 +12,17 @@ import { ThemeToggle } from "@/components/site/ThemeToggle";
 import { Wordmark } from "@/components/site/Wordmark";
 
 const NAV_H = 64;
-const subscribeNone = () => () => {};
-/** Server render says non-Mac; the client corrects it after hydration, so the label never mismatches. */
-const isMacClient = () => /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+
+/** Each letter carries a copy of itself one line below (text-shadow); on hover the row rolls up, letter after letter. Decorative: the link keeps its text in a sr-only span. */
+function Roll({ text }: { text: string }) {
+  return (
+    <span className={s.roll} aria-hidden="true">
+      {[...text].map((c, i) => (
+        <span key={i} style={{ "--i": i } as CSSProperties}>{c === " " ? "\u00a0" : c}</span>
+      ))}
+    </span>
+  );
+}
 
 /** The one site nav. `tone="night"` sits over a dark hero until the page scrolls past it. A page can mark its hero with `data-nav-hero`. */
 export function AppHeader({ current, tone = "light" }: { current?: string; tone?: "light" | "night" }) {
@@ -30,7 +38,6 @@ export function AppHeader({ current, tone = "light" }: { current?: string; tone?
   const [pastHero, setPastHero] = useState(false);
   const menuBtn = useRef<HTMLButtonElement>(null);
   const barRef = useRef<HTMLElement>(null);
-  const mac = useSyncExternalStore(subscribeNone, isMacClient, () => false);
   const ok = useMotionOK();
   const { scrollY } = useScroll();
 
@@ -100,16 +107,16 @@ export function AppHeader({ current, tone = "light" }: { current?: string; tone?
                           transition={{ duration: ok ? DUR.base : 0, ease: EASE_OUT }}
                         />
                       )}
-                      <span className={s.label}>{label}</span>
+                      <span className={s.sr}>{label}</span>
+                      <span className={s.label} aria-hidden="true"><Roll text={label} /></span>
                     </Link>
                   </li>
                 ))}
               </ul>
             </nav>
-            <button type="button" className={s.cmd} aria-label="Open command menu" aria-keyshortcuts="Control+K Meta+K" title="Search (Ctrl K or Cmd K)" aria-haspopup="dialog" aria-expanded={cmdOpen} onClick={() => setCmdOpen(true)}>
+            <button type="button" className={s.cmd} aria-label="Open command menu" aria-keyshortcuts="Control+K Meta+K" aria-haspopup="dialog" aria-expanded={cmdOpen} onClick={() => setCmdOpen(true)}>
               <kbd className={s.kbd} aria-hidden="true">
-                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" focusable="false"><circle cx="7" cy="7" r="5" /><path d="m11 11 3.5 3.5" /></svg>
-                <span className={s.keys}>{mac ? "⌘K" : "Ctrl K"}</span>
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" focusable="false"><path d="M15 6v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3V6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3" /></svg>
               </kbd>
             </button>
           </div>
