@@ -105,6 +105,28 @@ body {
   overflow-wrap: break-word; /* a long unbroken bot name, sentence or hash wraps instead of widening the page at 360 px */
 }
 
+/* Pointer: the owner's arrow (white fill, ink outline, tip at 4,2). On anything clickable it inverts (ink fill, white outline),
+   so a link is still told apart without a hand. System-drawn, so it never lags. Fine pointers only; touch has none.
+   !important because component CSS sets its own cursor (.bf .btn, Tailwind utilities); text fields keep the I-beam. */
+:root {
+  --cur-arrow: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2224%22 height=%2224%22 viewBox=%220 0 24 24%22%3E%3Cpath d=%22M4 2V19L8.3 15.1L11.2 21.4L14 20.1L11.2 13.9H17Z%22 fill=%22%23fff%22 stroke=%22%230a0b14%22 stroke-width=%221.6%22 stroke-linejoin=%22round%22/%3E%3C/svg%3E");
+  --cur-arrow-hot: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2224%22 height=%2224%22 viewBox=%220 0 24 24%22%3E%3Cpath d=%22M4 2V19L8.3 15.1L11.2 21.4L14 20.1L11.2 13.9H17Z%22 fill=%22%230a0b14%22 stroke=%22%23fff%22 stroke-width=%221.6%22 stroke-linejoin=%22round%22/%3E%3C/svg%3E");
+}
+@media (hover: hover) and (pointer: fine) {
+  html,
+  html * {
+    cursor: var(--cur-arrow) 4 2, default !important;
+  }
+  html :is(a[href], button:not(:disabled), summary, label[for], select:not(:disabled), [role="button"]:not([aria-disabled="true"]), [role="tab"], [role="link"], [role="menuitem"], [role="option"], input:is([type="checkbox"], [type="radio"], [type="range"], [type="button"], [type="submit"]):not(:disabled), [data-cursor=""]),
+  html :is(a[href], button:not(:disabled), summary, label[for], [role="button"]:not([aria-disabled="true"]), [role="tab"], [role="link"], [role="menuitem"], [role="option"]) * {
+    cursor: var(--cur-arrow-hot) 4 2, pointer !important;
+  }
+  html :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="button"], [type="submit"], [type="file"], [type="color"]), textarea, [contenteditable]:not([contenteditable="false"])),
+  html [contenteditable]:not([contenteditable="false"]) * {
+    cursor: text !important;
+  }
+}
+
 :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;

@@ -1,8 +1,8 @@
 /*
- * Glass cursor follower (Cursor.tsx). An addition to the native cursor, never a replacement: no `cursor: none` anywhere.
+ * Label pill that trails the pointer (Cursor.tsx). The arrow itself is the system cursor from app/globals.css: no `cursor: none` anywhere.
  * Only transform, opacity and clip-path animate. The root carries no opacity/filter/clip-path, because those would make
  * it a backdrop root and the children's backdrop-filter would blur nothing.
- * State comes from data attributes that Cursor.tsx sets on .root: data-state (default|hover|label|hide), data-pressed,
+ * State comes from data attributes that Cursor.tsx sets on .root: data-state (default|hover|label|hide), data-pressed (unused now, kept for the logic),
  * data-away (pointer outside the window), data-fx / data-fy (pill flipped away from the right / bottom edge).
  */
 
@@ -22,45 +22,6 @@
 :global(html[data-motion="reduce"]) .root,
 :global(body[style*="overflow"][style*="hidden"]) .root {
   display: none;
-}
-
-/* 28px circle, centred on the follower point. Hover grows it to 44px by scale (28 x 1.5714). */
-.dot {
-  --grow: 1;
-  --press: 1;
-  position: absolute;
-  top: -14px;
-  left: -14px;
-  box-sizing: border-box;
-  width: 28px;
-  height: 28px;
-  /* Fixed mid-grey ring + white fill: reads on white bands, navy bands and both themes (an ink or paper ring vanishes on one of them). */
-  border: 1px solid rgba(120, 124, 150, 0.85);
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.28);
-  backdrop-filter: blur(10px) saturate(1.4);
-  -webkit-backdrop-filter: blur(10px) saturate(1.4);
-  transform: scale(calc(var(--grow) * var(--press)));
-  transition:
-    transform 0.28s var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)),
-    background-color 0.28s var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)),
-    opacity 0.2s var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1));
-}
-
-.root[data-state="hover"] .dot {
-  --grow: 1.5714;
-  background: rgba(255, 255, 255, 0.4);
-}
-
-.root[data-pressed] .dot {
-  --press: 0.85;
-}
-
-/* Over a label the pill takes over; over inputs the native I-beam leads; outside the window nothing shows. */
-.root[data-state="label"] .dot,
-.root[data-state="hide"] .dot,
-.root[data-away] .dot {
-  opacity: 0;
 }
 
 /* Label pill, revealed like the portfolio's cursor-pill: clip-path inset(40% 47%) to inset(0) over .45s plus a fast fade. */
@@ -92,7 +53,8 @@
     clip-path 0.45s var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1));
 }
 
-.root[data-away] .pill {
+.root[data-away] .pill,
+.root[data-state="hide"] .pill {
   opacity: 0;
 }
 
@@ -107,17 +69,14 @@
   bottom: 18px;
 }
 
-/* Dark theme: the dot needs no override (it is theme-neutral). The label pill goes darker so light text stays readable. */
+/* Dark theme: the label pill goes darker so light text stays readable. */
 :global(html[data-theme="dark"]) .pill {
-  /* Darker than the dot on purpose: light label text must stay readable over any bright content too. */
+  /* Darker on purpose: light label text must stay readable over any bright content too. */
   background: color-mix(in srgb, var(--surface) 72%, transparent);
 }
 
 /* No backdrop-filter: solid fills so the follower stays visible and the label stays readable. */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .dot {
-    background: rgba(255, 255, 255, 0.85);
-  }
   .pill {
     background: var(--paper);
   }

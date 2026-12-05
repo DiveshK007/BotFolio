@@ -7,12 +7,14 @@ import css from "./Cursor.module.css";
 import { classifyTarget, type CursorTarget, FINE_POINTER_QUERY, followFactor, lerpStep, pillOverflows } from "./cursor-logic";
 
 /**
- * Glass cursor follower, an addition to the native cursor. Fine pointers only, top-level window only, and only while
- * motion is allowed (live: it unmounts when reduced motion turns on). Mount once, inside <body> of app/layout.tsx.
+ * Label pill that trails the pointer. The pointer itself is the system-drawn arrow set in app/globals.css (so it never
+ * lags); this only adds the glass label. Fine pointers only, top-level window only, and only while motion is allowed
+ * (live: it unmounts when reduced motion turns on). Mount once, inside <body> of app/layout.tsx.
  * data-cursor contract: `data-cursor="Open bot"` on an element or any ancestor shows that label as a pill;
- * `data-cursor=""` grows the dot like a link; `data-cursor="hide"` hides it. Links, buttons, [role=button], summary and
- * label grow the dot by themselves; text inputs, textareas, selects and [contenteditable] hide it.
- * One rAF loop, running only while the dot is catching up with the pointer (or re-checking what is under a still
+ * `data-cursor=""` marks it as clickable (the arrow inverts); `data-cursor="hide"` hides the pill. Links, buttons,
+ * [role=button], summary and label count as clickable by themselves; text inputs, textareas, selects and
+ * [contenteditable] hide the pill.
+ * One rAF loop, running only while the pill is catching up with the pointer (or re-checking what is under a still
  * pointer after a scroll). Everything else is plain DOM writes, no React state.
  */
 export function Cursor() {
@@ -125,7 +127,6 @@ export function Cursor() {
   // Portal to <body>: position: fixed must not depend on whatever wrapper the layout puts this inside.
   return createPortal(
     <div ref={rootRef} className={css.root} aria-hidden="true" data-state="default" data-away="">
-      <span className={css.dot} />
       <span ref={pillRef} className={css.pill} />
     </div>,
     document.body,
