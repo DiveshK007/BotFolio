@@ -1,6 +1,8 @@
 /**
  * Bot DNA, "Chibi mascot" direction: the head is the body. A soft satin toy shape with big glossy eyes drawn straight
- * on it, a small low mouth, blush, stub feet, tiny hands and a ground shadow, lit from the top left.
+ * on it, a small low mouth, blush, stub feet, tiny hands and a ground shadow, lit from the top left. Rendered like a
+ * vinyl designer toy: layered body shading (core shadow lower right, back-light rim, specular streak), a panel seam,
+ * irises with catchlights, metal antenna collars, thumbed hands and soled feet. Detail stays subordinate to the face.
  * Same seed → same traits and same markup; version ≥ 2 adds an evolution badge. Name/persona keywords pin a few
  * traits (Gold Guru wears gold, AlphaWolf has ears). Trait derivation is frozen: a seed keeps its body, palette
  * index, eyes, antenna, accessory and pattern across redesigns (only colours and drawing may change).
@@ -83,9 +85,12 @@ function lid(x: number, y: number, rx: number, ry: number, hl: number, hr: numbe
   return `<path data-part="lid" class="lid" d="M${n(lx - .6)} ${n(ly)}A${n(rx + .6)} ${n(ry + .6)} 0 0 1 ${n(rx2 + .6)} ${n(ry2)}${q} ${n(lx - .6)} ${n(ly)}Z" fill="${P.lid}"/>` +
     `<path d="M${n(rx2 + .4)} ${n(ry2)}${q} ${n(lx - .4)} ${n(ly)}" fill="none" stroke="${P.ink}" stroke-width="1.8" stroke-linecap="round"/>`;
 }
-/** One glossy eye: dark iris, soft lower rim light, a big and a small highlight. data-eye moves it with the pointer. */
+/** One glossy eye: dark eyeball, a coloured iris ring round the pupil, the lash line's shadow over its top, a soft
+ *  lower bounce light, a big and a small catchlight. data-eye moves it with the pointer. */
 function eye(x: number, y: number, rx: number, ry: number, P: Ink, lidMarkup = ''): string {
   return `<g data-eye="1"><ellipse cx="${n(x)}" cy="${n(y)}" rx="${n(rx)}" ry="${n(ry)}" fill="url(#${P.b}-e)"/>` +
+    `<ellipse cx="${n(x)}" cy="${n(y + ry * .14)}" rx="${n(rx * .78)}" ry="${n(ry * .76)}" fill="url(#${P.b}-i)"/>` +
+    `<path d="M${n(x - rx * .98)} ${n(y - ry * .12)}A${n(rx)} ${n(ry)} 0 0 1 ${n(x + rx * .98)} ${n(y - ry * .12)}Q${n(x)} ${n(y - ry * .6)} ${n(x - rx * .98)} ${n(y - ry * .12)}Z" fill="#05060F" opacity=".5"/>` +
     `<path d="M${n(x - rx * .66)} ${n(y + ry * .4)}Q${n(x)} ${n(y + ry * 1.04)} ${n(x + rx * .66)} ${n(y + ry * .4)}Q${n(x)} ${n(y + ry * .74)} ${n(x - rx * .66)} ${n(y + ry * .4)}Z" fill="${P.rim}" opacity=".75"/>` +
     `<ellipse cx="${n(x - rx * .28)}" cy="${n(y - ry * .32)}" rx="${n(rx * .38)}" ry="${n(ry * .34)}" fill="#FFFFFF"/>` +
     `<circle cx="${n(x + rx * .36)}" cy="${n(y + ry * .2)}" r="${n(rx * .16)}" fill="#FFFFFF" opacity=".9"/>${lidMarkup}</g>`;
@@ -151,34 +156,42 @@ function mouth(mood: DnaMood, g: Geo, P: Ink): string {
   };
   return `<g data-part="mouth">${m[mood]}</g>`;
 }
-function antenna(kind: string, top: number, c2: string, b: string): string {
-  const ball = (x: number, y: number, r: number) => `<circle cx="${x}" cy="${y}" r="${r}" fill="url(#${b}-k)"/>`;
-  const stalk = (d: string, w = 2.6) => `<path d="${d}" fill="none" stroke="${c2}" stroke-width="${w}" stroke-linecap="round"/>`;
+function antenna(kind: string, top: number, c2: string, lite: string, b: string): string {
+  // Glossy bulb: inner glow from the gradient and a crisp catchlight.
+  const ball = (x: number, y: number, r: number) => `<circle cx="${x}" cy="${y}" r="${r}" fill="url(#${b}-k)"/><ellipse cx="${n(x - r * .34)}" cy="${n(y - r * .42)}" rx="${n(r * .36)}" ry="${n(r * .22)}" transform="rotate(-30 ${n(x - r * .34)} ${n(y - r * .42)})" fill="#FFFFFF" opacity=".9"/>`;
+  // A rod with a lit edge, seated in a metal collar (the body hides the collar's lower half).
+  const stalk = (d: string) => `<path d="${d}" fill="none" stroke="${c2}" stroke-width="2.6" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${lite}" stroke-opacity=".55" stroke-width=".9" stroke-linecap="round" transform="translate(-.6 0)"/>`;
+  const collar = (x: number, y: number) => `<rect x="${x - 4.6}" y="${y - 2.8}" width="9.2" height="5.6" rx="2.6" fill="url(#${b}-m)"/><path d="M${x - 2.8} ${y - 1.5}H${x + 1}" stroke="#FFFFFF" stroke-opacity=".6" stroke-width=".9" stroke-linecap="round"/>`;
+  const vein = (d: string) => `<path d="${d}" fill="none" stroke="#E6FFF4" stroke-opacity=".6" stroke-width=".9" stroke-linecap="round"/>`;
   const s = ({
-    ball: `${stalk(`M60 ${top + 2}V${top - 11}`)}${ball(60, top - 16, 6)}`,
-    bolt: `<path d="M63.5 ${top - 21}L54.5 ${top - 8.5}H61L56.5 ${top + 3}L69 ${top - 11.5}H62.5L67.5 ${top - 21}Z" fill="#FFC93C" stroke="#FFC93C" stroke-width="2.4" stroke-linejoin="round"/><path d="M62.5 ${top - 18}L59.5 ${top - 12}" stroke="#FFF1C2" stroke-width="1.4" stroke-linecap="round"/>`,
-    sprout: `${stalk(`M60 ${top + 2}V${top - 9}`)}<path d="M60 ${top - 8}C51 ${top - 7} 45.5 ${top - 13} 45 ${top - 19.5}C53 ${top - 20} 59.5 ${top - 16} 60 ${top - 8}Z" fill="#6FDDB3"/><path d="M60 ${top - 10}C67 ${top - 10} 73.5 ${top - 15} 74 ${top - 22}C66 ${top - 22.5} 60.5 ${top - 18} 60 ${top - 10}Z" fill="#3CC497"/>`,
-    coil: `<path d="M60 ${top + 2}c-5.5 -2.4 5.5 -4.6 0 -7s5.5 -4.6 0 -7 5 -2.4 0 -5" fill="none" stroke="${c2}" stroke-width="2.6" stroke-linecap="round"/>${ball(60, top - 16.5, 4.8)}`,
+    ball: `${stalk(`M60 ${top + 2}V${top - 11}`)}${ball(60, top - 16, 6)}${collar(60, top)}`,
+    bolt: `<path d="M63.5 ${top - 21}L54.5 ${top - 8.5}H61L56.5 ${top + 3}L69 ${top - 11.5}H62.5L67.5 ${top - 21}Z" fill="#FFC93C" stroke="#FFC93C" stroke-width="2.4" stroke-linejoin="round"/><path d="M61 ${top - 8.5}L56.5 ${top + 3}L69 ${top - 11.5}H62.5Z" fill="#E39A2B" opacity=".55"/><path d="M62.5 ${top - 18}L59.5 ${top - 12}" stroke="#FFF1C2" stroke-width="1.4" stroke-linecap="round"/>`,
+    sprout: `${stalk(`M60 ${top + 2}V${top - 9}`)}<path d="M60 ${top - 8}C51 ${top - 7} 45.5 ${top - 13} 45 ${top - 19.5}C53 ${top - 20} 59.5 ${top - 16} 60 ${top - 8}Z" fill="#6FDDB3"/><path d="M60 ${top - 10}C67 ${top - 10} 73.5 ${top - 15} 74 ${top - 22}C66 ${top - 22.5} 60.5 ${top - 18} 60 ${top - 10}Z" fill="#3CC497"/>${vein(`M58.5 ${top - 9.5}Q52 ${top - 12} 47.5 ${top - 17.5}M61.5 ${top - 11.5}Q67 ${top - 14} 71.5 ${top - 19.5}`)}${collar(60, top)}`,
+    coil: `<path d="M60 ${top + 2}c-5.5 -2.4 5.5 -4.6 0 -7s5.5 -4.6 0 -7 5 -2.4 0 -5" fill="none" stroke="${c2}" stroke-width="2.6" stroke-linecap="round"/><path d="M59.4 ${top + 1.4}c-5.5 -2.4 5.5 -4.6 0 -7s5.5 -4.6 0 -7" fill="none" stroke="${lite}" stroke-opacity=".5" stroke-width=".9" stroke-linecap="round"/>${ball(60, top - 16.5, 4.8)}${collar(60, top)}`,
     twin: `${stalk(`M49 ${top + 4}Q44 ${top - 4} 41 ${top - 10}M71 ${top + 4}Q76 ${top - 4} 79 ${top - 10}`)}${ball(40, top - 13, 4.6)}${ball(80, top - 13, 4.6)}`,
     none: ''
   } as Record<string, string>)[kind];
   return `<g data-part="antenna">${s}</g>`;
 }
 /** Accessories in front of the body (ears go behind it, see dnaSvg). Clip-based ones wrap the silhouette exactly. */
-function accessory(kind: string, g: Geo, eyeKind: string, c: string, c2: string, b: string): string {
+function accessory(kind: string, g: Geo, eyeKind: string, c: string, c2: string, deep: string, b: string): string {
   const top = g.top, [tx, ty] = g.tr, cyc = eyeKind === 'cyclops';
   const ring = (x: number, r: number) => `<circle cx="${n(x)}" cy="${g.ey}" r="${n(r)}"/>`;
   const gr = cyc ? g.ry * 1.42 + 3.6 : g.ry + 3.4;
+  const gl = (x: number) => `M${n(x + gr * .2)} ${n(g.ey + gr * .62)}L${n(x + gr * .62)} ${n(g.ey + gr * .2)}`;
+  const earL = (s: 1 | -1) => { const x = (d: number) => 60 + s * (g.hw - d); return `<path d="M${x(-4)} ${top + 22}L${x(-2)} ${top - 8}Q${x(-1)} ${top - 12} ${x(3)} ${top - 9}L${x(22)} ${top + 10}Z" fill="${c2}" stroke="${c2}" stroke-width="4" stroke-linejoin="round"/><path d="M${x(1)} ${top + 12}L${x(1)} ${top - 3}L${x(13)} ${top + 9}Z" fill="#F2A7BE" opacity=".7" stroke="#F2A7BE" stroke-opacity=".7" stroke-width="2" stroke-linejoin="round"/><path d="M${x(0)} ${top + 9}L${x(0)} ${top}L${x(7)} ${top + 7}Z" fill="#C8507F" opacity=".35"/><path d="M${x(-3)} ${top + 6}L${x(-1.6)} ${top - 7}" stroke="${mix(c, '#FFFFFF', .5)}" stroke-opacity=".6" stroke-width="1.2" stroke-linecap="round"/>`; };
+  // A point on the headband's cubic, nudged up so the highlight rides its top edge.
+  const bz = (t: number) => { const u = 1 - t, x0 = 60 - g.ew + 1, x1 = 60 + g.ew - 1, y0 = g.ey - 4, y1 = top - 14; return `${n(u * u * u * x0 + 3 * u * t * (u * x0 + t * x1) + t * t * t * x1)} ${n((u * u * u + t * t * t) * y0 + 3 * u * t * y1 - 1.1)}`; };
+  const cup = (x: number) => `<rect x="${x - 6.5}" y="${g.ey - 13}" width="13" height="24" rx="6.5" fill="#2C3156"/><rect x="${x - 3.8}" y="${g.ey - 8}" width="7.6" height="14" rx="3.8" fill="${c}" opacity=".85"/><path d="M${x - 2} ${g.ey - 6}v6" stroke="#FFFFFF" stroke-opacity=".55" stroke-width="1.2" stroke-linecap="round"/>`;
   const a = ({
-    chain: `<path d="M${60 - g.hw * .9} 91Q60 103 ${60 + g.hw * .9} 91" fill="none" stroke="#B9800F" stroke-width="2.4" stroke-dasharray=".1 3.6" stroke-linecap="round"/><path d="M60 95L64.5 100L60 105L55.5 100Z" fill="#FFC93C" stroke="#E0A22A" stroke-width="1.2" stroke-linejoin="round"/><path d="M58.6 99.2L60 97.6" stroke="#FFF4D0" stroke-width="1.2" stroke-linecap="round"/>`,
-    ears: `<path d="M${60 - g.hw - 4} ${top + 22}L${60 - g.hw - 2} ${top - 8}Q${60 - g.hw - 1} ${top - 12} ${60 - g.hw + 3} ${top - 9}L${60 - g.hw + 22} ${top + 10}Z" fill="${c2}" stroke="${c2}" stroke-width="4" stroke-linejoin="round"/><path d="M${60 - g.hw + 1} ${top + 12}L${60 - g.hw + 1} ${top - 3}L${60 - g.hw + 13} ${top + 9}Z" fill="#F2A7BE" opacity=".7" stroke="#F2A7BE" stroke-opacity=".7" stroke-width="2" stroke-linejoin="round"/>` +
-      `<path d="M${60 + g.hw + 4} ${top + 22}L${60 + g.hw + 2} ${top - 8}Q${60 + g.hw + 1} ${top - 12} ${60 + g.hw - 3} ${top - 9}L${60 + g.hw - 22} ${top + 10}Z" fill="${c2}" stroke="${c2}" stroke-width="4" stroke-linejoin="round"/><path d="M${60 + g.hw - 1} ${top + 12}L${60 + g.hw - 1} ${top - 3}L${60 + g.hw - 13} ${top + 9}Z" fill="#F2A7BE" opacity=".7" stroke="#F2A7BE" stroke-opacity=".7" stroke-width="2" stroke-linejoin="round"/>`,
-    headphones: `<path d="M${60 - g.ew + 1} ${g.ey - 4}C${60 - g.ew + 1} ${top - 14} ${60 + g.ew - 1} ${top - 14} ${60 + g.ew - 1} ${g.ey - 4}" fill="none" stroke="#2C3156" stroke-width="4.4" stroke-linecap="round"/><rect x="${60 - g.ew - 6}" y="${g.ey - 13}" width="13" height="24" rx="6.5" fill="#2C3156"/><rect x="${60 + g.ew - 7}" y="${g.ey - 13}" width="13" height="24" rx="6.5" fill="#2C3156"/><path d="M${60 - g.ew - 2} ${g.ey - 8}v8M${60 + g.ew + 2} ${g.ey - 8}v8" stroke="#6E77A8" stroke-width="1.8" stroke-linecap="round"/>`,
-    glasses: `<g fill="#FFFFFF" fill-opacity=".12" stroke="#262A48" stroke-width="2.2">${cyc ? ring(60, gr) : ring(60 - g.sp, gr) + ring(60 + g.sp, gr)}</g>${cyc ? '' : `<path d="M${n(60 - g.sp + gr)} ${g.ey - 1}Q60 ${g.ey - 4} ${n(60 + g.sp - gr)} ${g.ey - 1}" fill="none" stroke="#262A48" stroke-width="2.2"/>`}`,
-    bow: `<g transform="rotate(18 ${tx} ${ty})"><path d="M${tx} ${ty}C${tx - 6} ${ty - 9} ${tx - 15} ${ty - 7} ${tx - 13} ${ty + 1}C${tx - 12} ${ty + 7} ${tx - 5} ${ty + 4} ${tx} ${ty}Z" fill="#F57FA8"/><path d="M${tx} ${ty}C${tx + 6} ${ty - 9} ${tx + 15} ${ty - 7} ${tx + 13} ${ty + 1}C${tx + 12} ${ty + 7} ${tx + 5} ${ty + 4} ${tx} ${ty}Z" fill="#F57FA8"/><circle cx="${tx}" cy="${ty}" r="3.6" fill="#D9557F"/><path d="M${tx - 10} ${ty - 3}Q${tx - 7} ${ty - 5.5} ${tx - 4} ${ty - 3.5}" fill="none" stroke="#FFFFFF" stroke-opacity=".5" stroke-width="1.3" stroke-linecap="round"/></g>`,
-    cap: `<path d="M${60 - g.hw} ${top + 15}C${60 - g.hw} ${top - 8} ${60 + g.hw} ${top - 8} ${60 + g.hw} ${top + 15}Q60 ${top + 9} ${60 - g.hw} ${top + 15}Z" fill="${c2}"/><path d="M${60 + g.hw * .3} ${top + 12}Q${60 + g.hw + 10} ${top + 9} ${60 + g.hw + 16} ${top + 15}Q${60 + g.hw + 4} ${top + 17} ${60 + g.hw * .3} ${top + 15}Z" fill="${mix(c2, '#000000', .18)}"/><path d="M${60 - g.hw * .6} ${top + 4}Q${60 - g.hw * .3} ${top - 2} ${60} ${top - 2.4}" fill="none" stroke="#FFFFFF" stroke-opacity=".35" stroke-width="2" stroke-linecap="round"/><circle cx="60" cy="${top - 2.6}" r="2.6" fill="${mix(c2, '#000000', .18)}"/>`,
-    scarf: `<g clip-path="url(#${b})"><rect x="0" y="93" width="120" height="9" fill="#F26A9A"/><path d="M0 95.5H120" stroke="#FFFFFF" stroke-opacity=".3" stroke-width="1.4"/></g><path d="M${60 + g.hw * .55} 97L${60 + g.hw * .55 + 4} 112Q${60 + g.hw * .55 + 8} 113 ${60 + g.hw * .55 + 11} 110L${60 + g.hw * .55 + 8} 96Z" fill="#D9557F"/>`,
-    band: `<g clip-path="url(#${b})"><rect x="0" y="${top + 9}" width="120" height="8" fill="#EEF1F8"/></g><rect x="54" y="${top + 6}" width="12" height="14" rx="3.5" fill="#FFFFFF"/><path d="M60 ${top + 9.5}v7M56.5 ${top + 13}h7" stroke="#E0504A" stroke-width="2.4" stroke-linecap="round"/>`,
+    chain: `<path d="M${60 - g.hw * .9} 91Q60 103 ${60 + g.hw * .9} 91" fill="none" stroke="#B9800F" stroke-width="2.4" stroke-dasharray=".1 3.6" stroke-linecap="round"/><path d="M${60 - g.hw * .9} 90.4Q60 102.4 ${60 + g.hw * .9} 90.4" fill="none" stroke="#FFE7A0" stroke-width="1" stroke-dasharray=".1 3.6" stroke-linecap="round"/><path d="M60 95L64.5 100L60 105L55.5 100Z" fill="#FFC93C" stroke="#E0A22A" stroke-width="1.2" stroke-linejoin="round"/><path d="M60 100L64.5 100L60 105Z" fill="#E39A2B" opacity=".6"/><path d="M58.6 99.2L60 97.6" stroke="#FFF4D0" stroke-width="1.2" stroke-linecap="round"/>`,
+    ears: earL(-1) + earL(1),
+    headphones: `<path d="M${60 - g.ew + 1} ${g.ey - 4}C${60 - g.ew + 1} ${top - 14} ${60 + g.ew - 1} ${top - 14} ${60 + g.ew - 1} ${g.ey - 4}" fill="none" stroke="#2C3156" stroke-width="4.4" stroke-linecap="round"/><path d="M${[.14, .24, .34, .44].map(bz).join('L')}" fill="none" stroke="#6E77A8" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>${cup(60 - g.ew + .5)}${cup(60 + g.ew - .5)}`,
+    glasses: `<g fill="#FFFFFF" fill-opacity=".12" stroke="#262A48" stroke-width="2.2">${cyc ? ring(60, gr) : ring(60 - g.sp, gr) + ring(60 + g.sp, gr)}</g>${cyc ? '' : `<path d="M${n(60 - g.sp + gr)} ${g.ey - 1}Q60 ${g.ey - 4} ${n(60 + g.sp - gr)} ${g.ey - 1}" fill="none" stroke="#262A48" stroke-width="2.2"/>`}<path d="${cyc ? gl(60) : gl(60 - g.sp) + gl(60 + g.sp)}" stroke="#FFFFFF" stroke-opacity=".7" stroke-width="1.6" stroke-linecap="round"/>`,
+    bow: `<g transform="rotate(18 ${tx} ${ty})"><path d="M${tx - 1} ${ty + 1}L${tx - 5} ${ty + 9}L${tx - 1.5} ${ty + 8}L${tx + .5} ${ty + 10}L${tx + 1.5} ${ty + 1}Z" fill="#D9557F"/><path d="M${tx} ${ty}C${tx - 6} ${ty - 9} ${tx - 15} ${ty - 7} ${tx - 13} ${ty + 1}C${tx - 12} ${ty + 7} ${tx - 5} ${ty + 4} ${tx} ${ty}Z" fill="#F57FA8"/><path d="M${tx} ${ty}C${tx + 6} ${ty - 9} ${tx + 15} ${ty - 7} ${tx + 13} ${ty + 1}C${tx + 12} ${ty + 7} ${tx + 5} ${ty + 4} ${tx} ${ty}Z" fill="#F57FA8"/><path d="M${tx - 3} ${ty}Q${tx - 7} ${ty - 1} ${tx - 9} ${ty + 2}M${tx + 3} ${ty}Q${tx + 7} ${ty - 1} ${tx + 9} ${ty + 2}" fill="none" stroke="#C8507F" stroke-opacity=".6" stroke-width="1" stroke-linecap="round"/><circle cx="${tx}" cy="${ty}" r="3.6" fill="#D9557F"/><circle cx="${tx - 1}" cy="${ty - 1.2}" r="1.1" fill="#FFFFFF" opacity=".5"/><path d="M${tx - 10} ${ty - 3}Q${tx - 7} ${ty - 5.5} ${tx - 4} ${ty - 3.5}" fill="none" stroke="#FFFFFF" stroke-opacity=".5" stroke-width="1.3" stroke-linecap="round"/></g>`,
+    cap: `<path d="M${60 - g.hw} ${top + 15}C${60 - g.hw} ${top - 8} ${60 + g.hw} ${top - 8} ${60 + g.hw} ${top + 15}Q60 ${top + 9} ${60 - g.hw} ${top + 15}Z" fill="${c2}"/><path d="M60 ${top - 2}Q${60 - g.hw * .45} ${top + 2} ${60 - g.hw * .5} ${top + 12.2}M60 ${top - 2}Q${60 + g.hw * .45} ${top + 2} ${60 + g.hw * .5} ${top + 12.2}" fill="none" stroke="${deep}" stroke-opacity=".45" stroke-width="1"/><path d="M${60 - g.hw} ${top + 15}Q60 ${top + 9} ${60 + g.hw} ${top + 15}" fill="none" stroke="${deep}" stroke-opacity=".5" stroke-width="1.6"/><path d="M${60 + g.hw * .3} ${top + 12}Q${60 + g.hw + 10} ${top + 9} ${60 + g.hw + 16} ${top + 15}Q${60 + g.hw + 4} ${top + 17} ${60 + g.hw * .3} ${top + 15}Z" fill="${mix(c2, '#000000', .18)}"/><path d="M${60 + g.hw * .5} ${top + 12.4}Q${60 + g.hw + 8} ${top + 10} ${60 + g.hw + 13} ${top + 13.4}" fill="none" stroke="#FFFFFF" stroke-opacity=".3" stroke-width="1" stroke-linecap="round"/><path d="M${60 - g.hw * .6} ${top + 4}Q${60 - g.hw * .3} ${top - 2} ${60} ${top - 2.4}" fill="none" stroke="#FFFFFF" stroke-opacity=".35" stroke-width="2" stroke-linecap="round"/><circle cx="60" cy="${top - 2.6}" r="2.6" fill="${mix(c2, '#000000', .18)}"/><circle cx="59.2" cy="${top - 3.4}" r=".9" fill="#FFFFFF" opacity=".45"/>`,
+    scarf: `<g clip-path="url(#${b})"><rect x="0" y="102" width="120" height="3" fill="${deep}" opacity=".3"/><rect x="0" y="93" width="120" height="9" fill="#F26A9A"/><path d="M0 95.5H120" stroke="#FFFFFF" stroke-opacity=".3" stroke-width="1.4"/><path d="M0 100.6H120" stroke="#C8507F" stroke-width="1.6"/><path d="M0 97.6H120" stroke="#C8507F" stroke-opacity=".5" stroke-width="5" stroke-dasharray=".8 2.6"/></g><path d="M${60 + g.hw * .55} 97L${60 + g.hw * .55 + 4} 112Q${60 + g.hw * .55 + 8} 113 ${60 + g.hw * .55 + 11} 110L${60 + g.hw * .55 + 8} 96Z" fill="#D9557F"/><path d="M${60 + g.hw * .55 + 4.2} 112.4l-.6 2.4M${60 + g.hw * .55 + 7.4} 112.6v2.4M${60 + g.hw * .55 + 10.4} 110.8l.8 2.2" fill="none" stroke="#D9557F" stroke-width="1.2" stroke-linecap="round"/><path d="M${60 + g.hw * .55 + 2.4} 99.4L${60 + g.hw * .55 + 5.6} 110" stroke="#FF9FC0" stroke-width="1" stroke-linecap="round"/>`,
+    band: `<g clip-path="url(#${b})"><rect x="0" y="${top + 17}" width="120" height="2.4" fill="${deep}" opacity=".25"/><rect x="0" y="${top + 9}" width="120" height="8" fill="#EEF1F8"/><path d="M0 ${top + 10.4}H120" stroke="#FFFFFF" stroke-width="1.2"/><path d="M0 ${top + 16.2}H120" stroke="#C9CFDF" stroke-width="1.4"/></g><rect x="54" y="${top + 6}" width="12" height="14" rx="3.5" fill="#FFFFFF" stroke="#D5DAE8" stroke-width=".8"/><path d="M60 ${top + 9.5}v7M56.5 ${top + 13}h7" stroke="#E0504A" stroke-width="2.4" stroke-linecap="round"/><path d="M59.4 ${top + 10}v1.6" stroke="#FFB0AA" stroke-width=".9" stroke-linecap="round"/>`,
     none: ''
   } as Record<string, string>)[kind];
   return `<g data-part="acc">${a}</g>`;
@@ -207,7 +220,9 @@ export function dnaSvg({ seed = 'botfolio', hint = '', version = 1, mood: moodIn
   const P: Ink = { b, ink: mix('#15172C', c2, .22), rim: tv ? mix(c, '#FFFFFF', .2) : mix(c, '#FFFFFF', .55), tint: mix(c, '#FFFFFF', .85), lid: tv ? `url(#${b}-t)` : `url(#${b}-b)` };
   const blushy = t.pat === 'blush';
   // 'o' flushes the cheeks pink on bots without blush, so the puff in pets.css has something to show.
-  const cheeks = `<g data-part="${blushy ? 'pat' : 'cheek'}" class="cheek" fill="url(#${b}-${!blushy && mood === 'o' ? 'f' : 'r'})"><ellipse cx="${60 - g.ck}" cy="${g.cy}" rx="7" ry="4.4"/><ellipse cx="${60 + g.ck}" cy="${g.cy}" rx="7" ry="4.4"/></g>`;
+  // Pink cheeks get a soft glint (the plain lite glow on unblushed bots stays without one).
+  const ck = (x: number) => `<ellipse cx="${x}" cy="${g.cy}" rx="7" ry="4.4"/>${blushy || mood === 'o' ? `<ellipse cx="${x - 2}" cy="${g.cy - 1.5}" rx="2.2" ry="1" fill="#FFFFFF" opacity=".45"/>` : ''}`;
+  const cheeks = `<g data-part="${blushy ? 'pat' : 'cheek'}" class="cheek" fill="url(#${b}-${!blushy && mood === 'o' ? 'f' : 'r'})">${ck(60 - g.ck)}${ck(60 + g.ck)}</g>`;
   const sx = 120 - g.tr[0] - 2, sy = g.tr[1] - 8;
   const spark = mood === 'proud' ? `<path data-part="spark" d="M${sx} ${sy - 5}Q${sx} ${sy} ${sx + 5} ${sy}Q${sx} ${sy} ${sx} ${sy + 5}Q${sx} ${sy} ${sx - 5} ${sy}Q${sx} ${sy} ${sx} ${sy - 5}Z" fill="#FFC93C"/>` : '';
   // Thought dots and zzz float outside the body, so they use a mid slate that reads on navy and on white.
@@ -215,9 +230,17 @@ export function dnaSvg({ seed = 'botfolio', hint = '', version = 1, mood: moodIn
   const dots = mood === 'think' ? `<g data-part="dots" fill="#8790B4"><circle class="dot d1" cx="${dx}" cy="${dy + 4}" r="2.2"/><circle class="dot d2" cx="${dx + 7}" cy="${dy}" r="2.6"/><circle class="dot d3" cx="${dx + 15}" cy="${dy - 5}" r="3"/></g>` : '';
   const zzz = mood === 'sleep' ? `<g data-part="zzz" fill="none" stroke="#8790B4" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path class="z" d="M${dx} ${dy + 4}h6l-6 6h6"/><path class="z z2" d="M${dx + 9} ${dy - 6}h4.5l-4.5 4.5h4.5"/></g>` : '';
   const ears = t.acc === 'ears', phones = t.acc === 'headphones';
-  const earNubs = phones ? '' : `<g data-part="ear" fill="${c2}"><rect x="${60 - g.ew - 4}" y="${g.ey - 7}" width="9" height="14" rx="4.5"/><rect x="${60 + g.ew - 5}" y="${g.ey - 7}" width="9" height="14" rx="4.5"/></g>`;
-  const arm = (side: 'l' | 'r') => `<g transform="translate(${side === 'l' ? g.arm[0] : 120 - g.arm[0]} ${g.arm[1]})${side === 'r' ? ' scale(-1 1)' : ''}"><g data-part="arm" class="arm a${side}"><ellipse cx="-4.6" cy="6.4" rx="5.4" ry="7" transform="rotate(30 -4.6 6.4)" fill="url(#${b}-a)"/></g></g>`;
-  const foot = (x: number) => `<ellipse cx="${x}" cy="106.5" rx="10" ry="6.2" fill="url(#${b}-a)"/><ellipse cx="${x - 2}" cy="103.6" rx="5" ry="1.8" fill="${lite}" opacity=".35"/>`;
+  // Side knobs: a lit cylinder with a highlight; one <g> each so the born intro pops them round their own centre.
+  const nub = (x: number) => `<g><rect x="${x}" y="${g.ey - 7}" width="9" height="14" rx="4.5" fill="url(#${b}-n)"/><path d="M${x + 2.6} ${g.ey - 3.4}v5" stroke="${lite}" stroke-opacity=".7" stroke-width="1.3" stroke-linecap="round"/></g>`;
+  const earNubs = phones ? '' : `<g data-part="ear">${nub(60 - g.ew - 4)}${nub(60 + g.ew - 5)}</g>`;
+  // Arm in its own frame (rotated 30deg round its centre): mitten, a thumb bump toward the body, a lit edge.
+  const arm = (side: 'l' | 'r') => `<g transform="translate(${side === 'l' ? g.arm[0] : 120 - g.arm[0]} ${g.arm[1]})${side === 'r' ? ' scale(-1 1)' : ''}"><g data-part="arm" class="arm a${side}"><g transform="rotate(30 -4.6 6.4)"><ellipse cx="-.2" cy="10" rx="2.3" ry="2.6" fill="url(#${b}-a)" stroke="${deep}" stroke-opacity=".3" stroke-width=".6"/><ellipse cx="-4.6" cy="6.4" rx="5.4" ry="7" fill="url(#${b}-a)"/><path d="M-8.8 6Q-9 1.6 -5.6 .2" fill="none" stroke="${lite}" stroke-opacity=".7" stroke-width="1.3" stroke-linecap="round"/></g></g></g>`;
+  // Foot: contact shadow, the toe, a darker sole, a top highlight.
+  const foot = (x: number) => `<ellipse cx="${x}" cy="111.6" rx="11" ry="2.2" fill="url(#${b}-s)"/><ellipse cx="${x}" cy="106.5" rx="10" ry="6.2" fill="url(#${b}-a)"/><path d="M${x - 9.6} 108.2Q${x} 116.8 ${x + 9.6} 108.2Q${x} 112 ${x - 9.6} 108.2Z" fill="${deep}" opacity=".6"/><ellipse cx="${x - 2}" cy="103.6" rx="5" ry="1.8" fill="${lite}" opacity=".45"/>`;
+  // Moulded-object details: a panel seam (the chain hides it; the tv gets a speaker grille and a screen bevel instead).
+  const sy0 = g.my + 9, hw = g.hw;
+  const seam = t.acc === 'chain' ? '' : tv ? `<path d="M34 41.4H86" stroke="${deep}" stroke-opacity=".3" stroke-width="1.6" stroke-linecap="round"/><g fill="${deep}" opacity=".45"><circle cx="86" cy="99.6" r="1.1"/><circle cx="90" cy="99.6" r="1.1"/><circle cx="94" cy="99.6" r="1.1"/></g>`
+    : `<path d="M0 ${sy0}Q60 ${sy0 + 7} 120 ${sy0}" fill="none" stroke="${deep}" stroke-opacity=".32" stroke-width="1"/><path d="M0 ${sy0 + 1}Q60 ${sy0 + 8} 120 ${sy0 + 1}" fill="none" stroke="${lite}" stroke-opacity=".4" stroke-width=".8"/>`;
   const evoBadge = evo ? `<g data-part="evo"><circle cx="${Math.min(g.tr[0] + 11, 106)}" cy="${g.tr[1] - 7}" r="10.5" fill="#FFC93C"/><text x="${Math.min(g.tr[0] + 11, 106)}" y="${g.tr[1] - 2.8}" text-anchor="middle" font-size="11" font-weight="500" font-family="Geist, Inter, Arial, sans-serif" fill="#0A0B14">v${ver}</text></g>` : '';
   const screen = tv ? `<g fill="url(#${b}-t)" stroke="${c2}" stroke-opacity=".28" stroke-width="1">${SCREEN}</g><path d="M26 47Q30 43 38 43" fill="none" stroke="#FFFFFF" stroke-opacity=".8" stroke-width="2" stroke-linecap="round"/>` : '';
   return `<svg viewBox="0 0 120 124" aria-hidden="true" focusable="false" data-mood="${mood}" style="color:${c}">
@@ -228,7 +251,11 @@ export function dnaSvg({ seed = 'botfolio', hint = '', version = 1, mood: moodIn
       <linearGradient id="${b}-a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${mix(c, c2, .45)}"/><stop offset="1" stop-color="${deep}"/></linearGradient>
       <linearGradient id="${b}-e" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#101226"/><stop offset=".55" stop-color="${mix('#101226', c2, .25)}"/><stop offset="1" stop-color="${mix('#101226', c, .6)}"/></linearGradient>
       <linearGradient id="${b}-v" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${mix(c2, '#14162E', .55)}"/><stop offset="1" stop-color="${mix(c2, '#14162E', .78)}"/></linearGradient>
-      <radialGradient id="${b}-k" cx=".36" cy=".3" r=".75"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".32" stop-color="${bc}"/><stop offset="1" stop-color="${mix(bc, '#000000', .32)}"/></radialGradient>
+      <radialGradient id="${b}-k" cx=".5" cy=".56" r=".6" fx=".44" fy=".52"><stop offset="0" stop-color="${mix(bc, '#FFFFFF', .6)}"/><stop offset=".45" stop-color="${bc}"/><stop offset="1" stop-color="${mix(bc, '#000000', .36)}"/></radialGradient>
+      <radialGradient id="${b}-i"><stop offset=".4" stop-color="#05060F"/><stop offset=".53" stop-color="${mix(c, '#FFFFFF', .15)}"/><stop offset=".8" stop-color="${mix(c2, '#101226', .35)}"/><stop offset="1" stop-color="${mix(c2, '#101226', .35)}" stop-opacity="0"/></radialGradient>
+      <linearGradient id="${b}-l" x1=".2" y1=".15" x2=".9" y2="1"><stop offset=".5" stop-color="${mix(c, '#FFFFFF', .5)}" stop-opacity="0"/><stop offset="1" stop-color="${mix(c, '#FFFFFF', .5)}" stop-opacity=".75"/></linearGradient>
+      <linearGradient id="${b}-m"><stop offset="0" stop-color="${mix(c2, '#2A2F4A', .3)}"/><stop offset=".32" stop-color="${mix(c, '#FFFFFF', .75)}"/><stop offset=".6" stop-color="${mix(c, '#C9CEDF', .45)}"/><stop offset="1" stop-color="${mix(c2, '#2A2F4A', .4)}"/></linearGradient>
+      <linearGradient id="${b}-n"><stop offset="0" stop-color="${mix(c, c2, .2)}"/><stop offset=".55" stop-color="${c2}"/><stop offset="1" stop-color="${deep}"/></linearGradient>
       <radialGradient id="${b}-r"><stop offset="0" stop-color="${blushy ? mix(c, '#FF4F86', .62) : lite}" stop-opacity="${blushy ? .75 : .35}"/><stop offset="1" stop-color="${blushy ? mix(c, '#FF4F86', .62) : lite}" stop-opacity="0"/></radialGradient>
       <radialGradient id="${b}-f"><stop offset="0" stop-color="${mix(c, '#FF4F86', .62)}" stop-opacity=".7"/><stop offset="1" stop-color="${mix(c, '#FF4F86', .62)}" stop-opacity="0"/></radialGradient>
       <radialGradient id="${b}-d"><stop offset=".3" stop-color="${deep}" stop-opacity=".32"/><stop offset="1" stop-color="${deep}" stop-opacity="0"/></radialGradient>
@@ -239,20 +266,20 @@ export function dnaSvg({ seed = 'botfolio', hint = '', version = 1, mood: moodIn
     <g data-part="foot">${foot(60 - g.ft)}${foot(60 + g.ft)}</g>
     <g class="rig"><g class="pose">
     ${earNubs}
-    ${antenna(t.ant, g.top, c2, b)}
-    ${ears ? accessory('ears', g, t.eyes, c, c2, b) : ''}
+    ${antenna(t.ant, g.top, c2, lite, b)}
+    ${ears ? accessory('ears', g, t.eyes, c, c2, deep, b) : ''}
     <g data-part="body">
       <g fill="url(#${b}-b)" stroke="${c2}" stroke-opacity=".35" stroke-width="1">${g.shape}</g>
-      <g clip-path="url(#${b})">${bodyPattern(t.pat, lite)}<ellipse cx="60" cy="110" rx="56" ry="22" fill="url(#${b}-d)"/></g>
+      <g clip-path="url(#${b})">${bodyPattern(t.pat, lite)}<ellipse cx="60" cy="110" rx="56" ry="22" fill="url(#${b}-d)"/><ellipse cx="108" cy="84" rx="26" ry="46" fill="url(#${b}-d)"/>${seam}<g fill="none" stroke="url(#${b}-l)" stroke-width="6">${g.shape}</g></g>
       ${screen}
-      <ellipse cx="${n(60 - g.hw * .72)}" cy="${g.top + 13}" rx="13" ry="7" transform="rotate(-32 ${n(60 - g.hw * .72)} ${g.top + 13})" fill="url(#${b}-h)"/>
-      <ellipse cx="${n(60 - g.hw * .42)}" cy="${g.top + 6}" rx="3.6" ry="2" transform="rotate(-18 ${n(60 - g.hw * .42)} ${g.top + 6})" fill="#FFFFFF" opacity=".75"/>
+      <ellipse cx="${n(60 - hw * .72)}" cy="${g.top + 13}" rx="13" ry="7" transform="rotate(-32 ${n(60 - hw * .72)} ${g.top + 13})" fill="url(#${b}-h)"/>
+      <path d="M${n(60 - hw * .98)} ${g.top + 15}Q${n(60 - hw * .9)} ${g.top + 5.4} ${n(60 - hw * .36)} ${g.top + 3.6}" fill="none" stroke="#FFFFFF" stroke-opacity=".8" stroke-width="2" stroke-linecap="round"/>
     </g>
     ${arm('l')}${arm('r')}
     <g data-part="face">
       ${cheeks}${eyes(t.eyes, mood, g, P)}${brows(mood, t.eyes, g, P)}${mouth(mood, g, P)}${spark}
     </g>
-    ${ears ? '' : accessory(t.acc, g, t.eyes, c, c2, b)}
+    ${ears ? '' : accessory(t.acc, g, t.eyes, c, c2, deep, b)}
     </g></g>
     ${dots}${zzz}
     ${evoBadge}

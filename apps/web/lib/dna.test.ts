@@ -115,6 +115,20 @@ describe("bot SVG safety", () => {
       for (const mood of MOODS) expect(rest(dnaSvg({ seed, hint: "x", version: 2, mood, uid: "m" }))).toBe(base);
     }
   });
+  // There can be 100+ bots on /dex: keep one bot's markup and gradient count bounded (all seeds, accessories, moods, badge).
+  it("stays under 11 KB and 16 gradients per bot", () => {
+    for (let i = 0; i < 300; i++) for (const hint of ["", "Gold Guru", "AlphaWolf", "Dip Doctor"]) {
+      const svg = dnaSvg({ seed: `bot-${i}`, hint, version: 3, mood: MOODS[i % MOODS.length], uid: "r12" });
+      expect(svg.length).toBeLessThan(11_000);
+      expect((svg.match(/<(?:radial|linear)Gradient /g) ?? []).length).toBeLessThanOrEqual(16);
+    }
+  });
+  // The born intro pops each ear nub round its own centre (pets.css: [data-part="ear"] > *), so each nub is one group.
+  it("draws each side knob as one group", () => {
+    const ear = dnaSvg({ seed: "bot-1", uid: "e" }).match(/<g data-part="ear">(.*)<\/g>\n/)?.[1] ?? "";
+    expect(ear).toMatch(/^<g>.*<\/g><g>.*<\/g>$/);
+    expect(ear.match(/<g>/g)).toHaveLength(2);
+  });
   it("is a self-contained static drawing: no style, script, filter, foreignObject or external refs", () => {
     for (const seed of ["bot-1", "bot-7", "pet-0", "pet-9"]) for (const mood of MOODS) {
       expect(dnaSvg({ seed, mood, version: 2, uid: "s" })).not.toMatch(/<style|<script|<filter|foreignObject|href=|@import|animate/i);
