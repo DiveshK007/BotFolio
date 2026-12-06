@@ -35,6 +35,7 @@ import { statusRoutes } from "./status/route";
 import { ownerRoutes } from "./owner/route";
 import { challengeRoutes } from "./challenges/route";
 import { correctionNoteRoutes } from "./corrections/route";
+import { meRoutes } from "./me/delete";
 import { createCardChain } from "./cards/build";
 import { cardJobs, startCardSweeper } from "./cards/jobs";
 import { TARGET_ABIS } from "./relay/abis";
@@ -145,6 +146,7 @@ async function main(): Promise<void> {
     ...challengeRoutes({ db: reads, origins, clientIp }),
     ...correctionNoteRoutes({ origins, auth: auth.authenticator, log: consoleLog, db: reads }),
     ...pushRoutes({ origins, auth: auth.authenticator, log: consoleLog, db: push.on ? reads : null }),
+    ...meRoutes({ origins, auth: auth.authenticator, log: consoleLog, db: reads, privy: auth.privy }),
     ...leaderboardRoutes({ source: boards, origins, clientIp }),
     ...statusRoutes({ health, origins, clientIp }),
     ...botPageRoutes({ source: boards, origins, clientIp }),
