@@ -39,7 +39,7 @@ export default function PrivacyPage() {
       <header className="border-b border-line">
         <div className="mx-auto flex w-full max-w-(--page-max) flex-col gap-4 px-(--pad) py-12 md:py-16">
           <h1 className="t-h1">Privacy policy</h1>
-          <p className="font-mono text-[12px] text-muted">Last updated 28 November 2026.</p>
+          <p className="font-mono text-[12px] text-muted">Last updated 7 December 2026.</p>
         </div>
       </header>
       <main className="mx-auto w-full max-w-(--page-max) px-(--pad) pb-24 pt-10">
@@ -70,6 +70,7 @@ export default function PrivacyPage() {
             (with your optional note of up to 80 characters), Daily Calls and challenges;
           </li>
           <li>a log of each action we relay for you: wallet, contract, function, result and transaction.</li>
+          <li>if you turn on alerts, your browser&apos;s push address and keys, so we can send them.</li>
         </ul>
 
         <h2 className={h2}>4. What is public</h2>
@@ -126,6 +127,7 @@ export default function PrivacyPage() {
           <li>delete our copy of your .qie name (it is public on QIE, so it can show up again next to your bot);</li>
           <li>erase your correction notes (their hashes on QIE mainnet stay);</li>
           <li>blank your bot&apos;s personality text on BotFolio (its hash on QIE mainnet stays);</li>
+          <li>delete your alert subscriptions (your browser&apos;s push address and keys);</li>
           <li>
             if you signed in with a passkey, delete your Privy account. That also deletes the wallet Privy keeps for you,
             so nobody can sign for that wallet or your bot again.
@@ -140,8 +142,8 @@ export default function PrivacyPage() {
           or note, stays in that season&apos;s replay file.
         </p>
         <p className={p}>
-          A &quot;Delete my data&quot; button in the app and a contact for deletion requests will be added before public
-          launch.
+          A &quot;Delete my data&quot; button in the app and a contact for deletion requests are coming
+          soon.
         </p>
 
         <h2 className={h2}>10. Changes</h2>

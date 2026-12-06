@@ -15,6 +15,8 @@ export interface DeletedData {
   correctionNotes: number;
   /** Bots whose personality text was blanked. The on-chain persona hash stays. */
   personas: number;
+  /** Browser push subscriptions (#94): the push endpoint and its keys. */
+  pushSubscriptions: number;
 }
 
 /**
@@ -36,6 +38,7 @@ export async function deleteOffChainData(tx: Queryable, wallets: readonly string
       "update bots set persona_text = '' where owner_wallet = any($1::text[]) and not is_house and persona_text <> ''",
       [wallets],
     ),
+    pushSubscriptions: await count("delete from push_subscriptions where owner_wallet = any($1::text[])", [wallets]),
   };
 }
 
@@ -53,7 +56,7 @@ const refusal = (status: number, code: string, message: string) => ({ status, bo
 
 /**
  * POST /me/delete `{ confirm: true }`, signed in → `{ ok, deleted: DeletedData }`. Immediate, not queued: the
- * caller's wallet is proven by the sign-in, the work is four small statements in one transaction, and a queue
+ * caller's wallet is proven by the sign-in, the work is five small statements in one transaction, and a queue
  * would need a new table. The Privy user goes last, so if that fails the caller can still sign in and retry.
  */
 export function meRoutes({ origins, auth, log, db, privy }: MeRouteOptions): Routes {

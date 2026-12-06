@@ -51,6 +51,10 @@ async function user(wallet: string, did: string | null) {
     [wallet, did],
   );
   await pg.query("insert into qie_names (wallet_address, qie_name) values ($1, $2)", [wallet, `${wallet.slice(2, 6)}.qie`]);
+  await pg.query("insert into push_subscriptions (owner_wallet, endpoint, p256dh, auth) values ($1, $2, 'k', 'a')", [
+    wallet,
+    `https://push.example/${wallet.slice(2, 6)}`,
+  ]);
 }
 
 /** A bot with one version, decision, trade, mark and on-chain correction (with a note) in season 1. */
@@ -144,10 +148,11 @@ describe("POST /me/delete (#174)", () => {
   it("deletes or blanks only the caller's off-chain data", async () => {
     const res = await call(`siwe:${OWNER}`);
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({ ok: true, deleted: { users: 1, qieNames: 1, correctionNotes: 2, personas: 1 } });
+    expect(res.body).toEqual({ ok: true, deleted: { users: 1, qieNames: 1, correctionNotes: 2, personas: 1, pushSubscriptions: 1 } });
 
     expect(await col("select wallet_address as v from users")).toEqual([OTHER]);
     expect(await col("select wallet_address as v from qie_names")).toEqual([OTHER]);
+    expect(await col("select owner_wallet as v from push_subscriptions")).toEqual([OTHER]);
     expect(await col("select note as v from corrections order by bot_id")).toEqual([null, "my private note", null]);
     // The house bot is the team's; only the user's own bot loses its text.
     expect(await col("select persona_text as v from bots order by id")).toEqual(["", "persona of 8", "persona of 9"]);
@@ -163,7 +168,7 @@ describe("POST /me/delete (#174)", () => {
   it("is idempotent", async () => {
     await call(`siwe:${OWNER}`);
     const again = await call(`siwe:${OWNER}`);
-    expect(again.body).toEqual({ ok: true, deleted: { users: 0, qieNames: 0, correctionNotes: 0, personas: 0 } });
+    expect(again.body).toEqual({ ok: true, deleted: { users: 0, qieNames: 0, correctionNotes: 0, personas: 0, pushSubscriptions: 0 } });
   });
 
   it("logs counts, never the wallet or a note", async () => {
