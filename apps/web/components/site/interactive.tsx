@@ -2,7 +2,7 @@
 import { reducedMotion } from "./fx";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { DnaBot as BotHead } from "./DnaBot";
+import { ClayPet as BotHead } from "./ClayPet";
 import { Badge, Icon, Pct, TxChip } from "./ui";
 import { CopyButton } from "./chrome";
 import { CustodyTrace, Flap, type CustodyNode } from "./arcade";

@@ -1,6 +1,6 @@
 /** Server components for proof data. Each one renders its own loading/empty/error state. Every root carries .bf so it styles on any page. */
 import { ASSETS, explorerAddress, type AssetId } from "@botfolio/shared";
-import { DnaBot as BotHead } from "./DnaBot";
+import { ClayPet as BotHead } from "./ClayPet";
 import { Badge, ErrorFallback, StatusBadge, TxChip } from "./ui";
 import { assetLabel, e8ToNumber, money, istTime, priceDecimals, short, usd } from "@/lib/site/format";
 import { SAMPLE_BOTS } from "@/lib/site/sample";

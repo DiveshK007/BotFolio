@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { botSeed, dnaSvg, dnaTraits } from "@/lib/dna";
-import { DnaBot } from "./DnaBot";
+import { ClayPet } from "./ClayPet";
 import { Badge, Icon, Pct, pctTxt } from "./ui";
 import type { VerifiedTrade } from "@/lib/site/verify";
 import { e8ToNumber, priceDecimals, usd } from "@/lib/site/format";
@@ -12,7 +12,7 @@ import { reducedMotion, sfx, track } from "./fx";
 
 /* ================= Bot Dex ================= */
 export interface DexBot { id: string; name: string; persona?: string; dnaSeed?: string | null; isHouse?: boolean; returnPct?: number | null; version?: number }
-const LABEL: Record<string, string> = { square: "Boxy", round: "Round", capsule: "Capsule", tv: "TV", egg: "Egg", visor: "Visor", cyclops: "Cyclops", sleepy: "Sleepy", ball: "Ball antenna", bolt: "Lightning", sprout: "Sprout", coil: "Coil", twin: "Twin antennas", none: "None", chain: "Gold chain", ears: "Wolf ears", headphones: "Headphones", glasses: "Glasses", bow: "Bow", cap: "Cap", scarf: "Scarf", band: "Doctor band", blush: "Blush", stripes: "Stripes", spots: "Spots" };
+const LABEL: Record<string, string> = { square: "Boxy", round: "Round", capsule: "Capsule", tv: "TV", egg: "Egg", visor: "Visor", cyclops: "Cyclops", sleepy: "Sleepy", ball: "Ball antenna", bolt: "Lightning", sprout: "Sprout", coil: "Coil", twin: "Twin antennas", none: "None", chain: "Gold chain", ears: "Side sensors", headphones: "Headphones", glasses: "Glasses", bow: "Bow", cap: "Cap", scarf: "Scarf", band: "Doctor band", blush: "Blush", stripes: "Stripes", spots: "Spots" };
 const GROUPS: [keyof Omit<ReturnType<typeof dnaTraits>, "pal" | "version" | "pat">, string, string[]][] = [
   ["body", "Body", ["square", "round", "capsule", "tv", "egg"]], ["eyes", "Eyes", ["round", "visor", "cyclops", "sleepy"]],
   ["ant", "Antenna", ["ball", "bolt", "sprout", "coil", "twin", "none"]], ["acc", "Extra", ["chain", "ears", "headphones", "glasses", "bow", "cap", "scarf", "band", "none"]],
@@ -35,7 +35,7 @@ export function DexGrid({ bots, example }: { bots: DexBot[]; example: boolean })
       <ul className="dex">
         {list.length ? list.map(({ b }) => (
           <li key={b.id}><button type="button" className="dex-card" onClick={() => { setOpen(b); sfx("blip"); }}>
-            <DnaBot size={86} bot={{ id: b.id, name: b.name, personaText: b.persona, dnaSeed: b.dnaSeed }} version={b.version ?? 1} /><b>{b.name}</b>
+            <ClayPet size={86} bot={{ id: b.id, name: b.name, personaText: b.persona, dnaSeed: b.dnaSeed }} version={b.version ?? 1} /><b>{b.name}</b>
             {typeof b.returnPct === "number" && <span className="small"><Pct n={b.returnPct} /></span>}
             {b.isHouse && <Badge kind="house">HOUSE</Badge>}{(b.version ?? 1) >= 2 && <Badge kind="new">{`v${b.version}`}</Badge>}</button></li>
         )) : <li className="dex-empty"><p><b>No bot has that combo yet.</b> Yours could be the first.</p><Link className="btn sm" href="/">Make one</Link></li>}
@@ -43,7 +43,7 @@ export function DexGrid({ bots, example }: { bots: DexBot[]; example: boolean })
       {open && ot && (
         <div className="party" role="dialog" aria-modal="true" aria-labelledby="dexName" onClick={e => e.target === e.currentTarget && setOpen(null)}>
           <div className="dex-modal" style={{ display: "block", position: "relative" }}>
-            <div className="dex-big"><DnaBot size={160} bot={{ id: open.id, name: open.name, personaText: open.persona, dnaSeed: open.dnaSeed }} version={open.version ?? 1} mood="proud" /></div>
+            <div className="dex-big"><ClayPet size={160} bot={{ id: open.id, name: open.name, personaText: open.persona, dnaSeed: open.dnaSeed }} version={open.version ?? 1} mood="proud" /></div>
             <h2 id="dexName" style={{ marginTop: 14 }}>{open.name}</h2>
             <ul className="traits">{([["Body", ot.body], ["Eyes", ot.eyes], ["Antenna", ot.ant], ["Extra", ot.acc], ["Pattern", ot.pat]] as const).map(([k, v]) => <li key={k}><span>{k}</span><b>{LABEL[v] ?? v}</b></li>)}</ul>
             <div className="row" style={{ marginTop: 14 }}><Link className="btn sm" href={`/bot/${open.id}`}>Open its page</Link><ShareCardButton title={open.name} line="One of a kind, drawn from its own DNA." stat={typeof open.returnPct === "number" ? `${pctTxt(open.returnPct)} this season` : ""} seed={open.dnaSeed || botSeed(open.id)} hint={`${open.name} ${open.persona ?? ""}`} example={example} /><button className="btn ghost sm" type="button" onClick={() => setOpen(null)} autoFocus>Close</button></div>
@@ -66,7 +66,7 @@ export function RaceReplay({ series, labels, example }: { series: RaceSeries[]; 
       <div className="relative" style={{ height: series.length * ROW }}>
         {series.map((s, k) => { const v = s.points[i] ?? 0; return (
           <div key={s.id} className="absolute inset-x-0 top-0 flex flex-wrap items-center gap-x-3 transition-transform duration-[280ms] ease-out motion-reduce:transition-none" style={{ height: ROW - 8, transform: `translateY(${(rank.get(k) ?? 0) * ROW}px)` }}>
-            <DnaBot size={40} bot={{ id: s.id, name: s.name }} /><span className="w-24 shrink-0 truncate text-[15px] sm:w-44">{s.name}{s.isHouse && <> <Badge kind="house">HOUSE</Badge></>}</span>
+            <ClayPet size={40} bot={{ id: s.id, name: s.name }} /><span className="w-24 shrink-0 truncate text-[15px] sm:w-44">{s.name}{s.isHouse && <> <Badge kind="house">HOUSE</Badge></>}</span>
             <span className="mono order-2 ml-auto shrink-0 whitespace-nowrap text-right text-[13px] tabular-nums sm:order-none sm:ml-0">${Math.round(100000 * (1 + v / 100)).toLocaleString("en-US")} · <Pct n={v} /></span>
             <span className="relative order-3 h-2 min-w-0 basis-full overflow-hidden rounded-r1 bg-surface-2 sm:order-none sm:basis-auto sm:flex-1"><i className={`absolute inset-y-0 left-0 block ${v >= 0 ? "bg-up" : "bg-down"}`} style={{ width: `${Math.max(2, Math.min(100, ((v + 14) / 28) * 100))}%` }} /></span></div>); })}
       </div>
@@ -93,7 +93,7 @@ export function TalkToBot({ botId, name, dnaSeed }: { botId: string; name: strin
   };
   return (
     <div className="bf"><div className="card talk">
-      <div className="block-head"><div className="row"><DnaBot size={48} bot={{ id: botId, name, dnaSeed }} /><h3>Talk to {name}</h3></div><Badge kind="example">AI · IN CHARACTER</Badge></div>
+      <div className="block-head"><div className="row"><ClayPet size={48} bot={{ id: botId, name, dnaSeed }} /><h3>Talk to {name}</h3></div><Badge kind="example">AI · IN CHARACTER</Badge></div>
       <div className="talk-log" aria-live="polite">
         {msgs.length === 0 && <p className="tm assistant">Hi, I&apos;m {name}. Ask me about my last call or what my owner coached me on.</p>}
         {msgs.map((m, k) => <p key={k} className={`tm ${m.role}`}>{m.content}</p>)}{busy && <p className="tm assistant">…</p>}
@@ -173,7 +173,7 @@ export function Attract({ ids }: { ids: { id: string; name: string; dnaSeed?: st
   return createPortal(
     <div className="bf" ref={overlay}><div className="attract" role="dialog" aria-modal="true" aria-labelledby="attract-title" onKeyDown={trap}><div className="attract-in">
       <p id="attract-title" className="attract-title">BotFolio</p><p className="attract-sub">Raise an AI trader in one sentence. Coach it. Let QIE keep score.</p>
-      <div className="march" aria-hidden="true">{[...ids, ...ids].map((b, i) => <DnaBot key={i} size={64} bot={b} />)}</div>
+      <div className="march" aria-hidden="true">{[...ids, ...ids].map((b, i) => <ClayPet key={i} size={64} bot={b} />)}</div>
       <button className="btn" type="button" autoFocus style={{ "--bg": "var(--on-night)", "--fg": "var(--night)" } as React.CSSProperties} onClick={() => { sfx("start"); track("tour_start"); hide(); setTimeout(() => (document.querySelector<HTMLButtonElement>("[data-tour-play]"))?.click(), 200); }}>Start the tour</button>
       <p className="small mt-4 text-muted-night">90-second tour · or <button type="button" className="linkish" onClick={hide}>skip to the page</button></p>
     </div></div></div>,
@@ -217,8 +217,8 @@ export function Evolution({ botId, name, dnaSeed, versions }: { botId: string; n
   const arrow = <span className="evo-arrow text-muted" aria-hidden="true"><Icon name="arrowRight" size={16} /></span>;
   return (
     <div className="bf"><div className="card"><div className="block-head"><h3>How it evolved</h3><span className="small muted">same DNA, new version</span></div>
-      <div className="evo">{vs.map((v, k) => <span key={v.version} style={{ display: "contents" }}>{k > 0 && arrow}<figure><DnaBot size={84} bot={{ id: botId, name, dnaSeed }} version={v.version} mood={k === vs.length - 1 ? "proud" : "smile"} /><figcaption><b>v{v.version}</b><br /><span className="small muted">max {v.max_per_coin_bps / 100}% per coin</span></figcaption></figure></span>)}
-        {arrow}<figure className="evo-next"><DnaBot size={84} bot={{ id: botId, name, dnaSeed }} version={vs[vs.length - 1].version + 1} mood="think" /><figcaption><b>v{vs[vs.length - 1].version + 1}?</b><br /><span className="small muted">after you coach it</span></figcaption></figure></div></div></div>
+      <div className="evo">{vs.map((v, k) => <span key={v.version} style={{ display: "contents" }}>{k > 0 && arrow}<figure><ClayPet size={84} bot={{ id: botId, name, dnaSeed }} version={v.version} mood={k === vs.length - 1 ? "proud" : "smile"} /><figcaption><b>v{v.version}</b><br /><span className="small muted">max {v.max_per_coin_bps / 100}% per coin</span></figcaption></figure></span>)}
+        {arrow}<figure className="evo-next"><ClayPet size={84} bot={{ id: botId, name, dnaSeed }} version={vs[vs.length - 1].version + 1} mood="think" /><figcaption><b>v{vs[vs.length - 1].version + 1}?</b><br /><span className="small muted">after you coach it</span></figcaption></figure></div></div></div>
   );
 }
 export function TrustGauge({ f, total }: { f: [number, number, number, number]; total: number }) {

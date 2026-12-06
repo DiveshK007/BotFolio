@@ -1,308 +1,388 @@
-/* S1 hero, "clay toys on a light stage" (DESIGN.md v5). Desktop: type and composer left, the stage right.
-   Tablets in portrait and phones (<= 960 px): type on top, the stage in the middle, the composer below. Every colour is a token.
-   Gutter and page width are the site tokens (--pad, --page-max), so the hero lines up with every section below. */
 .hero {
-  /* Clear space between the floating nav (64 px) and the top of the headline. */
-  --drop: clamp(64px, 10vh, 112px);
-  --frame-ar: 1.7619; /* the stage's fit box (plinth plus tallest prop): 3.7 x 2.1 scene units, see fitBox() */
+  --seesaw: #d6df78;
   position: relative;
   isolation: isolate;
-  overflow: hidden;
-  display: grid;
-  grid-template-rows: minmax(0, 1fr);
-  /* Under the sticky 64 px nav; one screen minus the 32 px ticker, so the fold lands on the meta row, not on the next headline. */
+  overflow: clip;
+  display: flex;
+  flex-direction: column;
   margin-top: -64px;
-  min-height: max(640px, calc(100svh - 32px));
+  min-height: max(670px, calc(100svh - 32px));
+  background: var(--paper);
 }
 
-/* The canvas layer: covers the hero, behind the copy, never takes a click. Its ::before is the pool of light the
-   stage stands in; the scene moves it onto the slot (--sx/--sy). */
 .stage {
   position: absolute;
+  z-index: 2;
   inset: 0;
-  z-index: -1;
   pointer-events: none;
 }
-.stage::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(48% 62% at var(--sx, 75%) var(--sy, 60%), var(--paper-hi) 0%, transparent 70%);
+
+.stage canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
-.layout {
-  position: relative;
+.layout,
+.meta {
   width: 100%;
   max-width: var(--page-max);
   margin-inline: auto;
-  display: grid;
-  grid-template-columns: minmax(0, 46fr) minmax(0, 54fr);
-  /* Top-aligned, not centred: the headline sits at a fixed distance under the nav and never moves when the composer changes. */
-  grid-template-rows: auto auto 1fr;
-  grid-template-areas:
-    "copy slot"
-    "form slot"
-    ". slot";
-  padding: calc(64px + var(--drop)) var(--pad) 64px;
+  padding-inline: var(--pad);
 }
 
-.copy {
-  grid-area: copy;
-  max-width: 700px;
+.layout {
+  flex: 1;
+  padding-top: calc(64px + clamp(80px, 10vh, 108px));
+  padding-bottom: 16px;
 }
+
+.playground {
+  --title-size: clamp(58px, 8.35vw, 128px);
+  position: relative;
+  font-size: var(--title-size);
+}
+
 .title.title {
   margin: 0;
-  /* The prototype's hero size (owner-chosen H1), a step under --fs-h1 so the stage and the composer keep their air (DESIGN.md "Type"). */
-  font: 500 clamp(46px, 7.1vw, 112px) / 0.94 var(--f-display);
-  letter-spacing: -0.045em;
-  max-width: 6.9em;
-  text-wrap: balance;
+  font: 500 1em/0.98 var(--f-display);
+  letter-spacing: -0.06em;
   color: var(--ink);
 }
-.lede.lede {
-  margin: 26px 0 0;
-  max-width: 34em;
-  font-size: clamp(16px, 1.25vw, 18px);
-  line-height: 1.5;
-  letter-spacing: -0.005em;
-  color: var(--muted);
-}
-.composer {
-  grid-area: form;
-  margin-top: 30px;
+
+.line {
+  display: block;
 }
 
-/* The stage frames itself into this box. It is sized by the grid alone, so the canvas never shifts the layout.
-   It reaches up into the top padding, so the stage still starts just under the nav. */
-.slot {
-  grid-area: slot;
+.balance,
+.ending {
   position: relative;
-  margin: calc(8px - var(--drop)) -2vw 0 0;
-  min-height: 320px;
+  display: inline-block;
 }
-/* The size container is absolutely placed, so it is measured after the grid is laid out (a grid item that is its own
-   size container reads 0 for cqh while its row is still being sized). */
-.box {
+
+.pixel {
+  font: 400 0.92em/1 var(--f-pixel);
+  letter-spacing: -0.075em;
+}
+
+.seesawDock {
+  position: absolute;
+  bottom: calc(100% - 0.12em);
+  left: 42%;
+  width: 1.82em;
+  height: 0.91em;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.stillSeesaw,
+.stillVisitor {
   position: absolute;
   inset: 0;
-  container-type: size;
-}
-/* The fit box, sized like `object-fit: contain`. Poster and bubble are placed in its coordinates. */
-.frame {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: min(100cqw, calc(100cqh * var(--frame-ar)));
-  aspect-ratio: var(--frame-ar);
-  translate: -50% -50%;
-  container-type: size;
 }
 
-/* The pre-rendered stage (scripts: harness render of the still frame, 1600 x 1200 with the fit box at 272,300.5 1056 x 599).
-   Shown without JS, before the canvas, and on devices without WebGL or with little power. Fades out under the first frame. */
-.poster {
-  position: absolute;
-  left: -25.7576%;
-  top: -50.1669%;
-  width: 151.515%;
-  height: 200.334%;
-  background: url("/hero/stage-poster.webp") center / 100% 100% no-repeat;
-  transition: opacity 0.5s var(--ease-out);
-}
-:global(html[data-theme="dark"]) .poster {
-  background-image: url("/hero/stage-poster-dark.webp");
-}
-.poster[data-off] {
-  opacity: 0;
+.hero[data-hero-live] :is(.stillSeesaw, .stillVisitor) {
+  visibility: hidden;
 }
 
-/* The pet's speech bubble. The scene moves it over your pet's head every frame; the defaults below match the poster. */
-.bubble {
-  position: absolute;
-  z-index: 2;
-  left: calc(54.5% - 26px);
-  top: 21.2%;
-  --tail: 26px;
-  margin: 0;
-  padding: 10px 14px;
-  border-radius: 16px;
-  background: #ffffff;
-  color: #111216;
-  border: 1px solid rgba(17, 18, 22, 0.1);
-  font: 400 14px/1.35 var(--f-body);
-  letter-spacing: -0.01em;
-  /* One line at normal text sizes; enlarged text wraps inside the stage instead of running off the screen (WCAG 1.4.4). */
-  width: max-content;
-  max-width: calc(100cqw - 20px);
-  pointer-events: none;
-  transform: translateY(calc(-100% - 6px));
-  animation: bubble-in 0.4s var(--ease-out) 1.1s both;
-}
-.bubble::after {
+/* The board's saddle and the riders share the live scene's resting pose. */
+.stillSeesaw::before {
   content: "";
   position: absolute;
-  left: var(--tail);
-  bottom: -6px;
-  width: 11px;
-  height: 11px;
-  background: #ffffff;
-  border-right: 1px solid rgba(17, 18, 22, 0.1);
-  border-bottom: 1px solid rgba(17, 18, 22, 0.1);
-  border-bottom-right-radius: 3px;
-  transform: translateX(-50%) rotate(45deg);
-}
-.say {
-  display: inline-block;
-  animation: say-in 0.28s var(--ease-out) both;
-}
-@keyframes bubble-in {
-  from {
-    opacity: 0;
-  }
-}
-@keyframes say-in {
-  from {
-    opacity: 0;
-  }
+  bottom: 0;
+  left: 44%;
+  width: 12%;
+  height: 17%;
+  background: color-mix(in srgb, var(--ink) 65%, var(--paper));
+  clip-path: polygon(43% 0%, 57% 0%, 100% 100%, 0% 100%);
 }
 
-/* One hairline meta row on the hero floor. */
-.meta {
+.stillSeesaw::after {
+  content: "";
   position: absolute;
-  inset-inline: 0;
-  bottom: 0;
-  max-width: var(--page-max);
-  margin-inline: auto;
-  padding: 0 var(--pad);
+  bottom: 13.5%;
+  width: 100%;
+  height: 7%;
+  border-radius: 999px;
+  background: var(--seesaw);
+  box-shadow: 0 2px 8px #2222;
 }
-.meta > :first-child {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 16px;
-  min-height: 44px;
-  border-top: 1px solid var(--line);
-  font: 400 12px/1.3 var(--f-mono);
-  letter-spacing: 0.02em;
+
+.gold,
+.dip {
+  position: absolute;
+  z-index: 1;
+  bottom: 3%;
+  width: 45%;
+  aspect-ratio: 1;
+  transform: translateX(-50%);
+  background: center / contain no-repeat;
+}
+
+.gold {
+  left: 29%;
+  background-image: url("/pets/clay/hero-gold.webp");
+}
+
+.dip {
+  left: 71%;
+  background-image: url("/pets/clay/hero-dip.webp");
+}
+
+.preview {
+  --visitor-size: 1.16em;
+  position: absolute;
+  z-index: 3;
+  left: calc(100% + 0.16em);
+  bottom: -0.03em;
+  width: var(--visitor-size);
+  height: var(--visitor-size);
+  pointer-events: none;
+}
+
+.preview::before {
+  content: "";
+  position: absolute;
+  inset: auto 18% 11%;
+  height: 10%;
+  background: radial-gradient(ellipse, color-mix(in srgb, var(--ink) 16%, transparent), transparent 72%);
+}
+
+.visitorDock {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.stillVisitor {
+  background: url("/pets/clay/hero-mascot.webp") center / contain no-repeat;
+}
+
+.bubble.bubble {
+  position: absolute;
+  left: 50%;
+  top: calc(100% - 5px);
+  width: max-content;
+  max-width: min(190px, 42vw);
+  padding: 7px 10px;
+  border-radius: 5px;
+  background: var(--ink);
+  color: var(--paper);
+  font: 400 13px/1.35 var(--f-pixel);
+  letter-spacing: 0.012em;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.bubble::before {
+  content: "";
+  position: absolute;
+  left: calc(50% - 4px);
+  top: -4px;
+  width: 8px;
+  height: 8px;
+  background: var(--ink);
+  clip-path: polygon(0% 50%, 50% 50%, 50% 0%, 100% 0%, 100% 100%, 0% 100%);
+}
+
+.under {
+  display: grid;
+  max-width: 850px;
+  gap: 20px;
+  margin-top: clamp(27px, 4.2vh, 54px);
+}
+
+.lede.lede {
+  max-width: 46ch;
+  margin: 0;
+  font-size: clamp(16px, 1.35vw, 20px);
+  line-height: 1.5;
   color: var(--muted);
 }
-.meta :global(.badge) {
-  margin-right: 6px;
+
+.lede strong {
+  font-weight: 500;
+  color: var(--ink);
 }
 
-/* Small laptops: the copy takes a little more than half (the prototype's 52/48). */
-@media (max-width: 1060px) {
-  .layout {
-    grid-template-columns: minmax(0, 52fr) minmax(0, 48fr);
-  }
-  .lede.lede {
-    font-size: 16px;
-  }
-  /* The meta row keeps to one line: the oracle line is in the lede already. */
-  .oracle {
-    display: none;
-  }
+.composer {
+  --sentence-form-width: 850px;
+  min-width: 0;
 }
 
-/* Tablets in portrait: stacked like a phone, so the stage gets the full width and the pets stay big. */
-@media (max-width: 960px) {
+.park {
+  --pixel: clamp(1.65px, 0.38vw, 4px);
+  --props: url("/hero/park-props.png");
+  --ground: calc(3 * var(--pixel));
+  position: relative;
+  color: color-mix(in srgb, var(--ink) 20%, transparent);
+}
+
+:global(html[data-theme="dark"]) .park {
+  --props: url("/hero/park-props-dark.png");
+}
+
+.park::before {
+  content: "";
+  position: absolute;
+  inset: auto 0 var(--ground);
+  height: var(--pixel);
+  background: repeating-linear-gradient(90deg, currentColor 0 var(--pixel), transparent var(--pixel) calc(2 * var(--pixel)));
+}
+
+.parkScene {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  width: min(100%, var(--page-max));
+  height: calc(41 * var(--pixel));
+  margin-inline: auto;
+  padding-inline: var(--pad);
+}
+
+.parkScene::before,
+.parkScene::after {
+  content: "";
+  position: absolute;
+  bottom: calc(var(--ground) + var(--pixel));
+  width: calc(5 * var(--pixel));
+  height: calc(3 * var(--pixel));
+  background: currentColor;
+  clip-path: polygon(0 33%, 20% 33%, 20% 66%, 40% 66%, 40% 0, 60% 0, 60% 66%, 80% 66%, 80% 33%, 100% 33%, 100% 66%, 80% 66%, 80% 100%, 20% 100%, 20% 66%, 0 66%);
+}
+
+.parkScene::before { left: 38%; }
+.parkScene::after { right: 22%; }
+
+.ballCourt, .slideCourt { position: relative; }
+.ballCourt { width: calc(82 * var(--pixel)); }
+.slideCourt { width: calc(86 * var(--pixel)); }
+
+.parkPet, .parkSlide, .parkBall, .parkBlocks {
+  position: absolute;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+}
+
+.parkPet {
+  bottom: calc(2 * var(--pixel));
+  width: calc(40 * var(--pixel));
+  height: calc(40 * var(--pixel));
+  background-image: url("/hero/park-pets.png");
+  background-size: calc(120 * var(--pixel)) calc(40 * var(--pixel));
+}
+
+.runner { left: 0; }
+.keeper { right: 0; background-position-x: calc(-40 * var(--pixel)); }
+.slider { right: 0; background-position-x: calc(-80 * var(--pixel)); }
+
+.parkSlide, .parkBall, .parkBlocks {
+  bottom: 0;
+  height: calc(34 * var(--pixel));
+  background-image: var(--props);
+  background-size: calc(116 * var(--pixel)) calc(34 * var(--pixel));
+}
+
+.parkSlide { left: 0; width: calc(62 * var(--pixel)); }
+.parkBall { left: calc(35 * var(--pixel)); width: calc(12 * var(--pixel)); background-position-x: calc(-104 * var(--pixel)); }
+.parkBlocks { left: 50%; width: calc(40 * var(--pixel)); background-position-x: calc(-64 * var(--pixel)); transform: translateX(-50%); }
+
+.park[data-playing] .runner { animation: park-kick 7s steps(6, end) infinite; }
+.park[data-playing] .parkBall { animation: park-ball 7s steps(7, end) infinite; }
+
+@keyframes park-kick {
+  0%, 68%, 100% { transform: none; }
+  76%, 84% { transform: translate(calc(3 * var(--pixel)), calc(-3 * var(--pixel))); }
+}
+
+@keyframes park-ball {
+  0%, 77%, 100% { transform: none; }
+  88%, 94% { transform: translateX(calc(6 * var(--pixel))); }
+}
+
+.meta p {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font: 400 11.5px/1.4 var(--f-mono);
+  color: var(--muted);
+}
+
+@media (max-width: 1100px) {
   .hero {
-    --drop: clamp(40px, 6vh, 72px);
-  }
-  .stage::before {
-    background: radial-gradient(70% 40% at var(--sx, 50%) var(--sy, 55%), var(--paper-hi) 0%, transparent 70%);
-  }
-  .layout {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(300px, 1fr) auto;
-    grid-template-areas: "copy" "slot" "form";
-  }
-  .title.title {
-    font-size: clamp(56px, 9.4vw, 88px);
-  }
-  .slot {
-    margin: 8px calc(-1 * var(--pad)) 16px;
-  }
-  .composer {
-    margin-top: 0;
+    min-height: max(670px, min(820px, calc(100svh - 32px)));
   }
 }
 
-/* Phones: one column. The stage takes what is left between the type and the composer, so the composer sits at thumb
-   reach. The 36 px meta row lands just under the fold (the prototype drops it), which gives the stage that room. */
-@media (max-width: 720px) {
+@media (max-width: 760px) {
   .hero {
-    grid-template-rows: minmax(0, 1fr) auto;
-    min-height: max(600px, calc(100svh - 32px + 36px));
+    min-height: 0;
   }
-  .stage::before {
-    background: radial-gradient(70% 40% at var(--sx, 50%) var(--sy, 55%), var(--paper-hi) 0%, transparent 70%);
-  }
+
   .layout {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(240px, 1fr) auto;
-    padding: 84px var(--pad) 12px;
+    padding-top: calc(64px + 48px);
+    padding-bottom: 12px;
   }
-  /* Phones: clamp(42px, 12.2vw, 56px), the prototype's phone size (DESIGN.md "Type"): three lines at 360 px. */
+
+  .playground {
+    --title-size: clamp(48px, 12.9vw, 78px);
+  }
+
   .title.title {
-    font-size: clamp(42px, 12.2vw, 56px);
-    max-width: none;
+    line-height: 1.03;
+    letter-spacing: -0.05em;
+    /* Keep the AI perch on the first line when trader wraps onto the next. */
+    text-wrap: wrap;
   }
-  .lede.lede {
-    margin-top: 14px;
-    font-size: 15px;
-    max-width: 30em;
+
+  .pixel {
+    font-size: 0.88em;
   }
-  /* Shifted 28 px down (and 28 px into the composer row, which paints over it): air between the lede and the bubble.
-     Its plinth lip may run under the composer; the pets never do. */
-  .slot {
-    margin: 28px calc(-1 * var(--pad)) -28px;
-    min-height: 240px;
+
+  .seesawDock {
+    bottom: calc(100% - 0.14em);
+    width: 1.66em;
+    height: 0.88em;
   }
-  /* The narrow fit box (fitBox(true): 3.25 wide, target moved -0.15): scale 3.7 / 3.25, then the cast centred. The plinth
-     bleeds past the screen edges; no pet does. */
-  .poster {
-    transform: translateX(2.31cqw) scale(1.1385);
-  }
-  /* Same framing: your pet's head is at 57.4% across and 18.4% down the frame. Held 10 px off the right edge, as the
-     live scene clamps it, so the canvas fades in under the same bubble. */
-  .bubble {
+
+  .preview {
+    --visitor-size: 77px;
     left: auto;
-    right: 10px;
-    top: 18.4%;
-    --tail: calc(100% - 42.6cqw + 10px);
-    font-size: 13px;
-    padding: 8px 12px;
+    top: calc(100% + 8px);
+    right: -0.68em;
+    bottom: auto;
   }
-  .composer {
-    position: relative;
-    z-index: 1;
-    margin-top: 0;
-  }
-  .meta {
-    position: static;
-    padding-bottom: 4px;
-  }
-  .meta > :first-child {
-    border-top: 0;
-    min-height: 32px;
-    font-size: 11px;
-  }
-  .oracle {
-    display: none;
-  }
-}
 
-@media (prefers-reduced-motion: reduce) {
-  .bubble,
-  .say {
-    animation: none;
+  .bubble.bubble {
+    top: 50%;
+    left: auto;
+    right: calc(100% + 6px);
+    transform: translateY(-50%);
   }
-  .poster {
-    transition: none;
+
+  .bubble::before {
+    top: calc(50% - 4px);
+    left: calc(100% - 1px);
+    transform: rotate(90deg);
   }
-}
-:global(html[data-motion="reduce"]) .bubble,
-:global(html[data-motion="reduce"]) .say {
-  animation: none;
+
+  .under {
+    margin-top: 88px;
+    gap: 17px;
+  }
+
+  .lede.lede {
+    font-size: 15px;
+  }
+
+  .meta p {
+    min-height: 38px;
+  }
+
+  .park {
+    --pixel: clamp(1.65px, 0.47vw, 3px);
+  }
+
+  .parkBlocks { display: none; }
 }

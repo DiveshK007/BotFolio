@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { CountUp } from "@/components/motion/CountUp";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { istTime } from "@/lib/bot-record";
 import { fetchStats, SYSTEM_KINDS, USER_ACTIONS, type ActivityStats } from "@/lib/stats";
 
@@ -17,7 +18,6 @@ const HEAD = "font-display text-[clamp(28px,3vw,36px)] font-medium leading-[1.15
 const BODY = "flex min-w-0 flex-col gap-4 md:col-span-8";
 const LIST = "divide-y divide-line border-y border-line";
 const n = (v: number) => v.toLocaleString("en-US");
-const NOT_LIVE_TILES = ["Wallets that created a bot", "User-signed txs", "Active wallets, last 30 days", "Wallets active in 2+ seasons", "Active wallets, last 7 days", "Wallets that signed anything"];
 
 // SPEC §11 user-signed tx metric (#92). Server-rendered from the worker's public GET /stats (#107).
 export default async function StatsPage() {
@@ -32,35 +32,25 @@ export default async function StatsPage() {
               Stats
             </h1>
             <p className="max-w-[64ch] text-[18px] leading-normal text-muted">
-              What happens on QIE mainnet, in two separate piles. <b className="font-medium text-ink">User-signed</b> are actions a person signed with their own
-              wallet. <b className="font-medium text-ink">System</b> are txs our runner and committer send. We never add the two together.
+              Activity on QIE mainnet. <b className="font-medium text-ink">User-signed</b> actions come from people&apos;s wallets.
+              {" "}<b className="font-medium text-ink">System</b> transactions come from BotFolio&apos;s runner and committer.
             </p>
           </div>
         </header>
         {result.kind === "ok" ? (
           <StatsView stats={result.stats} />
         ) : (
-          <section aria-labelledby="status" className={SECTION}>
-            <div className={HEAD}><h2 id="status">{result.kind === "not_live" ? "Stats aren't live yet" : "We couldn't load the stats"}</h2></div>
-            <div className={BODY}>
-              <p className="max-w-[64ch] text-muted">
-                {result.kind === "not_live"
-                  ? "They go live with the contracts on QIE mainnet. Check back soon."
-                  : "The numbers didn't come back. Try again in a minute. Every tx is on QIE mainnet either way."}
-              </p>
-              {result.kind === "not_live" && (
-                // Same tiles as the live view, with no number in them: nothing is counted until the contracts are live.
-                <ul aria-label="Metrics, not live yet" className="grid grid-cols-2 gap-px overflow-hidden rounded-r2 border border-line bg-line sm:grid-cols-3">
-                  {NOT_LIVE_TILES.map(label => (
-                    <li key={label} className="flex flex-col gap-2 bg-surface p-5">
-                      <span className="font-display text-[clamp(24px,3vw,32px)] font-medium leading-none tracking-[-0.02em] text-muted">Not live yet</span>
-                      <span className="text-sm text-muted">{label}</span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          </section>
+          <EmptyState
+            mascot
+            title={result.kind === "not_live" ? "Stats aren't live yet" : "We couldn't load the stats"}
+            action={result.kind === "not_live"
+              ? { href: "#how", label: "See how we count" }
+              : { href: "https://mainnet.qie.digital", label: "Open the QIE explorer" }}
+          >
+            <p>{result.kind === "not_live"
+              ? "They go live with the contracts on QIE mainnet. Check back soon."
+              : "The numbers didn't come back. Try again in a minute. Every transaction is recorded on QIE mainnet."}</p>
+          </EmptyState>
         )}
         <HowWeCount />
       </main>
@@ -70,8 +60,8 @@ export default async function StatsPage() {
 
 function Tile({ value, label }: { value: number; label: string }) {
   return (
-    <div className="flex flex-col gap-2 bg-surface p-5">
-      <CountUp to={value} className="font-display text-[clamp(32px,4vw,48px)] font-medium leading-none tracking-[-0.03em] tabular-nums" />
+    <div className="flex min-w-0 flex-col gap-2 bg-surface p-4 sm:p-5">
+      <CountUp to={value} className="font-display text-[clamp(28px,5vw,48px)] font-medium leading-none tracking-[-0.03em] tabular-nums [overflow-wrap:anywhere]" />
       <span className="text-sm text-muted">{label}</span>
     </div>
   );
@@ -131,7 +121,7 @@ function StatsView({ stats }: { stats: ActivityStats }) {
 function HowWeCount() {
   return (
     <section aria-labelledby="how" className={`${SECTION} text-sm`}>
-      <h2 id="how" className={HEAD}>How we count</h2>
+      <h2 id="how" className={`${HEAD} scroll-mt-[calc(var(--header-h)+16px)]`}>How we count</h2>
       <div className={BODY}>
       <p className="max-w-[64ch] text-muted">
         Every number counts contract events our indexer read from QIE mainnet, so you can recount them from the chain. A user is the wallet each

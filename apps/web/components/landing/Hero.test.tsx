@@ -11,8 +11,8 @@ const html = renderToStaticMarkup(createElement(Hero));
 
 describe("Hero (server render)", () => {
   it("renders the headline, the lede and the oracle wording", () => {
-    expect(html).toMatch(/<h1[^>]*aria-label="Raise an AI trader in one sentence."[^>]*>Raise an AI trader in one sentence.<\/h1>/);
-    expect(html).toContain("$100,000 of play money, zero real money at risk");
+    expect(html).toMatch(/<h1[^>]*aria-label="Raise an AI trader in one sentence\."[^>]*>.*Raise an .*AI.*trader.*one sentence\..*<\/h1>/);
+    expect(html).toContain("<strong>$100,000 of play money</strong>, zero real money at risk");
     expect(html).toContain("settled against QIE&#x27;s official mainnet oracle");
     expect(html).not.toMatch(/trustless|decentrali[sz]ed/i);
   });
@@ -30,21 +30,24 @@ describe("Hero (server render)", () => {
     expect(html).toContain("4 calls a day: 09:00, 13:00, 17:00 and 21:00 IST");
   });
 
-  it("puts no canvas on the server; the aria-hidden poster holds the stage's place", () => {
+  it("renders the aria-hidden clay fallback without a canvas on the server", () => {
     expect(html).not.toContain("<canvas");
-    expect(html).toMatch(/<div class="[^"]*poster[^"]*" aria-hidden="true"><\/div>/);
+    expect(html).toMatch(/<span class="[^"]*seesawDock[^"]*" aria-hidden="true">.*stillSeesaw/);
+    expect(html).toMatch(/<span class="[^"]*preview[^"]*" aria-hidden="true">.*stillVisitor/);
   });
 
   it("gives the pet's line a polite live region with the greeting", () => {
-    expect(html).toMatch(/<p class="[^"]*bubble[^"]*" role="status" aria-live="polite"><span[^>]*>Hi. I watch the prices for you.<\/span><\/p>/);
+    expect(html).toContain('<p class="sr-only" role="status" aria-live="polite">Hi. I watch the prices for you.</p>');
   });
 
   it("labels the house pets as an example", () => {
-    expect(html).toContain('<span class="badge example">Example</span> pets playing on the stage.');
+    expect(html).toMatch(/<div[^>]*data-pixel-park[^>]*aria-hidden="true"/);
+    expect(html).toContain('<span class="badge example">Example</span> House bots at play');
   });
 
   it("holds the copy for the entrance only when JS runs (noscript shows it)", () => {
-    expect(html.match(/data-reveal="pending"/g)?.length).toBeGreaterThanOrEqual(4); // h1, lede, composer, meta
+    expect(html).toMatch(/<h1[^>]* data-reveal="pending"/);
+    expect(html).toMatch(/<div class="[^"]*under[^"]*" data-reveal="pending">/);
     expect(html).toContain("<noscript>");
   });
 });

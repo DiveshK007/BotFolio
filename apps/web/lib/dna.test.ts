@@ -11,6 +11,11 @@ describe("bot DNA", () => {
     expect(dnaTraits("x", "Gold Guru").pal[0]).toBe("#FFC93C");
     expect(dnaTraits("x", "AlphaWolf").acc).toBe("ears");
   });
+  it("renders the legacy ears trait as round side sensors", () => {
+    const svg = dnaSvg({ seed: botSeed(7), hint: "AlphaWolf" });
+    expect(svg.match(/data-part="sensor"/g)).toHaveLength(2);
+    expect(svg).not.toContain("#F2A7BE");
+  });
   it("shows evolution from version 2", () => {
     expect(dnaSvg({ seed: "s", version: 1 })).not.toContain('data-part="evo"');
     expect(dnaSvg({ seed: "s", version: 2 })).toContain(">v2<");

@@ -121,20 +121,16 @@ export function MeView({ data, ctx, now, onReload }: { data: MeData; ctx: OwnerC
   }
   if (data.kind === "no_bot") {
     return (
-      <EmptyState title="Your bot lives here once you make one." action={{ href: "/create", label: "Make my bot" }} link={{ href: "/leaderboards", label: "See the leaderboards" }}>
+      <EmptyState mascot title="Your bot lives here once you make one." action={{ href: "/create", label: "Make my bot" }}>
         <p>Describe it in one sentence. It takes about 30 seconds and zero real money is at risk.</p>
       </EmptyState>
     );
   }
   if (data.kind === "not_indexed") {
     return (
-      <section role="status" className={CARD}>
-        <h2 className={SECTION_TITLE}>Bot #{data.botId} is on QIE</h2>
-        <p className="text-muted">Its page shows up here within a minute, once we&apos;ve read it from the chain.</p>
-        <button type="button" onClick={onReload} className={`${TEXT_ACTION} self-start`}>
-          Check again
-        </button>
-      </section>
+      <EmptyState mascot role="status" title={`Bot #${data.botId} is on QIE`} action={{ onClick: onReload, label: "Check again" }}>
+        <p>Its page shows up here within a minute, once we&apos;ve read it from the chain.</p>
+      </EmptyState>
     );
   }
 
@@ -256,11 +252,9 @@ export function MeScreen() {
 
   if (!config) {
     return (
-      <div className="flex flex-col gap-4">
-        <h1 className={PAGE_TITLE}>Your bot</h1>
-        <NotLive>BotFolio&apos;s contracts and relayer aren&apos;t connected to this site yet.</NotLive>
-        <Link href="/leaderboards" className={`${TEXT_ACTION} self-start`}>See the leaderboards</Link>
-      </div>
+      <EmptyState mascot heading="h1" title="Your bot" action={{ href: "/leaderboards", label: "See the leaderboards" }}>
+        <p>BotFolio&apos;s contracts and relayer aren&apos;t connected to this site yet.</p>
+      </EmptyState>
     );
   }
   if (!session) {

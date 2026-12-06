@@ -20,11 +20,11 @@ const bots: Racer[] = [
   { id: 1, name: "Calm", ret: 1.85, vol: 0.12, lines: ["Rebalanced. Boring. Correct.", "Rebalanced. Boring. Correct."] },
 ];
 
-it("example mode: labelled EXAMPLE, ranked, with the call button and simulation note", () => {
+it("example mode: labelled EXAMPLE, ranked, with the call button and starting balance", () => {
   const html = renderToStaticMarkup(createElement(Arena, { initial: bots, btcSeries: [], btcRound: "1", status: "example" }));
   expect(html).toContain("EXAMPLE SIMULATION");
-  expect(html).toContain("Example: moves simulated");
-  expect(html).toContain("Moves are simulated until the app is live.");
+  expect(html).toContain("Standings");
+  expect(html).toContain("Starting balance <b>$100,000</b>");
   expect(html).toContain("Run a call now");
   expect(html.indexOf("Sim Bot")).toBeLessThan(html.indexOf("Calm"));
   expect(html.indexOf("Calm")).toBeLessThan(html.indexOf("Dave"));
@@ -55,18 +55,13 @@ it("keeps the banned words out of both modes", () => {
   }
 });
 
-it("example footer describes the vertical axis (above = up), never the old horizontal one", () => {
-  const html = renderToStaticMarkup(createElement(Arena, { initial: bots, btcSeries: [], btcRound: "1", status: "example" }));
-  expect(html).not.toContain("Right of it");
-  expect(html).toContain("Above it = up this season.");
-});
-
 it("crowns the same human bot the ranking shows first when returns tie", () => {
   const tie = (id: string): Racer => ({ id, name: `Tie ${id}`, ret: 2, vol: 0, lines: ["x", "x"] });
   const html = renderToStaticMarkup(createElement(Arena, { initial: [tie("b"), tie("a")], btcSeries: [], btcRound: "1", status: "live" }));
-  const crown = html.indexOf('class="crown"');
-  expect(html.indexOf("Tie a")).toBeLessThan(crown);
-  expect(crown).toBeLessThan(html.indexOf("Tie b"));
+  const list = html.slice(html.indexOf("<ol"), html.indexOf("</ol>"));
+  const crown = list.indexOf('class="crown"');
+  expect(list.indexOf("Tie a")).toBeLessThan(crown);
+  expect(crown).toBeLessThan(list.indexOf("Tie b"));
 });
 
 it("live with nothing loaded: no LIVE badge and no settled claim, only the note", () => {

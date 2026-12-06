@@ -4,6 +4,7 @@ import Link from "next/link";
 import { motion } from "framer-motion";
 import { useEffect, useState, type KeyboardEvent, type ReactNode } from "react";
 import { ErrorNote } from "@/components/create/controls";
+import { ClayPet } from "@/components/site/ClayPet";
 import { getWorkerUrl } from "@/lib/config";
 import { DUR, EASE_OUT } from "@/components/motion/tokens";
 import { useMotionOK } from "@/components/motion/useMotionOK";
@@ -255,24 +256,32 @@ function Row({ entry, metric, detail }: { entry: BoardEntry; metric: ReactNode; 
     <motion.li
       layout
       transition={motionOK ? { duration: DUR.base, ease: EASE_OUT } : { duration: 0 }}
-      className="border-t border-line first:border-t-0"
+      className="border-t border-line bg-surface first:border-t-0"
     >
       <Link
         href={`/bot/${entry.botId}`}
         data-cursor="Open bot"
-        className="grid min-h-14 grid-cols-[48px_minmax(0,1fr)_auto] items-center gap-3 px-4 py-3 text-ink no-underline transition-colors hover:bg-surface-2 sm:grid-cols-[64px_minmax(0,1fr)_200px] sm:gap-4"
+        className="grid min-h-14 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 px-3 py-3 text-ink no-underline transition-colors hover:bg-surface-2 sm:grid-cols-[64px_minmax(0,1fr)_200px] sm:gap-4 sm:px-4"
       >
-        <span className="font-mono text-sm tabular-nums">
+        <span className="min-w-6 font-mono text-xs tabular-nums sm:text-sm">
           {entry.rank === null ? <span className="sr-only">Unranked</span> : `#${entry.rank}`}
         </span>
-        <span className="flex min-w-0 flex-col gap-0.5">
-          <b title={entry.name} className="line-clamp-2 break-words font-medium sm:line-clamp-none sm:truncate">{entry.name}</b>
-          <span className="flex min-w-0 flex-wrap items-center gap-1.5 text-xs text-muted">
-            {entry.isHouse && <span className="rounded-r1 border border-line px-1.5 font-mono text-[11px] uppercase tracking-[0.06em]">House</span>}
-            {entry.rank === 1 && <span className="whitespace-nowrap rounded-r1 border border-line-2 px-1.5 font-mono text-[11px] uppercase tracking-[0.06em] text-ink">Top human-raised bot</span>}
-            {!entry.isHouse && entry.ownerQieName && <span title={entry.ownerQieName} className="truncate">{entry.ownerQieName}</span>}
+        <span className="flex min-w-0 items-center gap-2 sm:gap-3">
+          <ClayPet bot={{ id: entry.botId, name: entry.name, dnaSeed: entry.dnaSeed }} size={36} />
+          <span className="flex min-w-0 flex-col gap-0.5">
+            <b title={entry.name} className="line-clamp-2 break-words font-medium sm:line-clamp-none sm:truncate">{entry.name}</b>
+            <span className="flex min-w-0 flex-wrap items-center gap-1.5 text-xs text-muted">
+              {entry.isHouse && <span className="rounded-r1 border border-line px-1.5 font-mono text-[11px] uppercase tracking-[0.06em]">House</span>}
+              {entry.rank === 1 && (
+                <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-ink">
+                  <span aria-hidden="true" className="size-1.5 rounded-full bg-accent-ink" />
+                  <span className="sr-only sm:not-sr-only">Top human-raised bot</span>
+                </span>
+              )}
+              {!entry.isHouse && entry.ownerQieName && <span title={entry.ownerQieName} className="truncate">{entry.ownerQieName}</span>}
+            </span>
+            <span className="text-xs text-muted [overflow-wrap:anywhere]">{detail}</span>
           </span>
-          <span className="text-xs text-muted">{detail}</span>
         </span>
         <span className="whitespace-nowrap text-right text-base font-medium tabular-nums sm:text-lg">{metric}</span>
       </Link>

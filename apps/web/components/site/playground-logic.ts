@@ -2,7 +2,13 @@
  * Pure maths for the arena playground (Playground.tsx): the shared scale, ledge signs, props, the idle scheduler, call
  * moves and bubble placement. No React, no DOM, no Math.random, no Date: server and client agree and tests can seed.
  */
-import { dnaHash, type DnaMood } from "@/lib/dna";
+import { botSeed, dnaHash, type DnaMood } from "@/lib/dna";
+
+/** Same identity that DnaBot reads from the public bot or the example fixture. */
+export function arenaIdentity(row: { id: string; name: string; dnaSeed?: string | null; personaText?: string }) {
+  const seed = row.dnaSeed || (/^\d+$/.test(row.id) ? botSeed(row.id) : row.id);
+  return { seed, hint: `${row.name} ${row.personaText ?? ""}` };
+}
 
 /** One shared scale for every bot: ±15% (percent of the $100,000 start). Positions clamp to it; values never do. */
 export const SCALE = 15;

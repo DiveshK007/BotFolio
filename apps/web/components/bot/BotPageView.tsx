@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { CountUp } from "@/components/motion/CountUp";
 import { CARD, CHIP, GHOST, SECTION_TITLE } from "@/components/create/controls";
-import { DnaBot } from "@/components/site/DnaBot";
+import { ClayPet } from "@/components/site/ClayPet";
 import { FactorBar } from "./FactorBar";
 import { ExplorerLink } from "@/components/ui/ExplorerLink";
 import { Money } from "@/components/ui/Money";
@@ -139,7 +139,7 @@ export function BotPageView({
         <section aria-label="Bot" className={CARD}>
           <div className="flex items-center gap-4">
             <span aria-hidden="true" className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-r2 border border-line bg-surface-2">
-              <DnaBot size={56} idle seed={bot.dna_seed || botSeed(bot.id)} hint={`${bot.name} ${bot.persona}`} />
+              <ClayPet size={56} idle seed={bot.dna_seed || botSeed(bot.id)} hint={`${bot.name} ${bot.persona}`} version={latest?.version ?? 1} />
             </span>
             <div className="min-w-0">
               <h1 className="font-display text-[28px] font-medium leading-[1.15] tracking-[-0.02em] [overflow-wrap:anywhere]">

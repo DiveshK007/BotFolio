@@ -3,7 +3,7 @@
 .form {
   display: flex;
   flex-direction: column;
-  max-width: 560px;
+  max-width: var(--sentence-form-width, 560px);
 }
 .sr {
   position: absolute;
@@ -17,6 +17,7 @@
 .field {
   display: flex;
   align-items: center;
+  max-width: 560px;
   height: 60px;
   padding: 6px 6px 6px 22px;
   border-radius: 999px;

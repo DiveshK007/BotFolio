@@ -75,20 +75,17 @@ describe("Playground (server render)", () => {
 
   it("places each ledge at its clamped return and shows the real value with the off-scale cue", () => {
     const html = render([row({ id: "1", name: "Rocket", ret: 18.2 }), row({ id: "2", name: "Calm", ret: 1.85 }), row({ id: "3", name: "Sunk", ret: -16 })]);
-    expect(html).toMatch(/--r:15\.00;--ra:15\.00/);
-    expect(html).toMatch(/--r:1\.85;--ra:1\.85/);
-    expect(html).toMatch(/--r:-15\.00;--ra:15\.00/);
+    expect(html).toContain("--top:0.00%");
+    expect(html).toContain("--top:43.83%");
+    expect(html).toContain("--top:100.00%");
     expect(html).toContain("+18.20%");
     expect(html).toContain("beyond +15%");
     expect(html).toContain("beyond −15%");
   });
 
-  it("starts deep losers asleep (eyes shut, z's) and the rest standing", () => {
+  it("renders a pet slot for every racer, including deep losers", () => {
     const html = render(FIVE);
-    expect(html.match(/data-sleep="1"/g)).toHaveLength(1);
-    // Sleep follows the mood too: a deep loser that is not sad stands.
-    expect(render([row({ id: "7", name: "AlphaWolf", ret: -12.4, mood: "proud" })])).not.toContain('data-sleep="1"');
-    expect(html).toContain('data-j="rig" transform="translate(0 0.00)"'); // a standing pet
+    expect(html.match(/data-pet-slot=/g)).toHaveLength(FIVE.length);
   });
 
   it("shows the call bubble text and the thinking state in the list for screen readers", () => {
@@ -101,16 +98,15 @@ describe("Playground (server render)", () => {
     expect(html).toContain("−0.31 points");
   });
 
-  it("example mode reserves each row's reason line before any call (no layout shift on phone); live mode does not", () => {
+  it("reserves space for each example racer’s first reason line", () => {
     const html = render(FIVE, "example");
-    expect(listOf(html).match(/aria-hidden="true">No call yet</g)).toHaveLength(FIVE.length);
-    expect(render(FIVE, "live")).not.toContain("No call yet");
+    expect(listOf(html).match(/<p class="[^"]*said[^"]*" aria-hidden="true"><\/p>/g)).toHaveLength(FIVE.length);
+    expect(listOf(render(FIVE, "live"))).not.toMatch(/<p class="[^"]*said/);
   });
 
-  it("example mode labels the simulation and shows the summary after a call", () => {
-    expect(render(FIVE, "example")).toContain("Example: moves simulated");
-    expect(render(FIVE, "example")).toContain("Moves are simulated until the app is live.");
+  it("example mode shows the summary after a call", () => {
     const sum = "Call 1: 2 up, 1 down, 1 flat. Biggest move: AlphaWolf, +1.55 pts.";
+    expect(render(FIVE, "example")).not.toContain("Call 1:");
     expect(render(FIVE, "example", { summary: sum })).toContain(sum);
   });
 

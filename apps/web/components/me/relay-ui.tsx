@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import type { Hex } from "viem";
-import { CARD, ErrorNote, GHOST, PrimaryButton, SECTION_TITLE, TEXT_ACTION } from "@/components/create/controls";
+import { CARD, ErrorNote, GHOST, PrimaryButton, TEXT_ACTION } from "@/components/create/controls";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { ExplorerLink } from "@/components/ui/ExplorerLink";
 import type { OwnerConfig } from "@/lib/config";
 import { FlowError, userMessage } from "@/lib/errors";
@@ -117,19 +118,25 @@ export type Wallets = Record<SignInKind, Wallet>;
  * Sign-in for the owner screens: passkey (Privy) and/or Connect QIE Wallet, whichever this device has. The session
  * lands in the wallet store, so useSession() picks it up. Each button calls signIn() inside the tap (iOS WebAuthn).
  */
-export function SignInCard({ why, wallets: given }: { why: string; wallets?: Wallets }) {
+export function SignInCard({
+  why,
+  wallets: given,
+  unavailableAction = { href: "/leaderboards", label: "See the leaderboards" },
+  children,
+}: {
+  why: string;
+  wallets?: Wallets;
+  unavailableAction?: { href: string; label: string };
+  children?: ReactNode;
+}) {
   const [wallets] = useState<Wallets>(() => given ?? { passkey: getWallet(), qie: getQieWallet() });
   const [busy, setBusy] = useState<SignInKind | null>(null);
   const [error, setError] = useState<string | null>(null);
   if (!wallets.passkey.available && !wallets.qie.available) {
     return (
-      <section role="status" className={CARD}>
-        <h2 className={SECTION_TITLE}>Sign-in isn&apos;t live yet</h2>
-        <p className="text-sm">Sign-in isn&apos;t switched on on this site yet. Every bot&apos;s public page still works.</p>
-        <Link href="/leaderboards" className={`${TEXT_ACTION} self-start`}>
-          See the leaderboards
-        </Link>
-      </section>
+      <EmptyState mascot role="status" title="Sign-in isn't live yet" action={unavailableAction}>
+        <p>Sign-in isn&apos;t switched on on this site yet. Every bot&apos;s public page still works.</p>
+      </EmptyState>
     );
   }
   function signIn(kind: SignInKind) {
@@ -155,6 +162,7 @@ export function SignInCard({ why, wallets: given }: { why: string; wallets?: Wal
       )}
       <p className="text-center text-xs text-muted">No seed phrase, no gas. You never pay.</p>
       {error && <ErrorNote>{error}</ErrorNote>}
+      {children}
     </section>
   );
 }

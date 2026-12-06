@@ -173,19 +173,22 @@ function antenna(kind: string, top: number, c2: string, lite: string, b: string)
   } as Record<string, string>)[kind];
   return `<g data-part="antenna">${s}</g>`;
 }
-/** Accessories in front of the body (ears go behind it, see dnaSvg). Clip-based ones wrap the silhouette exactly. */
+/** Accessories in front of the body, with the side sensors behind it. Clip-based ones wrap the silhouette exactly. */
 function accessory(kind: string, g: Geo, eyeKind: string, c: string, c2: string, deep: string, b: string): string {
   const top = g.top, [tx, ty] = g.tr, cyc = eyeKind === 'cyclops';
   const ring = (x: number, r: number) => `<circle cx="${n(x)}" cy="${g.ey}" r="${n(r)}"/>`;
   const gr = cyc ? g.ry * 1.42 + 3.6 : g.ry + 3.4;
   const gl = (x: number) => `M${n(x + gr * .2)} ${n(g.ey + gr * .62)}L${n(x + gr * .62)} ${n(g.ey + gr * .2)}`;
-  const earL = (s: 1 | -1) => { const x = (d: number) => 60 + s * (g.hw - d); return `<path d="M${x(-4)} ${top + 22}L${x(-2)} ${top - 8}Q${x(-1)} ${top - 12} ${x(3)} ${top - 9}L${x(22)} ${top + 10}Z" fill="${c2}" stroke="${c2}" stroke-width="4" stroke-linejoin="round"/><path d="M${x(1)} ${top + 12}L${x(1)} ${top - 3}L${x(13)} ${top + 9}Z" fill="#F2A7BE" opacity=".7" stroke="#F2A7BE" stroke-opacity=".7" stroke-width="2" stroke-linejoin="round"/><path d="M${x(0)} ${top + 9}L${x(0)} ${top}L${x(7)} ${top + 7}Z" fill="#C8507F" opacity=".35"/><path d="M${x(-3)} ${top + 6}L${x(-1.6)} ${top - 7}" stroke="${mix(c, '#FFFFFF', .5)}" stroke-opacity=".6" stroke-width="1.2" stroke-linecap="round"/>`; };
+  const sensor = (side: 1 | -1) => {
+    const x = 60 + side * Math.min(g.ew + 1, 53), y = g.ey - 10;
+    return `<g data-part="sensor"><ellipse cx="${x}" cy="${y}" rx="6.5" ry="9.5" fill="${mix(c, c2, .42)}"/><ellipse cx="${x + side * 2}" cy="${y}" rx="4" ry="6.5" fill="${mix(c, '#F4E4D2', .36)}"/></g>`;
+  };
   // A point on the headband's cubic, nudged up so the highlight rides its top edge.
   const bz = (t: number) => { const u = 1 - t, x0 = 60 - g.ew + 1, x1 = 60 + g.ew - 1, y0 = g.ey - 4, y1 = top - 14; return `${n(u * u * u * x0 + 3 * u * t * (u * x0 + t * x1) + t * t * t * x1)} ${n((u * u * u + t * t * t) * y0 + 3 * u * t * y1 - 1.1)}`; };
   const cup = (x: number) => `<rect x="${x - 6.5}" y="${g.ey - 13}" width="13" height="24" rx="6.5" fill="#2C3156"/><rect x="${x - 3.8}" y="${g.ey - 8}" width="7.6" height="14" rx="3.8" fill="${c}" opacity=".85"/><path d="M${x - 2} ${g.ey - 6}v6" stroke="#FFFFFF" stroke-opacity=".55" stroke-width="1.2" stroke-linecap="round"/>`;
   const a = ({
     chain: `<path d="M${60 - g.hw * .9} 91Q60 103 ${60 + g.hw * .9} 91" fill="none" stroke="#B9800F" stroke-width="2.4" stroke-dasharray=".1 3.6" stroke-linecap="round"/><path d="M${60 - g.hw * .9} 90.4Q60 102.4 ${60 + g.hw * .9} 90.4" fill="none" stroke="#FFE7A0" stroke-width="1" stroke-dasharray=".1 3.6" stroke-linecap="round"/><path d="M60 95L64.5 100L60 105L55.5 100Z" fill="#FFC93C" stroke="#E0A22A" stroke-width="1.2" stroke-linejoin="round"/><path d="M60 100L64.5 100L60 105Z" fill="#E39A2B" opacity=".6"/><path d="M58.6 99.2L60 97.6" stroke="#FFF4D0" stroke-width="1.2" stroke-linecap="round"/>`,
-    ears: earL(-1) + earL(1),
+    ears: sensor(-1) + sensor(1),
     headphones: `<path d="M${60 - g.ew + 1} ${g.ey - 4}C${60 - g.ew + 1} ${top - 14} ${60 + g.ew - 1} ${top - 14} ${60 + g.ew - 1} ${g.ey - 4}" fill="none" stroke="#2C3156" stroke-width="4.4" stroke-linecap="round"/><path d="M${[.14, .24, .34, .44].map(bz).join('L')}" fill="none" stroke="#6E77A8" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>${cup(60 - g.ew + .5)}${cup(60 + g.ew - .5)}`,
     glasses: `<g fill="#FFFFFF" fill-opacity=".12" stroke="#262A48" stroke-width="2.2">${cyc ? ring(60, gr) : ring(60 - g.sp, gr) + ring(60 + g.sp, gr)}</g>${cyc ? '' : `<path d="M${n(60 - g.sp + gr)} ${g.ey - 1}Q60 ${g.ey - 4} ${n(60 + g.sp - gr)} ${g.ey - 1}" fill="none" stroke="#262A48" stroke-width="2.2"/>`}<path d="${cyc ? gl(60) : gl(60 - g.sp) + gl(60 + g.sp)}" stroke="#FFFFFF" stroke-opacity=".7" stroke-width="1.6" stroke-linecap="round"/>`,
     bow: `<g transform="rotate(18 ${tx} ${ty})"><path d="M${tx - 1} ${ty + 1}L${tx - 5} ${ty + 9}L${tx - 1.5} ${ty + 8}L${tx + .5} ${ty + 10}L${tx + 1.5} ${ty + 1}Z" fill="#D9557F"/><path d="M${tx} ${ty}C${tx - 6} ${ty - 9} ${tx - 15} ${ty - 7} ${tx - 13} ${ty + 1}C${tx - 12} ${ty + 7} ${tx - 5} ${ty + 4} ${tx} ${ty}Z" fill="#F57FA8"/><path d="M${tx} ${ty}C${tx + 6} ${ty - 9} ${tx + 15} ${ty - 7} ${tx + 13} ${ty + 1}C${tx + 12} ${ty + 7} ${tx + 5} ${ty + 4} ${tx} ${ty}Z" fill="#F57FA8"/><path d="M${tx - 3} ${ty}Q${tx - 7} ${ty - 1} ${tx - 9} ${ty + 2}M${tx + 3} ${ty}Q${tx + 7} ${ty - 1} ${tx + 9} ${ty + 2}" fill="none" stroke="#C8507F" stroke-opacity=".6" stroke-width="1" stroke-linecap="round"/><circle cx="${tx}" cy="${ty}" r="3.6" fill="#D9557F"/><circle cx="${tx - 1}" cy="${ty - 1.2}" r="1.1" fill="#FFFFFF" opacity=".5"/><path d="M${tx - 10} ${ty - 3}Q${tx - 7} ${ty - 5.5} ${tx - 4} ${ty - 3.5}" fill="none" stroke="#FFFFFF" stroke-opacity=".5" stroke-width="1.3" stroke-linecap="round"/></g>`,
@@ -229,10 +232,10 @@ export function dnaSvg({ seed = 'botfolio', hint = '', version = 1, mood: moodIn
   const [dx, dy] = [Math.min(g.tr[0] - 2, 96), g.tr[1] - 16];
   const dots = mood === 'think' ? `<g data-part="dots" fill="#8790B4"><circle class="dot d1" cx="${dx}" cy="${dy + 4}" r="2.2"/><circle class="dot d2" cx="${dx + 7}" cy="${dy}" r="2.6"/><circle class="dot d3" cx="${dx + 15}" cy="${dy - 5}" r="3"/></g>` : '';
   const zzz = mood === 'sleep' ? `<g data-part="zzz" fill="none" stroke="#8790B4" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path class="z" d="M${dx} ${dy + 4}h6l-6 6h6"/><path class="z z2" d="M${dx + 9} ${dy - 6}h4.5l-4.5 4.5h4.5"/></g>` : '';
-  const ears = t.acc === 'ears', phones = t.acc === 'headphones';
+  const sensors = t.acc === 'ears', phones = t.acc === 'headphones';
   // Side knobs: a lit cylinder with a highlight; one <g> each so the born intro pops them round their own centre.
   const nub = (x: number) => `<g><rect x="${x}" y="${g.ey - 7}" width="9" height="14" rx="4.5" fill="url(#${b}-n)"/><path d="M${x + 2.6} ${g.ey - 3.4}v5" stroke="${lite}" stroke-opacity=".7" stroke-width="1.3" stroke-linecap="round"/></g>`;
-  const earNubs = phones ? '' : `<g data-part="ear">${nub(60 - g.ew - 4)}${nub(60 + g.ew - 5)}</g>`;
+  const earNubs = phones || sensors ? '' : `<g data-part="ear">${nub(60 - g.ew - 4)}${nub(60 + g.ew - 5)}</g>`;
   // Arm in its own frame (rotated 30deg round its centre): mitten, a thumb bump toward the body, a lit edge.
   const arm = (side: 'l' | 'r') => `<g transform="translate(${side === 'l' ? g.arm[0] : 120 - g.arm[0]} ${g.arm[1]})${side === 'r' ? ' scale(-1 1)' : ''}"><g data-part="arm" class="arm a${side}"><g transform="rotate(30 -4.6 6.4)"><ellipse cx="-.2" cy="10" rx="2.3" ry="2.6" fill="url(#${b}-a)" stroke="${deep}" stroke-opacity=".3" stroke-width=".6"/><ellipse cx="-4.6" cy="6.4" rx="5.4" ry="7" fill="url(#${b}-a)"/><path d="M-8.8 6Q-9 1.6 -5.6 .2" fill="none" stroke="${lite}" stroke-opacity=".7" stroke-width="1.3" stroke-linecap="round"/></g></g></g>`;
   // Foot: contact shadow, the toe, a darker sole, a top highlight.
@@ -267,7 +270,7 @@ export function dnaSvg({ seed = 'botfolio', hint = '', version = 1, mood: moodIn
     <g class="rig"><g class="pose">
     ${earNubs}
     ${antenna(t.ant, g.top, c2, lite, b)}
-    ${ears ? accessory('ears', g, t.eyes, c, c2, deep, b) : ''}
+    ${sensors ? accessory('ears', g, t.eyes, c, c2, deep, b) : ''}
     <g data-part="body">
       <g fill="url(#${b}-b)" stroke="${c2}" stroke-opacity=".35" stroke-width="1">${g.shape}</g>
       <g clip-path="url(#${b})">${bodyPattern(t.pat, lite)}<ellipse cx="60" cy="110" rx="56" ry="22" fill="url(#${b}-d)"/><ellipse cx="108" cy="84" rx="26" ry="46" fill="url(#${b}-d)"/>${seam}<g fill="none" stroke="url(#${b}-l)" stroke-width="6">${g.shape}</g></g>
@@ -279,7 +282,7 @@ export function dnaSvg({ seed = 'botfolio', hint = '', version = 1, mood: moodIn
     <g data-part="face">
       ${cheeks}${eyes(t.eyes, mood, g, P)}${brows(mood, t.eyes, g, P)}${mouth(mood, g, P)}${spark}
     </g>
-    ${ears ? '' : accessory(t.acc, g, t.eyes, c, c2, deep, b)}
+    ${sensors ? '' : accessory(t.acc, g, t.eyes, c, c2, deep, b)}
     </g></g>
     ${dots}${zzz}
     ${evoBadge}

@@ -101,10 +101,16 @@ function patchMood(el: HTMLElement, svgHtml: string) {
 }
 
 type BotLike = { id: number | string; name?: string; personaText?: string; dnaSeed?: string | null };
-export function DnaBot({ bot, configHash, seed, hint, version = 1, mood = "smile", size = 40, className, assemble, idle = false, hop }:
-  { bot?: BotLike; configHash?: string; seed?: string; hint?: string; version?: number; mood?: DnaMood; size?: number; className?: string; assemble?: boolean; idle?: boolean; hop?: number }) {
+export type DnaBotProps = { bot?: BotLike; configHash?: string; seed?: string; hint?: string; version?: number; mood?: DnaMood; size?: number; className?: string; assemble?: boolean; idle?: boolean; hop?: number };
+
+export function dnaBotIdentity(bot?: BotLike, seed?: string, hint?: string) {
+  if (bot) return { seed: bot.dnaSeed || (typeof bot.id === "string" && !/^\d+$/.test(bot.id) ? bot.id : botSeed(bot.id)), hint: `${bot.name ?? ""} ${bot.personaText ?? ""}` };
+  return { seed: seed ?? "botfolio", hint: hint ?? "botfolio mascot" };
+}
+
+export function DnaBot({ bot, configHash, seed, hint, version = 1, mood = "smile", size = 40, className, assemble, idle = false, hop }: DnaBotProps) {
   const ref = useRef<HTMLSpanElement>(null);
-  const d = bot ? { seed: bot.dnaSeed || (typeof bot.id === "string" && !/^\d+$/.test(bot.id) ? bot.id : botSeed(bot.id)), hint: `${bot.name ?? ""} ${bot.personaText ?? ""}` } : { seed: seed ?? "botfolio", hint: hint ?? "botfolio mascot" };
+  const d = dnaBotIdentity(bot, seed, hint);
   void configHash;
   const uid = useId().replace(/[^a-zA-Z0-9_]/g, "");
   // `mood` is left out of the deps on purpose: a mood-only change is patched into the existing svg by the effect below.

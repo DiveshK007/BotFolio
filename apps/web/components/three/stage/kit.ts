@@ -1,4 +1,4 @@
-// Shared building blocks of the hero stage: toy materials, the soft contact shadow, the eye dome, mesh merging.
+// Shared building blocks of the stages: toy materials, soft contact shadows, and mesh merging.
 // One kit per stage instance (never module-level), so a StrictMode remount gets fresh GPU objects and disposes its own.
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
@@ -39,12 +39,12 @@ export const mesh = (g: THREE.BufferGeometry, m: THREE.Material, cast = true) =>
   return o;
 };
 
-function canvasTexture(size: number, paint: (g: CanvasRenderingContext2D) => void, srgb = true) {
+function canvasTexture(size: number, paint: (g: CanvasRenderingContext2D) => void) {
   const c = document.createElement("canvas");
   c.width = c.height = size;
   paint(c.getContext("2d")!);
   const t = new THREE.CanvasTexture(c);
-  if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+  t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }
 
@@ -60,25 +60,7 @@ export function createKit() {
     g.fillRect(0, 0, 128, 128);
   });
   const blobGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
-  const cheekTex = canvasTexture(
-    64,
-    (g) => {
-      const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-      gr.addColorStop(0, "rgba(255,255,255,1)");
-      gr.addColorStop(0.55, "rgba(255,255,255,.55)");
-      gr.addColorStop(1, "rgba(255,255,255,0)");
-      g.fillStyle = gr;
-      g.fillRect(0, 0, 64, 64);
-    },
-    false,
-  );
-  // Front-facing dome with planar UVs, so a painted eye maps flat onto it.
-  const eyeGeo = new THREE.SphereGeometry(1, 40, 28);
-  {
-    const p = eyeGeo.attributes.position, uv = eyeGeo.attributes.uv;
-    for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) * 0.5 + 0.5, p.getY(i) * 0.5 + 0.5);
-  }
-  const shared = new Set<object>([blobTex, blobGeo, cheekTex, eyeGeo]);
+  const shared = new Set<object>([blobTex, blobGeo]);
 
   /** A contact shadow: its own material, since each fades on its own as a pet lifts off. */
   function blob(w: number, d: number, opacity = 0.32) {
@@ -90,44 +72,8 @@ export function createKit() {
     return m;
   }
 
-  /** A painted glossy eye: dark eyeball, iris ring, lid shadow and two catchlights. Its offset moves the iris. */
-  function eyeTexture(c: string, c2: string) {
-    const t = canvasTexture(256, (g) => {
-      const bg = g.createLinearGradient(0, 0, 0, 256);
-      bg.addColorStop(0, "#0B0C1C");
-      bg.addColorStop(0.6, mix("#101226", c2, 0.25));
-      bg.addColorStop(1, mix("#101226", c, 0.55));
-      g.fillStyle = bg;
-      g.fillRect(0, 0, 256, 256);
-      const ir = g.createRadialGradient(128, 142, 0, 128, 142, 92);
-      ir.addColorStop(0.5, "#05060F");
-      ir.addColorStop(0.62, mix(c, "#FFFFFF", 0.25));
-      ir.addColorStop(0.86, mix(c2, "#101226", 0.3));
-      ir.addColorStop(1, "rgba(16,18,38,0)");
-      g.fillStyle = ir;
-      g.beginPath();
-      g.arc(128, 142, 92, 0, Math.PI * 2);
-      g.fill();
-      const lid = g.createLinearGradient(0, 0, 0, 120);
-      lid.addColorStop(0, "rgba(3,4,12,.75)");
-      lid.addColorStop(1, "rgba(3,4,12,0)");
-      g.fillStyle = lid;
-      g.fillRect(0, 0, 256, 120);
-      g.fillStyle = "#FFFFFF";
-      g.beginPath();
-      g.ellipse(90, 88, 34, 28, -0.3, 0, Math.PI * 2);
-      g.fill();
-      g.globalAlpha = 0.9;
-      g.beginPath();
-      g.arc(170, 168, 13, 0, Math.PI * 2);
-      g.fill();
-    });
-    t.anisotropy = 4;
-    return t;
-  }
-
   return {
-    blobTex, blobGeo, cheekTex, eyeGeo, blob, eyeTexture,
+    blob,
     isShared: (o: object) => shared.has(o),
     dispose: () => shared.forEach((o) => (o as { dispose(): void }).dispose()),
   };

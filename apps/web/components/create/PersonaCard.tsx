@@ -1,4 +1,4 @@
-import { DnaBot } from "@/components/site/DnaBot";
+import { ClayPet } from "@/components/site/ClayPet";
 import type { Persona } from "@/lib/persona";
 import { CARD, SECTION_TITLE } from "./controls";
 
@@ -11,7 +11,7 @@ export function PersonaCard({ persona, dnaSeed }: { persona: Persona; dnaSeed?: 
     <section aria-label="Your bot" className={CARD}>
       <div className="flex items-center gap-4">
         <span aria-hidden="true" className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-r2 border border-line bg-surface-2">
-          <DnaBot size={52} seed={dnaSeed ?? persona.name} hint={`${persona.name} ${persona.persona}`} />
+          <ClayPet size={52} seed={dnaSeed ?? persona.name} hint={`${persona.name} ${persona.persona}`} />
         </span>
         <h2 className={`${SECTION_TITLE} min-w-0 [overflow-wrap:anywhere]`}>
           <bdi>{persona.name}</bdi>

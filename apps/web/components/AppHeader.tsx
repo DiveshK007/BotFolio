@@ -74,8 +74,7 @@ export function AppHeader({ current }: { current?: string; tone?: "light" | "nig
 
   return (
     <>
-      <header ref={barRef} className={s.bar}>
-        <div aria-hidden="true" className={s.fill} data-on={scrolled ? "true" : "false"} />
+      <header ref={barRef} className={s.bar} data-scrolled={scrolled ? "true" : undefined}>
         <div className="relative mx-auto grid h-16 w-full max-w-(--page-max) grid-cols-[1fr_auto] items-center gap-4 px-(--pad) min-[980px]:grid-cols-[1fr_auto_1fr]">
           <Link href="/" aria-label="BotFolio home" className={`${s.chip} ${s.mark} justify-self-start`}>
             <Wordmark compact />

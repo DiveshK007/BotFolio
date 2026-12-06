@@ -34,17 +34,9 @@
   --pill-line: var(--line);
 }
 
-/* Past the hero a paper fade keeps scrolled text out from between the floating pieces (the portfolio's approach): no bar, no border. */
-.fill {
-  position: absolute;
-  inset: 0 0 -22px 0;
-  pointer-events: none;
-  background: linear-gradient(var(--paper) 64%, color-mix(in srgb, var(--paper) 0%, transparent));
-  opacity: 0;
-  transition: opacity var(--dur-base) var(--ease-out);
-}
-.fill[data-on="true"] {
-  opacity: 1;
+/* As panels pass under the nav, back each label locally and leave the band visible between controls. */
+.bar[data-scrolled="true"] {
+  --chip-bg: var(--chip-solid);
 }
 
 /* Outlined glass chip: wordmark, theme toggle, menu button. 44 px under 980 px, 40 px above (the prototype). */
@@ -89,7 +81,8 @@
   display: none;
   align-items: center;
   min-height: 44px;
-  padding-inline: 4px;
+  padding-inline: 10px;
+  border-radius: 999px;
   font-size: 14px;
   font-weight: 500;
   white-space: nowrap; /* "My bot" wrapped to two lines at 1024 px */
@@ -98,7 +91,10 @@
   text-decoration-color: transparent;
   text-underline-offset: 4px;
   pointer-events: auto;
-  transition: text-decoration-color var(--dur-fast) var(--ease-out);
+  transition: background-color var(--dur-base) var(--ease-out), text-decoration-color var(--dur-fast) var(--ease-out);
+}
+.bar[data-scrolled="true"] .text {
+  background: var(--chip-bg);
 }
 .text:hover {
   text-decoration-color: currentColor;

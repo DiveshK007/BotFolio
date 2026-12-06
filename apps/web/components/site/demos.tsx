@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { DnaBot as BotHead } from "./DnaBot";
+import { ClayPet as BotHead } from "./ClayPet";
 import { Badge, Icon, TxChip } from "./ui";
 import { useMotionOK } from "@/components/motion/useMotionOK";
 import { DUR, EASE_OUT } from "@/components/motion/tokens";

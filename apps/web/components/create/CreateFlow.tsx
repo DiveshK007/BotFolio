@@ -6,8 +6,8 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { Hex } from "viem";
 import { SentenceForm } from "@/components/landing/SentenceForm";
-import { DnaBot } from "@/components/site/DnaBot";
-import { petFor, speechFor } from "@/components/three/stage/logic";
+import { ClayPet } from "@/components/site/ClayPet";
+import { debounceFor, petFor, speechFor } from "@/components/three/stage/logic";
 import { ExplorerLink } from "@/components/ui/ExplorerLink";
 import { useMotionOK } from "@/components/motion/useMotionOK";
 import { getCreateConfig } from "@/lib/config";
@@ -78,26 +78,22 @@ function StepRail({ current }: { current: number }) {
 
 /**
  * The pet this sentence makes: the same seed and look the hero stage drops in (petFor), so /create stays in the pet
- * world. It morphs 420 ms after the last key, like the hero, so it doesn't flicker on every letter. Decorative.
+ * world. It waits for a pause after typing, like the hero, so it doesn't flicker on every letter. Decorative.
  */
 function LivePet({ text }: { text: string }) {
   const [shown, setShown] = useState(text);
   useEffect(() => {
-    const t = setTimeout(() => setShown(text), 420);
+    const t = setTimeout(() => setShown(text), debounceFor(text));
     return () => clearTimeout(t);
   }, [text]);
   const pet = petFor(shown);
   return (
-    <div aria-hidden="true" className="flex min-h-[300px] flex-col items-center justify-center min-[980px]:min-h-[460px]">
-      {/* The hero's speech bubble: white in both themes, tail pointing at the pet. */}
-      <p className="relative mb-6 max-w-[calc(100%-20px)] rounded-2xl border border-[rgba(17,18,22,.1)] bg-white px-3.5 py-2.5 text-[14px] leading-[1.35] tracking-[-0.01em] text-[#111216] after:absolute after:-bottom-[6px] after:left-1/2 after:size-[11px] after:-translate-x-1/2 after:rotate-45 after:rounded-br-[3px] after:border-b after:border-r after:border-[rgba(17,18,22,.1)] after:bg-white after:content-['']">
+    <div aria-hidden="true" className="flex min-h-[260px] flex-col items-center justify-center min-[980px]:min-h-[420px]">
+      {/* The hero's pixel speech bubble, with the tail pointing down to the pet. */}
+      <p className="relative mb-3 max-w-[calc(100%-20px)] rounded-[5px] bg-ink px-3.5 py-2 text-center text-[13px] leading-[1.35] tracking-[0.012em] text-paper [font-family:var(--f-pixel)] after:absolute after:-bottom-1 after:left-1/2 after:size-2 after:-translate-x-1/2 after:bg-ink after:[clip-path:polygon(0_0,100%_0,100%_50%,50%_50%,50%_100%,0_100%)] after:content-['']">
         {speechFor(shown)}
       </p>
-      <div className="relative">
-        {/* Soft contact shadow, the stage's floor. */}
-        <span className="absolute -bottom-3 left-1/2 h-7 w-[90%] -translate-x-1/2 rounded-[50%] bg-[radial-gradient(closest-side,rgba(17,18,22,.16),transparent)] dark:bg-[radial-gradient(closest-side,rgba(0,0,0,.5),transparent)]" />
-        <DnaBot seed={pet.seed} hint={pet.hint} size={220} className="relative" idle />
-      </div>
+      <ClayPet seed={pet.seed} hint={pet.hint} size={220} idle />
     </div>
   );
 }

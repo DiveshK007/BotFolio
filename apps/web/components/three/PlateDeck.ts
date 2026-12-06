@@ -77,12 +77,13 @@ void main() {
   vec2 px = vec2(vUv.x, 1.0 - vUv.y) * uPlane;
   vec2 cell = floor(px / uCell);
   vec3 tex = texture2D(uTex, cover(vUv)).rgb;
-  // Tilted sheets threshold against a screen-aligned matrix, so the print never shimmers as they turn.
-  vec2 bc = mod(floor(gl_FragCoord.xy / (uCell * uDpr)), 8.0);
+  // The waiting sheets use one-CSS-pixel dots. The larger sheet-local cells still drive the print and reveal.
+  vec2 bc = mod(floor(gl_FragCoord.xy / uDpr), 8.0);
   float threshold = uBayer[int(bc.y) * 8 + int(bc.x)];
   float l = clamp((dot(tex, LUMA) - uLevels.x) / (uLevels.y - uLevels.x), 0.0, 1.0);
-  // Light shades the sheet as tone, not as dots: a sheet turned away stays clean paper, only a little greyer.
-  vec3 dither = mix(uLo, uHi, step(threshold + 0.002, l)) * mix(1.0, vShade, 0.3);
+  // Fade the ink into the paper before shading the whole sheet.
+  vec3 printInk = mix(uLo, uHi, 0.6);
+  vec3 dither = mix(printInk, uHi, step(threshold + 0.002, l)) * mix(1.0, vShade, 0.3);
 
   vec3 full = tex * mix(1.0, vShade, 0.55);
   float d = distance(vUv * uPlane, 0.5 * uPlane) / length(uPlane);
@@ -109,7 +110,7 @@ void main() {
 const FOV = 30;
 const DPR_CAP = 1.5;
 const PRINT_S = 0.85; // seconds for a sheet to print once its texture is in
-// Plates are diagrams: keep their linework solid (the portfolio's diagram levels and 3 px cell).
+// Three-pixel cells animate the diagrams into and out of their full-color artwork.
 const CELL = 3;
 const LEVELS = [0.3, 0.88] as const;
 // The sheets are paper in both themes: ink on the plates' own ground (scripts/plates/PLATES.md, --paper-hi #F7F5F1).

@@ -3,6 +3,11 @@
    --line / --line-2 are translucent ink so they sit right on paper, paper-hi and surface-2 alike; the *-solid twins are
    for places that need a plain colour (a rule over a picture, an SVG stroke, a gap painted as a hairline). */
 
+@font-face{
+  font-family:"Geist Pixel Square";src:url("/hero/GeistPixel-Square.woff2") format("woff2");
+  font-style:normal;font-weight:400;font-display:swap;
+}
+
 :root{
   --paper:#EEEBE5;--paper-hi:#F7F5F1;--surface:var(--paper-hi);--surface-2:#E6E3DC;--ink:#111216;--muted:#5B5D66;
   --line:rgba(17,18,22,.12);--line-2:rgba(17,18,22,.22);--line-solid:#D3D1CC;--line-2-solid:#BDBBB7;
@@ -38,6 +43,7 @@
   --f-display:var(--font-geist,"Geist"),ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
   --f-body:var(--font-geist,"Geist"),ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
   --f-mono:var(--font-geist-mono,"Geist Mono"),ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --f-pixel:"Geist Pixel Square",var(--f-mono);
   --font-pixel:var(--f-mono);
   /* type scale (DESIGN.md "Type") */
   --fs-h1:clamp(56px,8.2vw,132px);--fs-h2:clamp(40px,5.6vw,88px);

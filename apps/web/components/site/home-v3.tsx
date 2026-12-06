@@ -1,11 +1,8 @@
 "use client";
 /** Home v3: DailyCall practice (real oracle), BotOfWeek, WatchParty. The hero composer lives in components/landing. */
-import Image from "next/image";
 import Link from "next/link";
-import { type CSSProperties, type ReactNode, useEffect, useState } from "react";
-import { botSeed } from "@/lib/dna";
-import { claySprite } from "@/lib/site/clay";
-import { DnaBot } from "./DnaBot";
+import { type CSSProperties, type MouseEvent, type ReactNode, useEffect, useRef, useState } from "react";
+import { ClayPet } from "./ClayPet";
 import { sfx, track } from "./fx";
 import { PriceAge } from "./ui";
 
@@ -23,7 +20,17 @@ interface Pick { pick: "up" | "down"; bot: "up" | "down"; price: number; roundId
 const KEY = "bf-dc-v1";
 export function DailyCall() {
   const [btc, setBtc] = useState<Btc | null | "error">(null); const [p, setP] = useState<Pick | null>(null); const [streak, setStreak] = useState(0); const [now, setNow] = useState(() => Date.now()); const [quiet, setQuiet] = useState(false);
+  const [retrying, setRetrying] = useState(false);
+  const feedStatus = useRef<HTMLDivElement>(null);
   const load = async () => { try { const r = await fetch("/api/site/btc", { cache: "no-store" }); if (!r.ok) throw new Error(); const j = (await r.json()) as Btc; setBtc(j); return j; } catch { setBtc("error"); return null; } };
+  const retry = async (event: MouseEvent<HTMLButtonElement>) => {
+    if (retrying) return;
+    const button = event.currentTarget;
+    setRetrying(true);
+    const result = await load();
+    if (result && document.activeElement === button) feedStatus.current?.focus();
+    setRetrying(false);
+  };
   useEffect(() => { const first = setTimeout(() => { void load(); try { const s = JSON.parse(localStorage.getItem(KEY) || "{}"); if (s.p) setP(s.p); if (s.streak) setStreak(s.streak); } catch { /* none */ } }, 0); const id = setInterval(() => setNow(Date.now()), 1000); return () => { clearTimeout(first); clearInterval(id); }; }, []);
   const save = (np: Pick | null, ns = streak) => { setP(np); setStreak(ns); setQuiet(false); try { localStorage.setItem(KEY, JSON.stringify({ p: np, streak: ns })); } catch { /* storage blocked */ } };
   const choose = (pick: "up" | "down") => {
@@ -39,6 +46,7 @@ export function DailyCall() {
     sfx(won ? "win" : "sad");
   };
   const due = p && !p.result && now >= Date.parse(p.settleAt);
+  const canPick = btc !== null && btc !== "error" && (!p || !!p.result);
   const left = p && !p.result ? Math.max(0, Date.parse(p.settleAt) - now) : 0;
   const hms = (ms: number) => { const s = Math.floor(ms / 1000); return [Math.floor(s / 3600), Math.floor((s % 3600) / 60), s % 60].map(n => String(n).padStart(2, "0")).join(":"); };
   const arrow = (d: "up" | "down") => (d === "up" ? "▲ UP" : "▼ DOWN");
@@ -47,9 +55,14 @@ export function DailyCall() {
   return (
     <div className="rounded-r2 border border-line bg-surface p-6 md:p-7">
       <div className="flex items-center justify-between border-b border-line pb-3 font-mono text-[12px] uppercase tracking-[.06em] text-muted"><span>Daily call · BTC · practice</span><span>Streak {streak}</span></div>
-      <div className="min-h-[136px] py-5 text-base leading-relaxed" aria-live="polite">
+      <div ref={feedStatus} tabIndex={-1} className="min-h-[136px] py-5 text-base leading-relaxed" aria-live="polite">
         {btc === null && <p>Reading QIE&apos;s BTC feed…</p>}
-        {btc === "error" && <p>Can&apos;t reach QIE&apos;s oracle right now, so no call. Try again in a bit.</p>}
+        {btc === "error" && (
+          <>
+            <p>Can&apos;t reach QIE&apos;s oracle right now.</p>
+            {!due && <button className="btn ghost sm mt-2" type="button" aria-disabled={retrying} onClick={retry}>{retrying ? "Retrying…" : "Retry BTC feed"}</button>}
+          </>
+        )}
         {btc && btc !== "error" && !p && <BtcPrompt btc={btc} now={now}>Up or down by the next call?</BtcPrompt>}
         {p && !p.result && <><p>You: <b>{arrow(p.pick)}</b> · Bot: <b>{arrow(p.bot)}</b> · from ${p.price.toLocaleString("en-US", { maximumFractionDigits: 2 })}</p>
           {due ? <button className="btn sm" type="button" onClick={settle} style={{ marginTop: 8 }}>Check the oracle</button> : <p className="small">Settles in {hms(left)} against QIE&apos;s oracle.</p>}
@@ -59,8 +72,8 @@ export function DailyCall() {
           <button className="btn sm" type="button" onClick={() => save(null)} style={{ marginTop: 8 }}>New call</button></>}
       </div>
       <div className="grid grid-cols-2 gap-3">
-        <button className={pick("up")} type="button" disabled={!!p && !p.result} aria-pressed={pressed("up")} onClick={() => choose("up")}><ArrowGlyph dir="up" />UP</button>
-        <button className={pick("down")} type="button" disabled={!!p && !p.result} aria-pressed={pressed("down")} onClick={() => choose("down")}><ArrowGlyph dir="down" />DOWN</button>
+        <button className={pick("up")} type="button" disabled={!canPick} aria-pressed={pressed("up")} onClick={() => choose("up")}><ArrowGlyph dir="up" />UP</button>
+        <button className={pick("down")} type="button" disabled={!canPick} aria-pressed={pressed("down")} onClick={() => choose("down")}><ArrowGlyph dir="down" />DOWN</button>
       </div>
     </div>
   );
@@ -82,26 +95,16 @@ export function BtcPrompt({ btc, now, children }: { btc: Btc; now: number; child
 
 /* ---------- Bot of the Week ---------- */
 export function BotOfWeek({ id, name, dnaSeed, line, stat, example, href }: { id: string | number; name: string; dnaSeed?: string | null; line: string; stat: string; example: boolean; href: string }) {
-  // The hero's clay pet, pre-rendered (scripts/pets/render.mjs), when this bot's look has a sprite; else the SVG pet.
-  // Same seed rule as DnaBot, so both draw the same pet.
-  const clay = claySprite(dnaSeed || (typeof id === "string" && !/^\d+$/.test(id) ? id : botSeed(id)), name);
   return (
-    <section className="spot band" aria-labelledby="spotH">
-      <div className="wrap spot-grid">
-        {/* The bot stands on the band itself, on a hairline floor. No tile, no spotlight. */}
-        <div className="flex flex-col items-center" aria-hidden="true">
-          <span className="relative block h-[240px] w-[240px]">{clay ? <Image src={clay} alt="" width={240} height={240} /> : <DnaBot size={240} bot={{ id, name, dnaSeed }} version={2} mood="proud" idle />}</span>
-          <div className="h-px w-full max-w-[300px] bg-line-2" />
-        </div>
-        <div className="stack">
-          <h2 id="spotH">{name}</h2>
-          <p className="lede muted">{line}</p>
-          <p className="font-mono text-[14px] tabular-nums text-ink">{stat}</p>
-          <div className="row">{example && <span className="badge example">EXAMPLE</span>}<span className="small muted">A shoutout. Nothing more.</span></div>
-          <div className="row"><Link className="btn" href={href} data-cursor="See record">See its record</Link></div>
-        </div>
+    <div className="flex flex-wrap items-center gap-4 sm:gap-6">
+      <ClayPet bot={{ id, name, dnaSeed }} className="shrink-0" size={92} version={2} mood="proud" idle />
+      <div className="flex min-w-[180px] flex-1 flex-col gap-2">
+        <div className="row"><h3>{name}</h3>{example && <span className="badge example">Example</span>}</div>
+        <p className="small muted">{line}</p>
+        <p className="mono">{stat}</p>
       </div>
-    </section>
+      <Link className="btn ghost sm" href={href} data-cursor="See record">See its record</Link>
+    </div>
   );
 }
 
