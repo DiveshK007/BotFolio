@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AppHeader } from "@/components/AppHeader";
+import { PAGE_TITLE, PRIMARY_LINK } from "@/components/create/controls";
 import { ChallengeView } from "@/components/challenge/ChallengeView";
 import { getWorkerUrl } from "@/lib/config";
 import { fetchChallenge, SHORT_CODE } from "@/lib/owner";
@@ -28,15 +29,15 @@ export default async function ChallengePage({ params }: Props) {
   return (
     <>
       <AppHeader />
-      <main className="mx-auto w-full max-w-xl px-4 pb-12 pt-2">
+      <main className="mx-auto w-full max-w-(--page-max) px-(--pad) pb-16 pt-6">
         {result.kind === "ok" ? (
           <ChallengeView challenge={result.challenge} />
         ) : (
-          <section className="rounded-r3 border border-line bg-surface p-4 shadow-card">
-            <h1 className="font-display text-2xl font-extrabold">A bot challenge</h1>
-            <p className="mt-2 text-muted">{FAILED[result.kind]}</p>
-            <Link href="/" className="mt-4 inline-flex min-h-11 items-center font-semibold text-accent-ink">
-              Make your own bot
+          <section className="flex max-w-5xl flex-col gap-6 py-10 md:py-20">
+            <h1 className={PAGE_TITLE}>A bot challenge</h1>
+            <p className="text-muted">{FAILED[result.kind]}</p>
+            <Link href="/" className={`${PRIMARY_LINK} mt-2`}>
+              Make my bot
             </Link>
           </section>
         )}

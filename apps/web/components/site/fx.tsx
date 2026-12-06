@@ -50,19 +50,30 @@ export function track(name: EventName, props: Record<string, string | number | b
 
 /* ---------- footer controls: sound + pause all motion ---------- */
 
+/** Fired after any change to sound or motion, from the footer or the command menu, so both stay in step. */
+export const PREFS_EVENT = "bf-prefs";
+export const notifyPrefs = () => window.dispatchEvent(new Event(PREFS_EVENT));
+
 export function SiteControls() {
   const [sound, setSound] = useState(false);
   const [paused, setPaused] = useState(false);
-  useEffect(() => { const id = setTimeout(() => { setSound(soundOn()); setPaused(document.documentElement.dataset.motion === "reduce"); }, 0); return () => clearTimeout(id); }, []);
-  const flipSound = () => { const v = !sound; setSound(v); try { localStorage.setItem("bf-sound", v ? "1" : "0"); } catch { /* storage blocked */ } if (v) setTimeout(() => sfx("blip"), 0); };
+  useEffect(() => {
+    const read = () => { setSound(soundOn()); setPaused(document.documentElement.dataset.motion === "reduce"); };
+    const id = setTimeout(read, 0);
+    window.addEventListener(PREFS_EVENT, read);
+    return () => { clearTimeout(id); window.removeEventListener(PREFS_EVENT, read); };
+  }, []);
+  const flipSound = () => { const v = !sound; setSound(v); try { localStorage.setItem("bf-sound", v ? "1" : "0"); } catch { /* storage blocked */ } notifyPrefs(); if (v) setTimeout(() => sfx("blip"), 0); };
   const flipMotion = () => {
     const v = !paused; setPaused(v);
     if (v) document.documentElement.dataset.motion = "reduce"; else delete document.documentElement.dataset.motion;
     try { localStorage.setItem("bf-motion", v ? "1" : "0"); } catch { /* storage blocked */ }
+    notifyPrefs();
   };
-  const btn = "inline-flex min-h-11 items-center rounded-full border border-line-2 px-4 text-xs font-semibold hover:bg-surface";
+  // Text toggles on one quiet row; the 44 px tap height comes from padding, not from boxes.
+  const btn = "inline-flex min-h-11 items-center font-mono text-xs text-muted underline-offset-4 hover:text-ink hover:underline";
   return (
-    <div className="mt-3 flex flex-wrap justify-center gap-2">
+    <div className="flex flex-wrap gap-x-6 gap-y-1">
       <button type="button" className={btn} aria-pressed={sound} onClick={flipSound}>{sound ? "Sound on" : "Sound off"}</button>
       <button type="button" className={btn} aria-pressed={paused} onClick={flipMotion}>{paused ? "Resume motion" : "Pause all motion"}</button>
     </div>

@@ -31,21 +31,30 @@ export default async function CardPage({ params }: P) {
   if (c.notFound) notFound();
   return (
     <>
-    <SiteHeader />
-    <main className="bf">
-    <section className="band tight enter"><div className="wrap grid g2" style={{ alignItems: "center" }}>
-      <div className="stack">
-        <span style={{ alignSelf: "start" }}><StatusBadge status={c.status} exampleText="EXAMPLE CARD" /></span>
-        <h1>A friend sent you this. Is it real?</h1>
-        <p className="lede">Every BotFolio card carries its receipts. Flip it to see the transactions it cites and what each one proves.</p>
-        <Link className="btn sun" href="/" style={{ alignSelf: "start" }}>Make a bot that beats mine</Link>
-      </div>
-      <div className="stack">
-        {c.status === "error" && <ErrorFallback what="This card" source={c.source} />}
-        {c.data && <FlipCard card={c.data} status={c.status} />}
-      </div>
-    </div></section>
-    </main>
+      <SiteHeader current="/card" />
+      <main className="mx-auto w-full max-w-(--page-max) px-(--pad) pb-24">
+        <div className="grid grid-cols-1 gap-10 py-12 md:grid-cols-12 md:items-center md:py-16">
+          <div className="flex flex-col items-start gap-5 md:col-span-5">
+            <StatusBadge status={c.status} exampleText="EXAMPLE CARD" />
+            <h1 className="t-h1">
+              A friend sent you this. Is it real?
+            </h1>
+            <p className="max-w-[64ch] text-[18px] leading-normal text-muted">
+              Every BotFolio card carries its receipts. Flip it to see the transactions it cites and what each one proves.
+            </p>
+            <Link
+              className="inline-flex min-h-12 items-center rounded-full bg-ink px-6 font-mono text-[13px] font-medium uppercase tracking-[0.06em] text-paper"
+              href="/"
+            >
+              Make a bot that beats mine
+            </Link>
+          </div>
+          <div className="flex flex-col gap-4 md:col-span-6 md:col-start-7">
+            {c.status === "error" && <ErrorFallback what="This card" source={c.source} />}
+            {c.data && <FlipCard card={c.data} status={c.status} />}
+          </div>
+        </div>
+      </main>
     </>
   );
 }

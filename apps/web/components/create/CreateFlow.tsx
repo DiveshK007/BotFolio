@@ -2,13 +2,18 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { Hex } from "viem";
+import { SentenceForm } from "@/components/landing/SentenceForm";
+import { ClayPet } from "@/components/site/ClayPet";
+import { debounceFor, petFor, speechFor } from "@/components/three/stage/logic";
 import { ExplorerLink } from "@/components/ui/ExplorerLink";
+import { useMotionOK } from "@/components/motion/useMotionOK";
 import { getCreateConfig } from "@/lib/config";
 import type { LaunchStep } from "@/lib/create-bot";
 import { sentenceSeed } from "@/lib/dna";
-import { readDraft, takePendingChallenge } from "@/lib/draft";
+import { readDraft, subscribeDraft, takePendingChallenge } from "@/lib/draft";
 import { FlowError, userMessage } from "@/lib/errors";
 import type { BotLimits, PersonaDraft } from "@/lib/persona";
 import { checkSentence } from "@/lib/sentence";
@@ -18,7 +23,7 @@ import { DebutWait } from "./DebutWait";
 import { LimitSliders } from "./LimitSliders";
 import { PersonaCard } from "./PersonaCard";
 import { SignInStep, type SignInKind } from "./SignInStep";
-import { ErrorNote, PrimaryButton } from "./controls";
+import { CARD, ErrorNote, fadeProps, PAGE_TITLE, PRIMARY_LINK, PrimaryButton, TEXT_ACTION } from "./controls";
 
 /**
  * S2 (SPEC §2.1 steps 2–4):
@@ -46,14 +51,52 @@ const STEP_TEXT: Record<LaunchStep, string> = {
   relaying: "Launching. We pay the gas…",
 };
 
+const STEPS = ["Sign in", "Meet your bot", "Launch"] as const;
+
 const SLOW_PERSONA_MS = 5_000; // SPEC §2.1 target for the persona call
 
 /** The worker no longer accepts this sign-in (expired, or signed out elsewhere): sign in again, keep the card. */
 const needsSignIn = (e: unknown) => e instanceof FlowError && (e.code === "SIGNED_OUT" || e.code === "UNAUTHORIZED");
 
-// sessionStorage is browser-only and nothing changes it while this screen is open.
-const noSubscribe = () => () => {};
+// sessionStorage is browser-only; the server render has no draft.
 const noDraftOnServer = () => undefined;
+
+/** The three steps as one mono line under the title; the current one is ink with a dot (not colour alone). */
+function StepRail({ current }: { current: number }) {
+  return (
+    <ol aria-label="Progress" className="flex flex-wrap gap-x-6 gap-y-1 font-mono text-xs uppercase tracking-[.06em] text-muted">
+      {STEPS.map((label, i) => (
+        <li key={label} aria-current={i === current ? "step" : undefined} className={`inline-flex items-center gap-2 ${i === current ? "text-ink" : ""}`}>
+          {i === current && <span aria-hidden="true" className="size-1.5 rounded-full bg-ink" />}
+          <span className="tabular-nums">0{i + 1}</span>
+          {label}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/**
+ * The pet this sentence makes: the same seed and look the hero stage drops in (petFor), so /create stays in the pet
+ * world. It waits for a pause after typing, like the hero, so it doesn't flicker on every letter. Decorative.
+ */
+function LivePet({ text }: { text: string }) {
+  const [shown, setShown] = useState(text);
+  useEffect(() => {
+    const t = setTimeout(() => setShown(text), debounceFor(text));
+    return () => clearTimeout(t);
+  }, [text]);
+  const pet = petFor(shown);
+  return (
+    <div aria-hidden="true" className="flex min-h-[260px] flex-col items-center justify-center min-[980px]:min-h-[420px]">
+      {/* The hero's pixel speech bubble, with the tail pointing down to the pet. */}
+      <p className="relative mb-3 max-w-[calc(100%-20px)] rounded-[5px] bg-ink px-3.5 py-2 text-center text-[13px] leading-[1.35] tracking-[0.012em] text-paper [font-family:var(--f-pixel)] after:absolute after:-bottom-1 after:left-1/2 after:size-2 after:-translate-x-1/2 after:bg-ink after:[clip-path:polygon(0_0,100%_0,100%_50%,50%_50%,50%_100%,0_100%)] after:content-['']">
+        {speechFor(shown)}
+      </p>
+      <ClayPet seed={pet.seed} hint={pet.hint} size={220} idle />
+    </div>
+  );
+}
 
 function PersonaLoading() {
   const [slow, setSlow] = useState(false);
@@ -62,25 +105,23 @@ function PersonaLoading() {
     return () => clearTimeout(t);
   }, []);
   return (
-    <div role="status" className="rounded-r3 border border-line bg-surface p-4 shadow-card">
-      <div aria-hidden="true" className="flex animate-pulse items-center gap-3">
+    <div role="status" className={CARD}>
+      {/* Static placeholders: a pulse here would read as a spinner. */}
+      <div aria-hidden="true" className="flex items-center gap-4">
         <span className="size-14 rounded-r2 bg-surface-2" />
         <span className="h-6 w-2/3 rounded-r1 bg-surface-2" />
       </div>
-      <p className="mt-3 text-sm text-muted">{slow ? "Still working. This is taking longer than usual…" : "Giving your bot a personality…"}</p>
+      <p className="text-sm text-muted">{slow ? "Still working. This is taking longer than usual…" : "Giving your bot a personality…"}</p>
     </div>
   );
 }
 
 export function HasBot({ botId, challenge }: { botId: bigint; challenge: string | null }) {
   return (
-    <div role="status" className="flex flex-col gap-4">
-      <h1 className="font-display text-3xl font-extrabold tracking-tight">You already have bot #{botId.toString()}</h1>
+    <div role="status" className="flex max-w-2xl flex-col gap-4">
+      <h1 className={PAGE_TITLE}>You already have bot #{botId.toString()}</h1>
       <p className="text-muted">It&apos;s one bot per person. Coach the one you have.</p>
-      <Link
-        href={challenge ? `/challenge/${challenge}` : "/me"}
-        className="inline-flex h-12 items-center justify-center rounded-full bg-accent px-6 font-semibold text-on-accent"
-      >
+      <Link href={challenge ? `/challenge/${challenge}` : "/me"} className={PRIMARY_LINK}>
         {challenge ? "Back to the challenge" : "Open my bot"}
       </Link>
     </div>
@@ -92,14 +133,24 @@ export function CreateFlow() {
   const [config] = useState(getCreateConfig);
   const [wallet] = useState(getWallet);
   const [qieWallet] = useState(getQieWallet);
+  const ok = useMotionOK();
   // undefined on the server and while hydrating, null when there's no usable sentence.
-  const stored = useSyncExternalStore<string | undefined>(noSubscribe, readDraft, noDraftOnServer);
+  const stored = useSyncExternalStore<string | undefined>(subscribeDraft, readDraft, noDraftOnServer);
   const check = stored === undefined ? undefined : checkSentence(stored); // storage is editable, so check again
   const sentence = check === undefined ? undefined : check.ok ? check.value : null;
   const [session, setSession] = useState<WalletSession>();
   const [draft, setDraft] = useState<PersonaDraft>();
   const [limits, setLimits] = useState<BotLimits>();
   const [phase, setPhase] = useState<Phase>({ name: "signin", busy: null });
+  const [typed, setTyped] = useState(""); // the composer's live text, for the pet preview
+  // A step change moves focus to its heading, so keyboard and screen-reader users land on the new step. No scroll jump.
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const seenPhase = useRef(phase.name);
+  useEffect(() => {
+    if (seenPhase.current === phase.name) return;
+    seenPhase.current = phase.name;
+    titleRef.current?.focus({ preventScroll: true });
+  }, [phase.name]);
   const [error, setError] = useState<string | null>(null);
   const personaCall = useRef<AbortController | null>(null);
 
@@ -199,21 +250,36 @@ export function CreateFlow() {
   }
 
   if (sentence === undefined) {
+    // Same shell as the composer, so the footer does not jump when the draft check finishes.
     return (
-      <p role="status" className="text-sm text-muted">
-        Loading…
-      </p>
+      <div className="grid gap-8 min-[980px]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] min-[980px]:items-start min-[980px]:gap-x-12">
+        <div className="flex min-w-0 max-w-2xl flex-col gap-6">
+          <h1 className={PAGE_TITLE}>Describe your bot</h1>
+          <StepRail current={-1} />
+          {/* An invisible copy of the composer reserves its exact height, so the footer does not jump when the draft check finishes. */}
+          <div aria-hidden="true" inert className="invisible">
+            <SentenceForm />
+          </div>
+          <p role="status" className="sr-only">
+            Loading…
+          </p>
+        </div>
+        <LivePet text="" />
+      </div>
     );
   }
 
   if (sentence === null) {
     return (
-      <div className="flex flex-col gap-3">
-        <h1 className="font-display text-3xl font-extrabold tracking-tight">No bot yet</h1>
-        <p className="text-muted">Start by describing your bot in one sentence.</p>
-        <Link href="/" className="inline-flex h-12 items-center justify-center rounded-full bg-accent px-6 font-semibold text-on-accent">
-          Describe your bot
-        </Link>
+      <div className="grid gap-8 min-[980px]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] min-[980px]:items-start min-[980px]:gap-x-12">
+        {/* min-w-0: the grid item may shrink below its content, so nothing in the composer can widen the page. */}
+        <div className="flex min-w-0 max-w-2xl flex-col gap-6">
+          <h1 className={PAGE_TITLE}>Describe your bot</h1>
+          <StepRail current={-1} />
+          {/* The same pill composer as the hero, straight on paper (its colours are theme tokens); the pet beside it morphs as they type. */}
+          <SentenceForm onTextChange={(t) => setTyped(t)} />
+        </div>
+        <LivePet text={typed} />
       </div>
     );
   }
@@ -222,19 +288,25 @@ export function CreateFlow() {
 
   if (phase.name === "done") {
     return (
-      <div role="status" className="flex flex-col gap-4">
-        <h1 className="font-display text-3xl font-extrabold tracking-tight">Your bot is on QIE</h1>
-        {draft && <PersonaCard persona={draft.persona} dnaSeed={draft.dnaSeed ?? sentenceSeed(sentence)} />}
-        <p className="text-sm">Bot #{phase.botId.toString()} was created on QIE mainnet.</p>
-        <p>
-          <ExplorerLink tx={phase.txHash} label="View on explorer" />
-        </p>
-        {phase.challenge ? (
-          <Link href={`/challenge/${phase.challenge}`} className="inline-flex h-12 items-center justify-center rounded-full bg-accent px-6 font-semibold text-on-accent">
-            Back to the challenge
-          </Link>
-        ) : (
-          <DebutWait botId={phase.botId.toString()} />
+      <div role="status" className="grid gap-6 min-[980px]:grid-cols-2 min-[980px]:items-start min-[980px]:gap-x-12">
+        <div className="flex flex-col gap-4">
+          <h1 className={PAGE_TITLE}>Your bot is on QIE</h1>
+          <p className="text-sm">Bot #{phase.botId.toString()} was created on QIE mainnet.</p>
+          <p>
+            <ExplorerLink tx={phase.txHash} label="View on explorer" />
+          </p>
+          {phase.challenge ? (
+            <Link href={`/challenge/${phase.challenge}`} className={PRIMARY_LINK}>
+              Back to the challenge
+            </Link>
+          ) : (
+            <DebutWait botId={phase.botId.toString()} />
+          )}
+        </div>
+        {draft && (
+          <div className="min-[980px]:sticky min-[980px]:top-24">
+            <PersonaCard persona={draft.persona} dnaSeed={draft.dnaSeed ?? sentenceSeed(sentence)} />
+          </div>
         )}
       </div>
     );
@@ -247,71 +319,96 @@ export function CreateFlow() {
   const canEdit = phase.name === "signin" || phase.name === "persona" || phase.name === "review";
   const launching = phase.name === "launching";
   const confirming = phase.name === "confirming";
+  const stepIndex = phase.name === "signin" ? 0 : phase.name === "persona" || phase.name === "review" ? 1 : 2;
 
+  // Mobile reads top to bottom: sentence, sign-in, the bot, its limits, then the action. Desktop puts the bot beside the steps.
   return (
-    <div className="flex flex-col gap-4">
+    <div className="grid gap-6 min-[980px]:grid-cols-2 min-[980px]:items-start min-[980px]:gap-x-12">
       {/* Announces launch progress. It can't sit inside the button: a status role there erases the button's name. */}
       <p role="status" className="sr-only">
         {launching ? STEP_TEXT[phase.step] : confirming && phase.busy ? "Waiting for QIE to confirm" : ""}
       </p>
-      <h1 className="font-display text-3xl font-extrabold tracking-tight">{draft ? "Meet your bot" : "Make your bot"}</h1>
 
-      <div className="flex items-start justify-between gap-3 rounded-r2 bg-surface-2 px-3 py-1.5 text-sm">
-        <p className="min-w-0 py-2.5 [overflow-wrap:anywhere]">
-          <span className="sr-only">Your sentence: </span>
-          <bdi>{sentence}</bdi>
-        </p>
-        {canEdit && (
-          <Link href="/" className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center font-semibold text-accent-ink">
-            Edit
-          </Link>
+      <div className="flex flex-col gap-4 min-[980px]:col-start-1 min-[980px]:row-start-1">
+        <h1 ref={titleRef} tabIndex={-1} className={`${PAGE_TITLE} focus:outline-none`}>{draft ? "Meet your bot" : "Make your bot"}</h1>
+        <StepRail current={stepIndex} />
+
+        <div className="flex items-start justify-between gap-3 rounded-r2 border border-line bg-surface-2 px-4 text-sm">
+          <p className="min-w-0 py-3 [overflow-wrap:anywhere]">
+            <span className="sr-only">Your sentence: </span>
+            <bdi>{sentence}</bdi>
+          </p>
+          {canEdit && (
+            <Link href="/" className={`${TEXT_ACTION} min-w-11 shrink-0 justify-center`}>
+              Edit
+            </Link>
+          )}
+        </div>
+
+        <AnimatePresence mode="wait" initial={false}>
+          {phase.name === "signin" && (
+            <motion.div key="signin" {...fadeProps(ok)}>
+              <SignInStep
+                blocked={blocked}
+                busy={phase.busy}
+                options={{ passkey: wallet.available, qie: qieWallet.available }}
+                onSignIn={signIn}
+              />
+            </motion.div>
+          )}
+          {phase.name === "persona" && phase.busy && (
+            <motion.div key="persona-loading" {...fadeProps(ok)}>
+              <PersonaLoading />
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+
+      <div className="min-[980px]:col-start-2 min-[980px]:row-span-2 min-[980px]:row-start-1 min-[980px]:sticky min-[980px]:top-24">
+        {draft ? (
+          <motion.div {...fadeProps(ok)}>
+            <PersonaCard persona={draft.persona} dnaSeed={draft.dnaSeed ?? sentenceSeed(sentence)} />
+          </motion.div>
+        ) : (
+          <LivePet text={sentence} />
         )}
       </div>
 
-      {phase.name === "signin" && (
-        <SignInStep
-          blocked={blocked}
-          busy={phase.busy}
-          options={{ passkey: wallet.available, qie: qieWallet.available }}
-          onSignIn={signIn}
-        />
-      )}
-      {phase.name === "persona" && phase.busy && <PersonaLoading />}
+      <div className="flex flex-col gap-4 min-[980px]:col-start-1 min-[980px]:row-start-2">
+        {draft && limits && (
+          <>
+            <LimitSliders limits={limits} disabled={phase.name !== "review"} onChange={setLimits} />
+            {/* SPEC §4.2: the UI states that createBot authorises the runner to trade. */}
+            <p className="text-sm text-muted">
+              <b className="font-medium text-ink">Your bot trades automatically.</b> By tapping Launch you allow BotFolio&apos;s runner to trade its play
+              money within these limits.
+            </p>
+          </>
+        )}
 
-      {draft && limits && (
-        <>
-          <PersonaCard persona={draft.persona} dnaSeed={draft.dnaSeed ?? sentenceSeed(sentence)} />
-          <LimitSliders limits={limits} disabled={phase.name !== "review"} onChange={setLimits} />
-          {/* SPEC §4.2: the UI states that createBot authorises the runner to trade. */}
-          <p className="text-sm text-muted">
-            <b className="text-ink">Your bot trades automatically.</b> By tapping Launch you allow BotFolio&apos;s runner to trade its play
-            money within these limits.
-          </p>
-        </>
-      )}
+        {error && <ErrorNote>{error}</ErrorNote>}
 
-      {error && <ErrorNote>{error}</ErrorNote>}
-
-      {phase.name === "persona" && !phase.busy && session && (
-        <PrimaryButton onClick={() => loadPersona(session, sentence)}>Try again</PrimaryButton>
-      )}
-      {(phase.name === "review" || launching) && (
-        <PrimaryButton disabled={launching} onClick={launch}>
-          {launching ? STEP_TEXT[phase.step] : "Launch"}
-        </PrimaryButton>
-      )}
-      {confirming && (
-        <div className="flex flex-col gap-3">
-          {phase.busy ? (
-            <p className="text-sm">Waiting for QIE to confirm…</p>
-          ) : (
-            <PrimaryButton onClick={() => confirm(phase.txHash)}>Check again</PrimaryButton>
-          )}
-          <p>
-            <ExplorerLink tx={phase.txHash} label="View transaction" />
-          </p>
-        </div>
-      )}
+        {phase.name === "persona" && !phase.busy && session && (
+          <PrimaryButton onClick={() => loadPersona(session, sentence)}>Try again</PrimaryButton>
+        )}
+        {(phase.name === "review" || launching) && (
+          <PrimaryButton disabled={launching} onClick={launch}>
+            {launching ? STEP_TEXT[phase.step] : "Launch"}
+          </PrimaryButton>
+        )}
+        {confirming && (
+          <div className="flex flex-col gap-3">
+            {phase.busy ? (
+              <p className="text-sm">Waiting for QIE to confirm…</p>
+            ) : (
+              <PrimaryButton onClick={() => confirm(phase.txHash)}>Check again</PrimaryButton>
+            )}
+            <p>
+              <ExplorerLink tx={phase.txHash} label="View transaction" />
+            </p>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

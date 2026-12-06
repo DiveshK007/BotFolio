@@ -20,8 +20,8 @@ export function OraclePrice({ asset, answerE8, roundId, updatedAt }: OraclePrice
   const decimals = asset === "XRP" ? 4 : 2;
   return (
     <span className="inline-flex flex-wrap items-baseline gap-x-1">
-      <span className="font-semibold">{asset === "GOLD" ? "Gold" : asset}</span>
-      <span className="tabular-nums">${formatE8(answerE8, decimals)}</span>
+      <span className="font-medium">{asset === "GOLD" ? "Gold" : asset}</span>
+      <span className="font-mono tabular-nums">${formatE8(answerE8, decimals)}</span>
       <span className="text-xs text-muted">
         ({feed?.quote ?? "USD"}, QIE oracle round {roundId.toString()},{" "}
       </span>

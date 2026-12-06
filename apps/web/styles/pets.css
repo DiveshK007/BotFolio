@@ -1,0 +1,197 @@
+/* Chibi pets: the motion layer for DnaBot (components/site/DnaBot.tsx) and the markup from lib/dna.ts.
+   Everything is scoped to .bothead. Motion is transform/opacity only, plus the individual `translate`, `scale` and
+   `rotate` properties: pointer parallax and hover use translate, hop/swap use scale+translate on the span, mood poses
+   of the arms and antenna use rotate. They compose with keyframe `transform`, so nothing fights.
+   Inputs set by DnaBot: --ph (per-bot period 4 to 7 s, also the phase offset), --px/--py (-1..1 pointer offset, bots on
+   screen only), data-live="1" (on screen; everything is paused otherwise), data-idle="1" (the `idle` prop),
+   .assemble (born intro), .hop (click, the `hop` prop changing, or a mood change), .swap (new look).
+   Layers in the markup: shadow + feet stay on the ground; .rig breathes; .pose carries the mood motion.
+   Loop budget: a bot is still by default. Idle bots, and bots hovered or keyboard-focused inside a link, button or card,
+   breathe, glance around and double-blink. Bots 56 px and up get a rare blink otherwise. Mood motions are state-driven
+   and stay, phase-shifted by --ph so a grid never moves in step. Easing: ease-out for moves, ease-in-out for loops;
+   no overshoot springs (squash and stretch only on hop and breath). */
+
+.bothead {
+  display: inline-block;
+  line-height: 0;
+  vertical-align: middle;
+  container-type: inline-size;                      /* the size rules at the bottom key off the span's own width */
+  transform-origin: 50% 100%;
+  transition: translate var(--dur-base) var(--ease-out), scale var(--dur-base) var(--ease-out);
+}
+.bothead svg { display: block; overflow: visible; transform-origin: 50% 100%; }
+@media (hover: hover) { .bothead:hover { translate: 0 -2px; } }
+.bothead.hop { animation: pet-hop 720ms var(--ease-out); }
+.bothead.swap { animation: pet-swap var(--dur-base) var(--ease-out); }
+
+/* Pivots. .rig/.pose squash from the feet; arms rotate round the shoulder (their local origin, set by the markup). */
+.bothead svg .rig, .bothead svg .pose { transform-box: fill-box; transform-origin: 50% 100%; }
+.bothead svg .arm { transform-box: view-box; transform-origin: 0 0; transition: rotate var(--dur-slow) var(--ease-out); }
+.bothead svg [data-part="antenna"] { transform-box: fill-box; transform-origin: 50% 100%; transition: rotate var(--dur-slow) var(--ease-out); }
+.bothead svg .blinker, .bothead svg .look, .bothead svg .cheek ellipse, .bothead svg [data-part="mouth"],
+.bothead svg [data-part="shadow"], .bothead svg [data-part="foot"] { transform-box: fill-box; transform-origin: 50% 50%; }
+.bothead svg .swirl { transform-box: fill-box; transform-origin: 50% 42%; }
+
+/* Depth parallax (individual translate): the face drifts a touch over the body, the eyes a touch more, the antenna,
+   ears and arms move against it. Kept small because the eyes sit on the body, not behind glass. */
+.bothead svg [data-part="body"] { translate: calc(var(--px, 0) * .5px) calc(var(--py, 0) * .4px); }
+.bothead svg [data-part="face"] { translate: calc(var(--px, 0) * 1px) calc(var(--py, 0) * .8px); }
+.bothead svg [data-part="eyes"] { translate: calc(var(--px, 0) * .6px) calc(var(--py, 0) * .5px); }
+.bothead svg [data-eye] { translate: calc(var(--px, 0) * 1.2px) calc(var(--py, 0) * 1px); }
+.bothead svg [data-part="antenna"], .bothead svg [data-part="ear"] { translate: calc(var(--px, 0) * -.8px) calc(var(--py, 0) * -.5px); }
+.bothead svg [data-part="acc"] { translate: calc(var(--px, 0) * -.3px) calc(var(--py, 0) * -.2px); }
+
+/* The v2 badge: the SVG attribute is the static fallback (Geist, Inter, Arial); in the page use the site's loaded font. */
+.bothead svg [data-part="evo"] text { font-family: var(--f-body, Geist, Inter, Arial, sans-serif); }
+
+/* ---- Idle loops: only data-idle bots, and bots hovered or focused inside a link, button or card.
+   :where keeps these at .bothead specificity so the born intro and the mood rules below win without !important. ---- */
+.bothead:where([data-idle="1"], :hover, :is(a, button, .card, .dex-card):is(:hover, :focus-visible) .bothead) svg .rig {
+  animation: pet-breathe 4.6s var(--ease-in-out) infinite;
+  animation-delay: calc(var(--ph, 5.5s) * -.6);
+}
+/* Antenna follows the breath a beat late, one-sided (no swing past rest). */
+.bothead:where([data-idle="1"], :hover, :is(a, button, .card, .dex-card):is(:hover, :focus-visible) .bothead) svg [data-part="antenna"] {
+  animation: pet-follow 4.6s var(--ease-in-out) infinite;
+  animation-delay: calc(var(--ph, 5.5s) * -.6 + .35s);
+}
+/* Eyes: a glance to one point, hold, a glance to another, back home. Only where the eyes are open and free. */
+.bothead:where([data-idle="1"], :hover, :is(a, button, .card, .dex-card):is(:hover, :focus-visible) .bothead) svg:is([data-mood="smile"], [data-mood="o"]) .look {
+  animation: pet-look calc(var(--ph, 5.5s) * 1.7) infinite;
+  animation-delay: calc(var(--ph, 5.5s) * -.35);
+}
+/* Blink once mid-cycle, double-blink at the end of it. */
+.bothead:where([data-idle="1"], :hover, :is(a, button, .card, .dex-card):is(:hover, :focus-visible) .bothead) svg .look .blinker {
+  animation: pet-blink2 calc(var(--ph, 5.5s) * 1.6) infinite;
+  animation-delay: calc(var(--ph, 5.5s) * -.2);
+}
+/* Rare single blink for a still bot: 56 px and up only (the container query keys off the span). */
+@container (min-width: 56px) {
+  .bothead svg .blinker { animation: pet-blink calc(var(--ph, 5.5s) * 2) infinite; }
+}
+
+/* ---- Moods. Static poses use `rotate`/`transform` (they stay under reduced motion); loops are phase-shifted. ---- */
+.bothead svg .arm { rotate: 0deg; }
+/* proud: arms out ("ta-da"), a happy wiggle, then rest; the hands wave a little; the spark twinkles. */
+.bothead svg[data-mood="proud"] .arm { rotate: 80deg; }
+.bothead svg[data-mood="proud"] .pose { animation: pet-proud 2.8s var(--ease-in-out) infinite; animation-delay: calc(var(--ph, 5.5s) * -.3); }
+.bothead svg[data-mood="proud"] .arm { animation: pet-wave 1.4s var(--ease-in-out) infinite; animation-delay: calc(var(--ph, 5.5s) * -.3); }
+.bothead svg[data-mood="proud"] [data-part="spark"] { transform-box: fill-box; transform-origin: 50% 50%; animation: pet-spark 1.4s var(--ease-in-out) infinite; }
+/* sad: a droop (the head sinks into the feet, antenna bends, arms hang in), and a slow sigh. */
+.bothead svg[data-mood="sad"] .pose { transform: translateY(1.5px) scale(1.015, .965); animation: pet-sigh 6.4s var(--ease-in-out) infinite; animation-delay: calc(var(--ph, 5.5s) * -.5); }
+.bothead svg[data-mood="sad"] [data-part="antenna"] { rotate: 16deg; }
+.bothead svg[data-mood="sad"] .arm { rotate: -14deg; }
+/* o: a small start (stretch up), cheeks puff, hands up. */
+.bothead svg[data-mood="o"] .pose { animation: pet-start 3.6s var(--ease-out) infinite; animation-delay: calc(var(--ph, 5.5s) * -.25); }
+.bothead svg[data-mood="o"] .cheek ellipse { animation: pet-puff 3.6s var(--ease-out) infinite; animation-delay: calc(var(--ph, 5.5s) * -.25); }
+.bothead svg[data-mood="o"] .arm { rotate: 38deg; }
+/* think: a slow head tilt, one hand raised, dots in turn. */
+.bothead svg[data-mood="think"] .pose { animation: pet-tilt 6s var(--ease-in-out) infinite; animation-delay: calc(var(--ph, 5.5s) * -.4); }
+.bothead svg[data-mood="think"] .ar { rotate: 70deg; }
+.bothead svg[data-mood="think"] .dot { animation: pet-dot 1.4s var(--ease-in-out) infinite; }
+.bothead svg[data-mood="think"] .d2 { animation-delay: .22s; }
+.bothead svg[data-mood="think"] .d3 { animation-delay: .44s; }
+/* dizzy: a wobble and spinning eyes, arms out for balance. */
+.bothead svg[data-mood="dizzy"] .pose { animation: pet-wobble 2.6s var(--ease-in-out) infinite; animation-delay: calc(var(--ph, 5.5s) * -.3); }
+.bothead svg[data-mood="dizzy"] .swirl { animation: pet-spin 1.6s linear infinite; }
+.bothead svg[data-mood="dizzy"] .arm { rotate: 55deg; }
+/* sleep: a slow yawn (on the new face), then deep slow breathing and drifting z's. */
+.bothead svg[data-mood="sleep"] .pose { transform: translateY(1px); animation: pet-snooze 5.2s var(--ease-in-out) infinite; animation-delay: calc(var(--ph, 5.5s) * -.5); }
+.bothead svg[data-mood="sleep"] [data-part="mouth"] { animation: pet-yawn 11s var(--ease-in-out) infinite; }
+.bothead svg[data-mood="sleep"] [data-part="antenna"] { rotate: 10deg; }
+.bothead svg[data-mood="sleep"] .arm { rotate: -8deg; }
+.bothead svg[data-mood="sleep"] .z { animation: pet-z 3.2s var(--ease-out) infinite; }
+.bothead svg[data-mood="sleep"] .z2 { animation-delay: 1.6s; }
+/* Mood change in place (DnaBot swaps only the face parts and hops): the new face fades in instead of snapping. */
+.bothead svg .mood-in { animation: pet-fade var(--dur-fast) var(--ease-out); }
+
+/* ---- Born (the `assemble` prop): shadow, feet, body pops up from the ground, arms and ears pop out, antenna rises,
+   the face fades in and the eyes open, then accessories and the badge. ~1.7 s; DnaBot drops the class at 1.9 s. ---- */
+.bothead.assemble svg [data-part], .bothead.assemble svg .rig, .bothead.assemble svg .pose, .bothead.assemble svg .blinker { animation: none; }
+.bothead.assemble svg [data-part="shadow"] { animation: pet-grow var(--dur-slow) var(--ease-out) both; }
+.bothead.assemble svg [data-part="foot"] { animation: pet-pop-in var(--dur-base) var(--ease-out) .1s both; }
+.bothead.assemble svg .rig { animation: pet-asm-body var(--dur-hero) var(--ease-out) .2s both; }
+/* Ears pop per nub round its own centre (the group's default view-box origin is the svg's top-left corner). */
+.bothead.assemble svg [data-part="ear"] > * { transform-box: fill-box; transform-origin: 50% 50%; }
+.bothead.assemble svg .arm, .bothead.assemble svg [data-part="ear"] > * { animation: pet-pop-in var(--dur-base) var(--ease-out) .65s both; }
+.bothead.assemble svg [data-part="antenna"] { animation: pet-asm-up var(--dur-slow) var(--ease-out) .7s both; }
+.bothead.assemble svg [data-part="face"] { animation: pet-fade var(--dur-base) var(--ease-out) .6s both; }
+.bothead.assemble svg .blinker { animation: pet-open var(--dur-slow) var(--ease-out) .75s both; }
+.bothead.assemble svg [data-part="acc"] { animation: pet-asm-up var(--dur-base) var(--ease-out) 1.05s both; }
+.bothead.assemble svg [data-part="evo"] { transform-box: fill-box; transform-origin: 50% 50%; animation: pet-pop-in var(--dur-base) var(--ease-out) 1.3s both; }
+
+/* Small sizes (under 56px): no loops at all, except an idle or hovered bot still blinks. Static poses stay. */
+@container (max-width: 55px) {
+  .bothead svg, .bothead svg * { animation: none !important; translate: none !important; }
+  .bothead[data-idle="1"] svg .blinker,
+  .bothead:hover svg .blinker { animation: pet-blink var(--ph, 5.5s) infinite !important; }
+}
+
+/* Paused unless on screen (DnaBot's IntersectionObserver sets data-live="1"). Before hydration nothing runs. After the size rule so this wins the tie. */
+.bothead:not([data-live="1"]),
+.bothead:not([data-live="1"]) svg,
+.bothead:not([data-live="1"]) svg * { animation-play-state: paused !important; }
+
+/* Reduced motion (OS setting or the site's "Pause all motion" switch): static pose, no motion, no pointer parallax.
+   Tripled class so this beats the small-size blink rule above (also !important) whatever the source order. */
+@media (prefers-reduced-motion: reduce) {
+  .bothead.bothead.bothead, .bothead.bothead.bothead svg, .bothead.bothead.bothead svg * { animation: none !important; transition: none !important; translate: none !important; scale: none !important; }
+}
+html[data-motion="reduce"] .bothead.bothead.bothead, html[data-motion="reduce"] .bothead.bothead.bothead svg, html[data-motion="reduce"] .bothead.bothead.bothead svg * {
+  animation: none !important; transition: none !important; translate: none !important; scale: none !important;
+}
+
+/* Breath: a small settle (anticipation), then the stretch up, then back. */
+@keyframes pet-breathe { 0%, 100% { transform: scale(1, 1); } 22% { transform: scale(1.012, .988); } 58% { transform: scale(.99, 1.03); } }
+@keyframes pet-follow { 0%, 30%, 100% { transform: rotate(0); } 70% { transform: rotate(4deg); } }
+/* Saccades: quick ease-out moves (3% of the cycle) and long holds. */
+@keyframes pet-look {
+  0%, 24% { transform: translate(0, 0); animation-timing-function: cubic-bezier(.16, 1, .3, 1); }
+  27%, 46% { transform: translate(2.6px, -1.4px); animation-timing-function: cubic-bezier(.16, 1, .3, 1); }
+  49%, 62% { transform: translate(-2.4px, .6px); animation-timing-function: cubic-bezier(.16, 1, .3, 1); }
+  65%, 100% { transform: translate(0, 0); }
+}
+@keyframes pet-blink { 0%, 93%, 100% { transform: scaleY(1); } 95.5% { transform: scaleY(.08); } }
+@keyframes pet-blink2 {
+  0%, 38%, 42.5%, 86%, 89.5%, 91%, 94.5%, 100% { transform: scaleY(1); }
+  40% { transform: scaleY(.08); } 87.8% { transform: scaleY(.08); } 92.8% { transform: scaleY(.08); }
+}
+@keyframes pet-open { from { transform: scaleY(.06); } to { transform: scaleY(1); } }
+@keyframes pet-proud {
+  0%, 60%, 100% { transform: translateY(0) rotate(0); }
+  8% { transform: translateY(-3px) rotate(-3deg); } 18% { transform: translateY(0) rotate(3deg); }
+  28% { transform: translateY(-3px) rotate(-2.5deg); } 38% { transform: translateY(0) rotate(2deg); }
+  48% { transform: translateY(0) rotate(0) scale(1.02, .98); }
+}
+@keyframes pet-wave { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-16deg); } }
+@keyframes pet-spark { 0%, 100% { transform: scale(1) rotate(0); opacity: 1; } 50% { transform: scale(.55) rotate(45deg); opacity: .55; } }
+@keyframes pet-sigh {
+  0%, 100% { transform: translateY(1.5px) scale(1.015, .965); }
+  45% { transform: translateY(1.5px) scale(.995, .995); }
+  70% { transform: translateY(2.5px) scale(1.03, .95); }
+}
+@keyframes pet-start { 0% { transform: scale(.96, 1.05); } 12%, 100% { transform: scale(1, 1); } }
+@keyframes pet-puff { 0%, 100% { transform: scale(1); } 10% { transform: scale(1.3, 1.25); } 30% { transform: scale(1); } }
+@keyframes pet-tilt { 0%, 100% { transform: rotate(0); } 30%, 70% { transform: rotate(-5deg); } }
+@keyframes pet-dot { 0%, 60%, 100% { opacity: .2; } 30% { opacity: 1; } }
+@keyframes pet-wobble { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
+@keyframes pet-spin { to { transform: rotate(360deg); } }
+@keyframes pet-snooze { 0%, 100% { transform: translateY(1px) scale(1, 1); } 50% { transform: translateY(1px) scale(1.025, 1.03); } }
+/* The yawn opens slowly at the start of each cycle (so a fresh sleep face yawns first), holds, closes. */
+@keyframes pet-yawn { 0%, 30%, 100% { transform: scale(1); } 10%, 17% { transform: scale(1.9, 2.5); } }
+@keyframes pet-z { 0% { transform: translate(0, 0); opacity: 0; } 25% { opacity: 1; } 100% { transform: translate(5px, -12px); opacity: 0; } }
+/* hop and swap use the individual scale/translate properties, so a parent's transform (the flipped faceoff bot) survives.
+   Anticipation squash, stretch on the way up, land squash, settle. */
+@keyframes pet-hop {
+  0%, 100% { scale: 1 1; translate: 0 0; }
+  14% { scale: 1.1 .88; translate: 0 0; }
+  38% { scale: .94 1.07; translate: 0 -11px; }
+  56% { scale: .99 1.01; translate: 0 -13px; }
+  76% { scale: 1.07 .93; translate: 0 0; }
+}
+@keyframes pet-swap { from { scale: .9 .9; opacity: .25; } to { scale: 1 1; opacity: 1; } }
+@keyframes pet-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes pet-grow { from { transform: scaleX(0); opacity: 0; } to { transform: scaleX(1); opacity: 1; } }
+@keyframes pet-pop-in { from { transform: scale(0); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes pet-asm-body { from { transform: translateY(10px) scale(.4, .3); opacity: 0; } 40% { opacity: 1; } 60% { transform: scale(.97, 1.04); } to { transform: none; opacity: 1; } }
+@keyframes pet-asm-up { from { transform: translateY(-10px); opacity: 0; } 50% { opacity: 1; } to { transform: none; opacity: 1; } }

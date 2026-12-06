@@ -1,0 +1,40 @@
+/* Show/hide and the full-screen box are in preloadCriticalCss (inline in <head>); this file only styles the content.
+   v5: a paper screen with ink type (the same field the hero opens on, so the lift is a fade, not a flash). */
+
+.overlay {
+  gap: 32px;
+  color: var(--ink);
+}
+
+.word {
+  font-family: var(--f-display);
+  font-weight: 500;
+  font-size: clamp(48px, 9vw, 112px);
+  line-height: 1;
+  letter-spacing: -0.045em;
+  will-change: transform, opacity;
+}
+
+.rail {
+  position: relative;
+  width: clamp(160px, 24vw, 240px);
+  height: 1px;
+  background: var(--line);
+  overflow: hidden;
+}
+
+.fill {
+  position: absolute;
+  inset: 0;
+  background: var(--ink);
+  transform: scaleX(0);
+  transform-origin: left center;
+}
+
+.count {
+  font-family: var(--f-mono);
+  font-size: 13px;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}

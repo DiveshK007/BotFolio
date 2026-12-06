@@ -1,0 +1,32 @@
+/* Static blocks only (no shimmer). The region fades in once, 280 ms, and not at all under reduced motion or "Pause all motion". */
+.region {
+  animation: fadeIn 280ms var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)) both;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .region {
+    animation: none;
+  }
+}
+
+:global(html[data-motion="reduce"]) .region {
+  animation: none;
+}
+
+.bar {
+  display: block;
+  max-width: 100%;
+  border-radius: var(--r1);
+  background: var(--surface-2);
+}
+
+.block {
+  border-radius: var(--r2);
+  background: var(--surface-2);
+}

@@ -1,0 +1,37 @@
+/*
+ * Reusable glass surface for chrome that floats over content: the nav bar, the command menu panel, the mobile drawer.
+ * Adopt it with `import glass from "./glass.module.css"` and `className={glass.glass}` (or `composes: glass from
+ * "./glass.module.css"`). Same recipe as the portfolio's chips: blur 14px, saturate 1.2, a 1px hairline and a
+ * translucent fill. All three colours come from tokens, so the dark theme needs no extra rule. Override per use with
+ * --glass-fill and --glass-line on the element. Do not put opacity, filter or clip-path on an ancestor: that makes it
+ * a backdrop root and the blur then sees nothing behind it.
+ */
+.glass {
+  border: 1px solid var(--glass-line, color-mix(in srgb, var(--ink) 14%, transparent));
+  background: var(--glass-fill, color-mix(in srgb, var(--paper) 72%, transparent));
+  backdrop-filter: blur(14px) saturate(1.2);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+}
+
+/* Command menu panel: stronger fill than the chips, because search results must stay legible over any page. Compose with .glass. */
+.panel {
+  --glass-fill: color-mix(in srgb, var(--surface) 92%, transparent);
+  --glass-line: var(--line-2);
+}
+
+/* Mobile drawer: a near-paper fill over the dimmed, blurred page. Full-bleed, so no visible hairline. Compose with .glass. */
+.drawer {
+  --glass-fill: color-mix(in srgb, var(--paper) 92%, transparent);
+  --glass-line: transparent;
+}
+
+/* Browsers without backdrop-filter get a solid surface so text never sits on raw page content. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass {
+    border-color: var(--line-2);
+    background: var(--surface);
+  }
+  .drawer {
+    background: var(--paper);
+  }
+}

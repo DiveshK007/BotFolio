@@ -1,11 +1,9 @@
 "use client";
-/** Home v3: PetShell (wraps the real SentenceForm), DailyCall practice (real oracle), BotOfWeek, WatchParty. */
+/** Home v3: DailyCall practice (real oracle), BotOfWeek, WatchParty. The hero composer lives in components/landing. */
 import Link from "next/link";
-import { type ReactNode, useEffect, useRef, useState } from "react";
-import { sentenceSeed, type DnaMood } from "@/lib/dna";
-import { DnaBot } from "./DnaBot";
-import { Flap } from "./arcade";
-import { reducedMotion, sfx, track } from "./fx";
+import { type CSSProperties, type MouseEvent, type ReactNode, useEffect, useRef, useState } from "react";
+import { ClayPet } from "./ClayPet";
+import { sfx, track } from "./fx";
 import { PriceAge } from "./ui";
 
 /* ---------- next decision slot (09/13/17/21 IST) ---------- */
@@ -16,67 +14,23 @@ export function nextSlot(now = new Date()) {
   return { ms: +t - +ist, at: new Date(now.getTime() + (+t - +ist)), label: "09:00 IST" };
 }
 
-/* ---------- PetShell: the device around the real sentence form ---------- */
-const LINES = ["Hi. I watch prices so you don't have to. Poke me.", "I trade play money. Your real money stays exactly where it is.", "Four calls a day. I have opinions at every one of them.", "Tell me when I mess up. I take notes. On-chain ones.", "Not advice. Just vibes and oracle prices."];
-const bucket = (s: string) => (/gold|careful|safe/i.test(s) ? "gold" : /btc|bitcoin|yolo|maxi/i.test(s) ? "btc" : /dip|sol|xrp/i.test(s) ? "dip" : /eth/i.test(s) ? "eth" : "other");
-
-export function PetShell({ children }: { children: ReactNode }) {
-  const [seed, setSeed] = useState("botfolio"); const [hint, setHint] = useState("botfolio mascot");
-  const [mood, setMood] = useState<DnaMood>("smile"); const [bubble, setBubble] = useState(LINES[0]); const [i, setI] = useState(0);
-  const [assemble, setAssemble] = useState(false); const [sleeping, setSleeping] = useState(false); const [wob, setWob] = useState(0);
-  const typed = useRef(""); const [hasTyped, setHasTyped] = useState(false); const t = useRef<ReturnType<typeof setTimeout> | undefined>(undefined); const shake = useRef({ dir: 0, x: 0, flips: [] as number[] }); const sent = useRef(false);
-  useEffect(() => {
-    let idle: ReturnType<typeof setTimeout>;
-    const arm = () => { clearTimeout(idle); idle = setTimeout(() => { setSleeping(true); setMood("sleep"); setBubble("Zzz… wake me at the next call."); }, 30000); };
-    const wake = () => { setSleeping(s => { if (s) { setMood("o"); setBubble("Huh? I was watching the oracle. With my eyes closed."); setTimeout(() => setMood("smile"), 600); } return false; }); arm(); };
-    arm(); (["pointerdown", "keydown", "scroll"] as const).forEach(ev => addEventListener(ev, wake, { passive: true }));
-    return () => { clearTimeout(idle); (["pointerdown", "keydown", "scroll"] as const).forEach(ev => removeEventListener(ev, wake)); };
-  }, []);
-  const onInput = (e: React.FormEvent<HTMLDivElement>) => {
-    const el = e.target as HTMLInputElement | HTMLTextAreaElement; if (!("value" in el)) return;
-    const v = el.value.trim(); clearTimeout(t.current);
-    t.current = setTimeout(() => {
-      if (!v) { typed.current = ""; setHasTyped(false); setSeed("botfolio"); setHint("botfolio mascot"); setBubble(LINES[0]); return; }
-      const first = !typed.current; typed.current = v; setHasTyped(true);
-      setSeed(sentenceSeed(v)); setHint(v); setMood("smile");
-      if (first && !reducedMotion()) { setAssemble(true); setTimeout(() => setAssemble(false), 1400); }
-      setBubble("That's me? I like it. Press the button and I'm born on QIE.");
-      if (!sent.current && v.length > 8) { sent.current = true; track("persona_preview", { kind: bucket(v), len: Math.min(120, v.length) }); }
-    }, 280);
-  };
-  const onShake = (e: React.PointerEvent) => {
-    if (reducedMotion()) return; const s = shake.current, dx = e.clientX - s.x; s.x = e.clientX; if (Math.abs(dx) < 14) return;
-    const d = Math.sign(dx), now = Date.now(); if (d !== s.dir) { s.dir = d; s.flips = s.flips.filter(x => now - x < 900); s.flips.push(now); }
-    if (s.flips.length >= 7) { s.flips = []; setMood("dizzy"); setBubble("Whoa. Stop. I'm a trader, not a cocktail."); setWob(w => w + 1); setTimeout(() => setMood("smile"), 1800); }
-  };
-  const poke = () => { const n = (i + 1) % LINES.length; setI(n); setBubble(LINES[n]); setMood("o"); setWob(w => w + 1); sfx("blip"); setTimeout(() => setMood(m => (m === "o" ? "smile" : m)), 380); };
-  return (
-    <div className="device" onInput={onInput} onPointerMove={onShake}>
-      <div className="device-top"><span>BOTFOLIO · PET-01</span><span className="lights" aria-hidden="true"><i className="on" /><i /><i /></span></div>
-      <div className="screen">
-        <div className="screen-bar"><span>{hasTyped ? "YOUR BOT (PREVIEW)" : "BOTFOLIO"}</span><span>MOOD <span className="meter" aria-hidden="true">{[0, 1, 2, 3, 4].map(k => <i key={k} className={k < 3 ? "on" : ""} />)}</span></span></div>
-        <div className="pet-stage">
-          <p className="pet-bubble" aria-live="polite">{bubble}</p>
-          <button className={`pet bob ${wob ? "wobble" : ""}`} key={wob} type="button" aria-label="Poke the bot" onClick={poke}>
-            <DnaBot size={170} seed={seed} hint={hint} mood={mood} assemble={assemble} />
-          </button>
-          <div className="pet-shadow" aria-hidden="true" />
-          {sleeping && <span className="zzz" aria-hidden="true">z z</span>}
-        </div>
-        <div className="lcd"><span>The look comes from your sentence. Your bot keeps this DNA when it&apos;s born.</span></div>
-      </div>
-      <div className="device-form">{children}</div>
-    </div>
-  );
-}
-
 /* ---------- Daily Call practice: real oracle prices, local only ---------- */
 interface Btc { price: number; roundId: string; updatedAt: string }
 interface Pick { pick: "up" | "down"; bot: "up" | "down"; price: number; roundId: string; settleAt: string; result?: { dir: "up" | "down"; pct: string; price: number; roundId: string } }
 const KEY = "bf-dc-v1";
 export function DailyCall() {
   const [btc, setBtc] = useState<Btc | null | "error">(null); const [p, setP] = useState<Pick | null>(null); const [streak, setStreak] = useState(0); const [now, setNow] = useState(() => Date.now()); const [quiet, setQuiet] = useState(false);
+  const [retrying, setRetrying] = useState(false);
+  const feedStatus = useRef<HTMLDivElement>(null);
   const load = async () => { try { const r = await fetch("/api/site/btc", { cache: "no-store" }); if (!r.ok) throw new Error(); const j = (await r.json()) as Btc; setBtc(j); return j; } catch { setBtc("error"); return null; } };
+  const retry = async (event: MouseEvent<HTMLButtonElement>) => {
+    if (retrying) return;
+    const button = event.currentTarget;
+    setRetrying(true);
+    const result = await load();
+    if (result && document.activeElement === button) feedStatus.current?.focus();
+    setRetrying(false);
+  };
   useEffect(() => { const first = setTimeout(() => { void load(); try { const s = JSON.parse(localStorage.getItem(KEY) || "{}"); if (s.p) setP(s.p); if (s.streak) setStreak(s.streak); } catch { /* none */ } }, 0); const id = setInterval(() => setNow(Date.now()), 1000); return () => { clearTimeout(first); clearInterval(id); }; }, []);
   const save = (np: Pick | null, ns = streak) => { setP(np); setStreak(ns); setQuiet(false); try { localStorage.setItem(KEY, JSON.stringify({ p: np, streak: ns })); } catch { /* storage blocked */ } };
   const choose = (pick: "up" | "down") => {
@@ -92,28 +46,45 @@ export function DailyCall() {
     sfx(won ? "win" : "sad");
   };
   const due = p && !p.result && now >= Date.parse(p.settleAt);
+  const canPick = btc !== null && btc !== "error" && (!p || !!p.result);
   const left = p && !p.result ? Math.max(0, Date.parse(p.settleAt) - now) : 0;
   const hms = (ms: number) => { const s = Math.floor(ms / 1000); return [Math.floor(s / 3600), Math.floor((s % 3600) / 60), s % 60].map(n => String(n).padStart(2, "0")).join(":"); };
   const arrow = (d: "up" | "down") => (d === "up" ? "▲ UP" : "▼ DOWN");
+  const pressed = (d: "up" | "down") => p?.pick === d && !p.result;
+  const pick = (d: "up" | "down") => `flex h-14 items-center justify-center gap-2 rounded-full border font-mono text-[13px] uppercase tracking-[.06em] transition-colors duration-[160ms] disabled:cursor-not-allowed disabled:opacity-45 ${pressed(d) ? (d === "up" ? "border-up bg-up text-paper" : "border-down bg-down text-paper") : `border-line-2 bg-transparent hover:border-ink ${d === "up" ? "text-up" : "text-down"}`}`;
   return (
-    <div className="dc device">
-      <div className="screen"><div className="screen-bar"><span>DAILY CALL · BTC · PRACTICE</span><span>STREAK {streak}</span></div>
-        <div className="dc-body" aria-live="polite">
-          {btc === null && <p>Reading QIE&apos;s BTC feed…</p>}
-          {btc === "error" && <p>Can&apos;t reach QIE&apos;s oracle right now, so no call. Try again in a bit.</p>}
-          {btc && btc !== "error" && !p && <BtcPrompt btc={btc} now={now}>Up or down by the next call?</BtcPrompt>}
-          {p && !p.result && <><p>You: <b>{arrow(p.pick)}</b> · Bot: <b>{arrow(p.bot)}</b> · from ${p.price.toLocaleString("en-US", { maximumFractionDigits: 2 })}</p>
-            {due ? <button className="btn sm" type="button" onClick={settle} style={{ marginTop: 8 }}>Check the oracle</button> : <p className="small">Settles in {hms(left)} against QIE&apos;s oracle.</p>}
-            {quiet && btc && btc !== "error" && <BtcPrompt btc={btc} now={now}>No new round since your call, so no result yet. Check again in a few minutes.</BtcPrompt>}</>}
-          {p?.result && <><p>BTC went <b className={p.result.dir === "up" ? "up" : "down"}>{p.result.dir === "up" ? "▲" : "▼"} {p.result.pct}%</b> (round {p.result.roundId})</p>
-            <p><b>{p.pick === p.result.dir && p.bot !== p.result.dir ? "You beat the bot." : p.bot === p.result.dir && p.pick !== p.result.dir ? "The bot got you this time." : p.pick === p.result.dir ? "You both called it." : "You both missed."}</b></p>
-            <button className="btn sm" type="button" onClick={() => save(null)} style={{ marginTop: 8 }}>New call</button></>}
-        </div></div>
-      <div className="btns" style={{ marginTop: 14 }}>
-        <button className="abtn a" type="button" disabled={!!p && !p.result} aria-pressed={p?.pick === "up" && !p.result} onClick={() => choose("up")}><span aria-hidden="true">▲</span>UP</button>
-        <button className="abtn b" type="button" disabled={!!p && !p.result} aria-pressed={p?.pick === "down" && !p.result} onClick={() => choose("down")}><span aria-hidden="true">▼</span>DOWN</button>
+    <div className="rounded-r2 border border-line bg-surface p-6 md:p-7">
+      <div className="flex items-center justify-between border-b border-line pb-3 font-mono text-[12px] uppercase tracking-[.06em] text-muted"><span>Daily call · BTC · practice</span><span>Streak {streak}</span></div>
+      <div ref={feedStatus} tabIndex={-1} className="min-h-[136px] py-5 text-base leading-relaxed" aria-live="polite">
+        {btc === null && <p>Reading QIE&apos;s BTC feed…</p>}
+        {btc === "error" && (
+          <>
+            <p>Can&apos;t reach QIE&apos;s oracle right now.</p>
+            {!due && <button className="btn ghost sm mt-2" type="button" aria-disabled={retrying} onClick={retry}>{retrying ? "Retrying…" : "Retry BTC feed"}</button>}
+          </>
+        )}
+        {btc && btc !== "error" && !p && <BtcPrompt btc={btc} now={now}>Up or down by the next call?</BtcPrompt>}
+        {p && !p.result && <><p>You: <b>{arrow(p.pick)}</b> · Bot: <b>{arrow(p.bot)}</b> · from ${p.price.toLocaleString("en-US", { maximumFractionDigits: 2 })}</p>
+          {due ? <button className="btn sm" type="button" onClick={settle} style={{ marginTop: 8 }}>Check the oracle</button> : <p className="small">Settles in {hms(left)} against QIE&apos;s oracle.</p>}
+          {quiet && btc && btc !== "error" && <BtcPrompt btc={btc} now={now}>No new round since your call, so no result yet. Check again in a few minutes.</BtcPrompt>}</>}
+        {p?.result && <><p>BTC went <b className={p.result.dir === "up" ? "up" : "down"}>{p.result.dir === "up" ? "▲" : "▼"} {p.result.pct}%</b> (round {p.result.roundId})</p>
+          <p><b>{p.pick === p.result.dir && p.bot !== p.result.dir ? "You beat the bot." : p.bot === p.result.dir && p.pick !== p.result.dir ? "The bot got you this time." : p.pick === p.result.dir ? "You both called it." : "You both missed."}</b></p>
+          <button className="btn sm" type="button" onClick={() => save(null)} style={{ marginTop: 8 }}>New call</button></>}
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        <button className={pick("up")} type="button" disabled={!canPick} aria-pressed={pressed("up")} onClick={() => choose("up")}><ArrowGlyph dir="up" />UP</button>
+        <button className={pick("down")} type="button" disabled={!canPick} aria-pressed={pressed("down")} onClick={() => choose("down")}><ArrowGlyph dir="down" />DOWN</button>
       </div>
     </div>
+  );
+}
+
+/** Inline arrow for the call buttons (DESIGN.md: no ▲▼ glyphs or emoji in buttons). */
+function ArrowGlyph({ dir }: { dir: "up" | "down" }) {
+  return (
+    <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="square" className="shrink-0">
+      <path d={dir === "up" ? "M8 13V3M3.5 7.5 8 3l4.5 4.5" : "M8 3v10M3.5 8.5 8 13l4.5-4.5"} />
+    </svg>
   );
 }
 
@@ -125,32 +96,73 @@ export function BtcPrompt({ btc, now, children }: { btc: Btc; now: number; child
 /* ---------- Bot of the Week ---------- */
 export function BotOfWeek({ id, name, dnaSeed, line, stat, example, href }: { id: string | number; name: string; dnaSeed?: string | null; line: string; stat: string; example: boolean; href: string }) {
   return (
-    <section className="spot" aria-labelledby="spotH">
-      <div className="wrap spot-grid">
-        <div className="spot-stage" aria-hidden="true"><div className="cone" /><span className="spot-bot"><DnaBot size={220} bot={{ id, name, dnaSeed }} version={2} mood="proud" /></span><div className="spot-floor" /></div>
-        <div className="stack"><p className="pixel" style={{ color: "#FFC93C" }}>BOT OF THE WEEK</p><h2 id="spotH" style={{ color: "#fff" }}>{name}</h2>
-          <p style={{ color: "#C9CEDA" }}>{line}</p><p className="mono" style={{ color: "#3DDC97" }}>{stat}</p>
-          <div className="row">{example && <span className="badge example">EXAMPLE</span>}<span className="small" style={{ color: "#9AA0AD" }}>A shoutout. That&apos;s the whole trophy.</span></div>
-          <div className="row"><Link className="btn sun" href={href}>See its record</Link></div></div>
+    <div className="flex flex-wrap items-center gap-4 sm:gap-6">
+      <ClayPet bot={{ id, name, dnaSeed }} className="shrink-0" size={92} version={2} mood="proud" idle />
+      <div className="flex min-w-[180px] flex-1 flex-col gap-2">
+        <div className="row"><h3>{name}</h3>{example && <span className="badge example">Example</span>}</div>
+        <p className="small muted">{line}</p>
+        <p className="mono">{stat}</p>
       </div>
-    </section>
+      <Link className="btn ghost sm" href={href} data-cursor="See record">See its record</Link>
+    </div>
   );
 }
 
-/* ---------- Watch party: banner 5 minutes before each call ---------- */
+/* ---------- Watch party: a floating pill 5 minutes before each call ---------- */
 export function WatchParty() {
-  const [now, setNow] = useState<number | null>(null); const [open, setOpen] = useState(false);
+  const [now, setNow] = useState<number | null>(null); const [open, setOpen] = useState(false); const [aside, setAside] = useState(true);
   useEffect(() => { const first = setTimeout(() => setNow(Date.now()), 0); const id = setInterval(() => setNow(Date.now()), 1000); return () => { clearTimeout(first); clearInterval(id); }; }, []);
   useEffect(() => { const k = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false); addEventListener("keydown", k); return () => removeEventListener("keydown", k); }, []);
-  if (now === null) return null;
-  const s = nextSlot(new Date(now)), sec = Math.floor(s.ms / 1000);
-  if (s.ms > 5 * 60000) return null;
+  const s = now === null ? null : nextSlot(new Date(now));
+  const show = !!s && s.ms <= 5 * 60000;
+  // The pill steps aside while a page title, the home hero, any form (the composer) or the site footer is on screen, so it
+  // never covers the first screen, a field or the legal line. Pages swap their content under this root-layout component
+  // (route changes, /create steps), so new targets are picked up as #main changes.
+  useEffect(() => {
+    const main = document.getElementById("main"); if (!show || !main) return;
+    const seen = new Set<Element>(); // starts aside: every observed target reports once, right away
+    const io = new IntersectionObserver((es) => { for (const e of es) { if (e.isIntersecting) seen.add(e.target); else seen.delete(e.target); } setAside(seen.size > 0); });
+    const scan = () => { const n = seen.size; for (const el of seen) if (!el.isConnected) { seen.delete(el); io.unobserve(el); } if (seen.size !== n) setAside(seen.size > 0); document.querySelectorAll("body > footer, [data-nav-hero], #main h1, #main form").forEach((el) => io.observe(el)); };
+    const mo = new MutationObserver(scan); mo.observe(main, { childList: true, subtree: true }); scan();
+    // Room under the last row of the page (pill 52 px + 16 px offset + 16 px air), so nothing is stuck under it.
+    main.style.setProperty("padding-bottom", "84px");
+    return () => { io.disconnect(); mo.disconnect(); setAside(true); main.style.removeProperty("padding-bottom"); };
+  }, [show]);
+  if (!s || !show) return null;
+  const sec = Math.floor(s.ms / 1000);
   const txt = `${String(Math.floor(sec / 60)).padStart(2, "0")}:${String(sec % 60).padStart(2, "0")}`;
   return (
     <div className="bf">
-      <div className="party-bar"><span className="pixel">LIVE CALL IN</span><Flap text={txt} /><button className="btn sun sm" type="button" onClick={() => { setOpen(true); sfx("start"); track("party_open"); }}>Watch it live</button></div>
-      {open && <div className="party" role="dialog" aria-modal="true" aria-labelledby="partyTitle"><div className="party-in"><div className="party-head"><p className="pixel" id="partyTitle">WATCH PARTY · {s.label}</p><Flap text={txt} /><span className="small">Every bot decides at once. Results land on the leaderboard a minute after the call.</span><button className="btn ghost sm" type="button" onClick={() => setOpen(false)} style={{ color: "#fff", borderColor: "#3A4060" }} autoFocus>Close</button></div>
-        <div className="row"><Link className="btn sun" href="/#arena" onClick={() => setOpen(false)}>Open the arena</Link><Link className="btn ghost" href="/leaderboards" onClick={() => setOpen(false)} style={{ color: "#fff", borderColor: "#3A4060" }}>Leaderboards</Link></div></div></div>}
+      {/* Fixed, not in flow (in flow it pushed the page down). A compact hairline glass pill bottom-right, not an ink
+          primary (one primary per viewport) and not a full-width bar. Phones drop the "Live call in" words visually. */}
+      <div
+        role="region"
+        aria-label="Live call"
+        inert={aside}
+        className={`fixed bottom-[max(16px,env(safe-area-inset-bottom))] right-4 z-[var(--z-ticker)] flex items-center gap-3 rounded-full border border-line-2 bg-glass py-1 pl-4 pr-1 text-ink shadow-[var(--shadow-lg)] backdrop-blur-md transition-[transform,opacity] duration-[280ms] ease-[cubic-bezier(.16,1,.3,1)] md:right-6 ${aside ? "pointer-events-none translate-y-[160%] opacity-0" : ""}`}
+      >
+        <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-up" />
+        <span className="max-sm:sr-only font-mono text-xs text-muted">Live call in</span>
+        <span className="font-mono text-[15px] tabular-nums">{txt}</span>
+        <button className="inline-flex min-h-11 items-center rounded-full border border-line-2 bg-transparent px-4 font-mono text-[12px] uppercase tracking-[.06em] text-ink transition-colors hover:border-ink" type="button" onClick={() => { setOpen(true); sfx("start"); track("party_open"); }}>Watch it live</button>
+      </div>
+      {open && (
+        <div className="fixed inset-0 z-[var(--z-dialog)] grid place-items-center overflow-auto bg-night/95 p-4" role="dialog" aria-modal="true" aria-labelledby="partyTitle">
+          <div className="w-full max-w-[1100px] text-on-night">
+            <div className="mb-6 flex flex-wrap items-center gap-x-4 gap-y-3">
+              <p className="mono-label text-muted-night" id="partyTitle">Watch party · {s.label}</p>
+              <span className="font-mono text-[24px] tabular-nums">{txt}</span>
+              <span className="small flex-1 text-muted-night">Every bot decides at once. Results land on the leaderboard a minute after the call.</span>
+              <button className="btn ghost sm !text-on-night !border-line-night" type="button" onClick={() => setOpen(false)} autoFocus>Close</button>
+            </div>
+            <div className="flex flex-wrap gap-3">
+              {/* Not inside a .band.night, so the primary flips to on-night by hand (as extras.tsx and arcade.tsx do). */}
+              <Link className="btn" style={{ "--bg": "var(--on-night)", "--fg": "var(--night)" } as CSSProperties} href="/#arena" onClick={() => setOpen(false)}>Open the arena</Link>
+              <Link className="btn ghost !text-on-night !border-line-night" href="/leaderboards" onClick={() => setOpen(false)}>Leaderboards</Link>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

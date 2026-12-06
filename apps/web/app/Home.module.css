@@ -1,0 +1,41 @@
+.intro {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 14px 32px;
+  margin-bottom: clamp(24px, 4vw, 42px);
+}
+.intro p { max-width: 42ch; }
+.features { margin-top: clamp(24px, 4vw, 48px); border-top: 1px solid var(--line); }
+.features details { border-bottom: 1px solid var(--line); }
+.features summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  min-height: 58px;
+  padding: 8px 0;
+  font: 500 clamp(17px, 2.3vw, 22px)/1.25 var(--f-display);
+  color: var(--ink);
+  list-style: none;
+  cursor: var(--cur-hand, pointer);
+}
+.features summary::-webkit-details-marker { display: none; }
+.features summary span { position: relative; width: 14px; height: 14px; flex: none; }
+.features summary span::before, .features summary span::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 6px;
+  width: 14px;
+  height: 1px;
+  background: currentColor;
+}
+.features summary span::after { transform: rotate(90deg); }
+.features details[open] summary span::after { transform: none; }
+.featureBody { padding: 8px 0 clamp(20px, 4vw, 32px); scroll-margin-top: calc(var(--header-h, 104px) + 14px); }
+.featureGrid { display: grid; gap: 20px; }
+@media (min-width: 740px) {
+  .featureGrid { grid-template-columns: minmax(0, .9fr) minmax(0, 1fr); align-items: start; gap: 32px; }
+}

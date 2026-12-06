@@ -1,19 +1,139 @@
+"use client";
 import Link from "next/link";
-import { BotHead } from "./BotHead";
+import { usePathname } from "next/navigation";
+import { motion, useMotionValueEvent, useScroll } from "framer-motion";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import { useMotionOK } from "@/components/motion/useMotionOK";
+import { DUR, EASE_OUT } from "@/components/motion/tokens";
+import { CommandMenu } from "@/components/site/CommandMenu";
+import s from "@/components/site/Nav.module.css";
+import { NAV_LINKS, NavMenu } from "@/components/site/NavMenu";
+import { ThemeToggle } from "@/components/site/ThemeToggle";
+import { Wordmark } from "@/components/site/Wordmark";
 
-export function AppHeader() {
+/** Each letter carries a copy of itself one line below (text-shadow); on hover the row rolls up, letter after letter. Decorative: the link keeps its text in a sr-only span. */
+function Roll({ text }: { text: string }) {
   return (
-    <header className="mx-auto flex w-full max-w-xl items-center justify-between px-4 py-3">
-      <Link href="/" className="inline-flex min-h-11 items-center gap-2 font-display text-lg font-extrabold tracking-tight" aria-label="BotFolio home">
-        <BotHead size={28} />
-        BotFolio
-      </Link>
-      <div className="flex items-center gap-3">
-        <Link href="/me" className="inline-flex min-h-11 items-center text-sm font-semibold text-accent-ink">
-          My bot
-        </Link>
-        <span className="rounded-full bg-sun-soft px-2 py-0.5 text-xs font-semibold text-ink">Play money</span>
-      </div>
-    </header>
+    <span className={s.roll} aria-hidden="true">
+      {[...text].map((c, i) => (
+        <span key={i} style={{ "--i": i } as CSSProperties}>{c === " " ? "\u00a0" : c}</span>
+      ))}
+    </span>
+  );
+}
+
+/**
+ * The one site nav (DESIGN.md v5): floating pills on the paper field, the same on every page.
+ * `tone` is kept so existing callers still compile; the paper hero needs no night tone, so it changes nothing.
+ */
+export function AppHeader({ current }: { current?: string; tone?: "light" | "night" }) {
+  const path = usePathname();
+  const here = current ?? path;
+  const isActive = (href: string) => (href === "/#arena" ? here === "/" || here === "/#arena" : here === href || here.startsWith(`${href}/`));
+  const activeHref = NAV_LINKS.find(([href]) => isActive(href))?.[0] ?? "";
+
+  const [hover, setHover] = useState<string | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [cmdOpen, setCmdOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  const menuBtn = useRef<HTMLButtonElement>(null);
+  const barRef = useRef<HTMLElement>(null);
+  const ok = useMotionOK();
+  const { scrollY } = useScroll();
+
+  const measure = useCallback((y: number) => setScrolled(y > 8), []);
+  useMotionValueEvent(scrollY, "change", measure);
+  // Pages that mount already scrolled (back/forward, #hash) need one measurement; the timer keeps the state update out of the effect body.
+  useEffect(() => { const id = setTimeout(() => measure(scrollY.get()), 0); return () => clearTimeout(id); }, [measure, scrollY]);
+
+  // Cmd/Ctrl+K from anywhere, even inside a text field. It is a chord, so it never types a character. The open menu handles its own toggle-off and marks the event handled.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || !(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey || e.key.toLowerCase() !== "k" || menuOpen) return;
+      e.preventDefault();
+      setCmdOpen(true);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [menuOpen]);
+
+  // Bar height only: the ticker scrolls away, so counting it would leave a gap under the sticky bar.
+  useEffect(() => {
+    const bar = barRef.current;
+    if (!bar) return;
+    const root = document.documentElement;
+    const sync = () => root.style.setProperty("--header-h", `${Math.round(bar.offsetHeight)}px`);
+    sync();
+    const ro = new ResizeObserver(sync);
+    ro.observe(bar);
+    return () => { ro.disconnect(); root.style.removeProperty("--header-h"); };
+  }, []);
+
+  const pillAt = hover ?? activeHref;
+  const closeMenu = () => { setMenuOpen(false); menuBtn.current?.focus(); };
+
+  return (
+    <>
+      <header ref={barRef} className={s.bar} data-scrolled={scrolled ? "true" : undefined}>
+        <div className="relative mx-auto grid h-16 w-full max-w-(--page-max) grid-cols-[1fr_auto] items-center gap-4 px-(--pad) min-[980px]:grid-cols-[1fr_auto_1fr]">
+          <Link href="/" aria-label="BotFolio home" className={`${s.chip} ${s.mark} justify-self-start`}>
+            <Wordmark compact />
+          </Link>
+          <div className={s.pill}>
+            <nav aria-label="Primary" onMouseLeave={() => setHover(null)}>
+              <ul className={s.links}>
+                {NAV_LINKS.map(([href, label]) => (
+                  <li key={href}>
+                    <Link
+                      href={href}
+                      aria-current={href === activeHref ? "page" : undefined}
+                      onMouseEnter={() => setHover(href)}
+                      onFocus={() => setHover(href)}
+                      onBlur={() => setHover(null)}
+                      className={s.link}
+                    >
+                      {pillAt === href && (
+                        <motion.span
+                          layoutId="nav-pill"
+                          aria-hidden="true"
+                          className={s.hl}
+                          style={{ borderRadius: 999 }}
+                          transition={{ duration: ok ? DUR.base : 0, ease: EASE_OUT }}
+                        />
+                      )}
+                      <span className={s.sr}>{label}</span>
+                      <span className={s.label} aria-hidden="true"><Roll text={label} /></span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+            <button type="button" className={s.cmd} aria-label="Open command menu" aria-keyshortcuts="Control+K Meta+K" aria-haspopup="dialog" aria-expanded={cmdOpen} onClick={() => setCmdOpen(true)}>
+              <kbd className={s.kbd} aria-hidden="true">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" focusable="false"><path d="M15 6v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3V6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3" /></svg>
+              </kbd>
+            </button>
+          </div>
+          <div className="flex items-center justify-self-end gap-2 min-[980px]:gap-3">
+            <Link href="/me" className={s.text}>My bot</Link>
+            <span className={s.play}>Play money</span>
+            <ThemeToggle />
+            <button
+              ref={menuBtn}
+              type="button"
+              aria-label="Menu"
+              aria-expanded={menuOpen}
+              aria-controls="site-menu"
+              onClick={() => setMenuOpen(true)}
+              className={`${s.chip} ${s.round} ${s.burger}`}
+            >
+              <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" focusable="false"><path d="M2 6h14M2 12h14" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" /></svg>
+            </button>
+          </div>
+        </div>
+      </header>
+      <NavMenu open={menuOpen} active={activeHref} onClose={closeMenu} onSearch={() => setCmdOpen(true)} />
+      <CommandMenu open={cmdOpen} onClose={() => setCmdOpen(false)} />
+    </>
   );
 }

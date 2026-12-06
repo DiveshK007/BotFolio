@@ -20,7 +20,7 @@ export default async function SeasonPage({ params }: Props) {
   return (
     <>
       <AppHeader />
-      <main className="mx-auto w-full max-w-xl px-4 pb-12 pt-2">
+      <main className="mx-auto w-full max-w-(--page-max) px-(--pad) pb-16 pt-6">
         <SeasonScreen n={Number(n)} />
       </main>
     </>

@@ -1,9 +1,12 @@
 "use client";
 
 import { decisionIdFromUuid } from "@botfolio/shared";
+import { AnimatePresence, motion } from "framer-motion";
 import { useState } from "react";
 import { keccak256, stringToHex, zeroHash, type Hex } from "viem";
-import { PrimaryButton } from "@/components/create/controls";
+import { fadeProps, GHOST, PrimaryButton } from "@/components/create/controls";
+import { DUR, EASE_OUT } from "@/components/motion/tokens";
+import { useMotionOK } from "@/components/motion/useMotionOK";
 import type { OwnerConfig } from "@/lib/config";
 import { userMessage } from "@/lib/errors";
 import { saveCorrectionNote, shortCode } from "@/lib/owner";
@@ -16,11 +19,10 @@ export interface OwnerCtx {
   session: WalletSession;
 }
 
-const ghost = "inline-flex min-h-11 items-center justify-center rounded-full border border-line px-4 text-sm font-semibold disabled:opacity-60";
-
 /** #191: BotRegistry.setActive through the forwarder. Paused bots are skipped by the runner. */
 export function PauseToggle({ ctx, botId, status }: { ctx: OwnerCtx; botId: string; status: string }) {
   const relay = useRelay(ctx.config, ctx.session);
+  const ok = useMotionOK();
   if (status === "banned") return <p className="text-sm text-down">Stopped by the moderators. It can&apos;t trade.</p>;
   if (!ctx.config.targets.BotRegistry) return <NotLive>Pause isn&apos;t switched on yet.</NotLive>;
   // The page data catches up once the indexer has the event; until then the confirmed event is the truth.
@@ -29,10 +31,12 @@ export function PauseToggle({ ctx, botId, status }: { ctx: OwnerCtx; botId: stri
   const toggle = () => relay.run({ kind: "setActive", botId: BigInt(botId), active: !active });
   return (
     <div className="flex flex-col gap-2">
-      <p className="text-sm text-muted">
-        {active ? "Your bot trades at 09:00, 13:00, 17:00 and 21:00 IST." : "Paused: your bot skips its calls until you resume it."}
-      </p>
-      <button type="button" className={ghost} disabled={relay.busy} onClick={toggle}>
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.p key={active ? "on" : "off"} {...fadeProps(ok)} className="text-sm text-muted">
+          {active ? "Your bot trades at 09:00, 13:00, 17:00 and 21:00 IST." : "Paused: your bot skips its calls until you resume it."}
+        </motion.p>
+      </AnimatePresence>
+      <button type="button" className={`${GHOST} self-start`} disabled={relay.busy} onClick={toggle}>
         {active ? "Pause bot" : "Resume bot"}
       </button>
       <ActionStatus phase={relay.phase} done={active ? "Resumed on QIE." : "Paused on QIE."} onRecheck={relay.recheck} />
@@ -50,11 +54,12 @@ export function CorrectCall({ ctx, botId, decisionUuid }: { ctx: OwnerCtx; botId
   const [chip, setChip] = useState<number | null>(null);
   const [note, setNote] = useState("");
   const [saving, setSaving] = useState(false);
+  const ok = useMotionOK();
   if (!ctx.config.targets.SeasonLedger) return null;
   if (relay.phase.name === "done") return <div className="mt-2"><ActionStatus phase={relay.phase} done="Correction on QIE. It feeds your bot's next version." /></div>;
   if (!open) {
     return (
-      <button type="button" className={`${ghost} mt-2`} onClick={() => setOpen(true)}>
+      <button type="button" className={`${GHOST} mt-2 self-start`} onClick={() => setOpen(true)}>
         Bad call
       </button>
     );
@@ -77,7 +82,7 @@ export function CorrectCall({ ctx, botId, decisionUuid }: { ctx: OwnerCtx; botId
     await relay.run({ kind: "recordCorrection", botId: BigInt(botId), decisionId: decisionIdFromUuid(decisionUuid), noteHash, chip });
   }
   return (
-    <fieldset className="mt-2 flex flex-col gap-2 rounded-r2 bg-surface-2 p-3" disabled={relay.busy || saving}>
+    <fieldset className="mt-2 flex flex-col gap-3 rounded-r2 bg-surface-2 p-4" disabled={relay.busy || saving}>
       <legend className="sr-only">What was wrong with this call?</legend>
       <div className="flex flex-wrap gap-2">
         {SPOKEN_CHIPS.map((c) => {
@@ -88,9 +93,17 @@ export function CorrectCall({ ctx, botId, decisionUuid }: { ctx: OwnerCtx; botId
               type="button"
               aria-pressed={chip === id}
               onClick={() => setChip(id)}
-              className={`min-h-11 rounded-full border px-3 text-sm ${chip === id ? "border-accent bg-accent-soft font-semibold text-accent-ink" : "border-line bg-surface"}`}
+              className={`relative min-h-11 overflow-hidden rounded-full border px-3 font-mono text-[13px] uppercase tracking-[0.06em] ${chip === id ? "border-ink text-paper" : "border-line-2 bg-surface"}`}
             >
-              {c}
+              {chip === id && (
+                <motion.span
+                  layoutId={`chip-${decisionUuid}`}
+                  aria-hidden="true"
+                  className="absolute inset-0 bg-ink"
+                  transition={{ duration: ok ? DUR.base : 0, ease: EASE_OUT }}
+                />
+              )}
+              <span className="relative">{c}</span>
             </button>
           );
         })}
@@ -101,7 +114,7 @@ export function CorrectCall({ ctx, botId, decisionUuid }: { ctx: OwnerCtx; botId
           value={note}
           maxLength={MAX_NOTE}
           onChange={(e) => setNote(e.target.value)}
-          className="min-h-11 rounded-r2 border border-line bg-surface px-3"
+          className="min-h-11 rounded-full border border-line-input bg-surface px-3 text-base"
           placeholder="e.g. stop chasing gold"
         />
       </label>
@@ -156,7 +169,7 @@ export function ChallengeButton({ ctx, botId }: { ctx: OwnerCtx; botId: string }
           <PrimaryButton onClick={share}>{copied ? "Link copied" : "Share the link"}</PrimaryButton>
         </>
       ) : (
-        <button type="button" className={ghost} disabled={relay.busy} onClick={create}>
+        <button type="button" className={`${GHOST} self-start`} disabled={relay.busy} onClick={create}>
           Challenge a friend
         </button>
       )}

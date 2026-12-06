@@ -1,22 +1,26 @@
+import { Suspense } from "react";
 import type { Metadata, Viewport } from "next";
-import { Archivo, Inter, JetBrains_Mono, Silkscreen } from "next/font/google";
-import { HoloEffects, Ticker } from "@/components/site/arcade";
+import { Geist, Geist_Mono } from "next/font/google";
+import { Ticker } from "@/components/site/arcade";
 import { motionScript } from "@/lib/site/scripts";
+import { Preloader } from "@/components/site/Preloader";
+import { RouteProgress } from "@/components/site/RouteProgress";
+import { preloadCriticalCss, preloadGateScript } from "@/components/site/preloader-logic";
 import { WatchParty } from "@/components/site/home-v3";
 import { tickerItems } from "@/lib/site/ticker";
 import { PlayMoneyFooter } from "@/components/ui/PlayMoneyFooter";
 import { StatusBanner } from "@/components/ui/StatusBanner";
 import { WalletRoot } from "@/components/WalletRoot";
+import { SmoothScroll } from "@/components/site/SmoothScroll";
+import { Cursor } from "@/components/site/Cursor";
+import { Paper } from "@/components/site/Paper";
 import "./globals.css";
 import "../styles/site-v3.css";
+import "../styles/polish.css";
 
-// Same fonts and variable names as the Claude Design export (#95 merges its layout into this one).
-const archivo = Archivo({ subsets: ["latin"], weight: ["700", "800"], variable: "--font-archivo", display: "swap", fallback: ["system-ui", "Arial"] });
-const inter = Inter({ subsets: ["latin"], weight: ["400", "500", "600", "700"], variable: "--font-inter", display: "swap", fallback: ["system-ui", "Arial"] });
-const mono = JetBrains_Mono({ subsets: ["latin"], weight: ["500", "700"], variable: "--font-mono", display: "swap", fallback: ["ui-monospace", "Menlo"] });
-
-// v3 arcade labels (LED ticker, scoreboard). Same variable name as the prototype CSS.
-const pixel = Silkscreen({ subsets: ["latin"], weight: ["400"], variable: "--font-pixel", display: "swap", fallback: ["ui-monospace", "Menlo"] });
+// DESIGN.md v5 type: Geist for narrative text, Geist Mono for labels and figures. --font-pixel (styles/tokens.css) aliases the mono.
+const geist = Geist({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-geist", display: "swap", fallback: ["system-ui", "Arial"] });
+const geistMono = Geist_Mono({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-geist-mono", display: "swap", fallback: ["ui-monospace", "Menlo"] });
 
 /** Runs in <head> before paint: stored theme choice, else the system setting. Same key as the export ("bf-theme"). */
 const themeScript = `try{var t=localStorage.getItem('bf-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.dataset.theme=t}catch(e){document.documentElement.dataset.theme='light'}`;
@@ -36,26 +40,45 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#FAFAF7" },
-    { media: "(prefers-color-scheme: dark)", color: "#0D0F14" },
+    { media: "(prefers-color-scheme: light)", color: "#EEEBE5" },
+    { media: "(prefers-color-scheme: dark)", color: "#121318" },
   ],
 };
 
-export default async function RootLayout({ children }: { children: React.ReactNode }) {
+/** Awaited inside its own Suspense boundary so the shell (and the first-visit overlay) streams before the feed data arrives. */
+async function TickerSlot() {
   const ticker = await tickerItems();
+  return <Ticker items={ticker.items} status={ticker.status} />;
+}
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${archivo.variable} ${inter.variable} ${mono.variable} ${pixel.variable}`} suppressHydrationWarning>
+    <html lang="en" className={`${geist.variable} ${geistMono.variable}`} suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: themeScript + motionScript }} />
+        <script dangerouslySetInnerHTML={{ __html: [themeScript, motionScript, preloadGateScript].join(";") }} />
+        <style dangerouslySetInnerHTML={{ __html: preloadCriticalCss }} />
       </head>
       <body className="flex min-h-dvh flex-col antialiased">
+        {/* Global layers: direct children of body (Paper's difference blend needs it). Stack order lives in styles/tokens.css. */}
+        <SmoothScroll />
+        <Preloader />
+        <a href="#main" className="skip-link">Skip to content</a>
+        <Suspense fallback={null}>
+          <RouteProgress />
+        </Suspense>
         <StatusBanner />
-        <div className="bf"><Ticker items={ticker.items} status={ticker.status} /></div>
+        {/* 32 px is the strip's fixed height (.bf .ticker), so the placeholder does not shift the page when the feed arrives. */}
+        <div className="bf">
+          <Suspense fallback={<div aria-hidden="true" style={{ height: 32 }} />}>
+            <TickerSlot />
+          </Suspense>
+        </div>
         <WatchParty />
-        <HoloEffects />
-        <div className="flex-1">{children}</div>
+        <div id="main" tabIndex={-1} className="flex-1 focus:outline-none">{children}</div>
         <PlayMoneyFooter />
         <WalletRoot />
+        <Paper />
+        <Cursor />
       </body>
     </html>
   );

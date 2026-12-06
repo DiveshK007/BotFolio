@@ -1,0 +1,223 @@
+.board {
+  container: arena / inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "stage" "foot" "side";
+}
+.stage {
+  grid-area: stage;
+  --pad-left: 58px;
+  --pad-right: 18px;
+  --plot-top: clamp(80px, 15cqi, 141px);
+  --pet-max: clamp(62px, 16vw, 118px);
+  --stem: #c4c2d2;
+  --cap: #e2e0ec;
+  position: relative;
+  height: clamp(320px, 42cqi, 428px);
+  overflow: hidden;
+  isolation: isolate;
+  background:
+    radial-gradient(circle, var(--line) .65px, transparent .85px) 8px 8px / 16px 16px,
+    radial-gradient(ellipse at 52% 60%, var(--paper-hi), var(--surface-2) 115%);
+}
+:global(html[data-theme="dark"]) .stage { --stem: #454b60; --cap: #646f87; }
+.canvas, .plot, .columns { position: absolute; }
+.canvas { inset: 0; z-index: 1; pointer-events: none; }
+.plot { inset: var(--plot-top) var(--pad-right) 60px var(--pad-left); }
+.plot::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -15px;
+  height: 1px;
+  background: var(--line-2);
+}
+.tick {
+  position: absolute;
+  inset-inline: 0;
+  height: 1px;
+  border-top: 1px dashed var(--line);
+}
+.tick span {
+  position: absolute;
+  right: calc(100% + 7px);
+  top: 0;
+  transform: translateY(-50%);
+  white-space: nowrap;
+  color: var(--muted);
+  font: 500 10px/1 var(--f-mono);
+}
+.tick[data-start] { border-top: 1px solid color-mix(in srgb, var(--accent-ink) 78%, transparent); }
+.tick[data-start] span { color: var(--accent-ink); font-weight: 600; }
+.columns {
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+  z-index: 2;
+  pointer-events: none;
+}
+.column { position: relative; container-type: inline-size; }
+.pedestal {
+  position: absolute;
+  inset: var(--top) 0 -15px;
+  transition: top 650ms cubic-bezier(.25,1,.5,1);
+}
+.pillar {
+  position: absolute;
+  inset: 0 50% 0 auto;
+  width: min(56%, 71px);
+  transform: translateX(50%);
+  border-radius: 36% 36% 36% 36% / 6px 6px 5px 5px;
+  background: linear-gradient(95deg, color-mix(in srgb, var(--stem), black 16%), var(--stem) 32%, color-mix(in srgb, var(--stem), black 22%) 92%);
+}
+.pillar::before {
+  content: "";
+  position: absolute;
+  inset: -4px -9% auto;
+  height: 13px;
+  border-radius: 50%;
+  background: linear-gradient(var(--cap) 52%, color-mix(in srgb, var(--cap), black 20%));
+  box-shadow: 0 3px 5px #15162623;
+}
+.petSlot {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  width: min(94cqi, var(--pet-max));
+  aspect-ratio: 1;
+  transform: translateX(-50%);
+  pointer-events: auto;
+  cursor: var(--cur-hand, pointer);
+}
+.fallback { display: grid; width: 100%; height: 100%; place-items: center; transform-origin: 50% 94%; }
+/* Clay portraits include transparent padding beneath their feet. */
+.fallback img { width: 100%; height: auto; transform: translateY(20%); }
+.fallback :global(.bothead) { width: 100% !important; height: auto !important; }
+.stage[data-rendered] .fallback, .stage[data-rendered] .pillar { visibility: hidden; }
+.fallback[data-response="up"] { animation: hop 610ms cubic-bezier(.25,1,.5,1) both; }
+.fallback[data-response="down"] { animation: sigh 610ms ease both; }
+@keyframes hop {
+  0%, 26%, 100% { transform: none; }
+  42% { transform: translateY(-22%) rotate(-4deg) scale(.94, 1.08); }
+  66% { transform: translateY(-4%) scale(1.06, .92); }
+}
+@keyframes sigh {
+  0%, 24%, 100% { transform: none; }
+  58% { transform: rotate(7deg) scale(1.06, .86); }
+}
+.ghost {
+  position: absolute;
+  inset-inline: 5%;
+  opacity: .65;
+}
+.ghost::before, .ghost::after { content: ""; position: absolute; width: 12%; border-top: 1px dotted var(--muted); }
+.ghost::before { inset-inline-start: 0; }
+.ghost::after { inset-inline-end: 0; }
+.score {
+  position: absolute;
+  inset: calc(100% + 25px) 2px auto;
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  gap: 5px;
+  color: var(--ink);
+  white-space: nowrap;
+  font: 500 clamp(9px, 19cqi, 15px)/1 var(--f-mono);
+  font-variant-numeric: tabular-nums;
+  pointer-events: auto;
+}
+.score small { margin-inline-start: 2px; }
+.scoreName { display: none; }
+@container arena (min-width: 475px) {
+  .scoreName { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; color: var(--muted); font: 400 11px/1.15 var(--f-body); }
+}
+.bubble {
+  position: absolute;
+  bottom: calc(100% + 4px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 4px 6px;
+  background: var(--paper-hi);
+  border: 1px solid var(--line-2);
+  border-radius: 8px;
+  color: var(--ink);
+  font: 500 10px/1.2 var(--f-mono);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.bubble::after {
+  content: "";
+  position: absolute;
+  top: calc(100% - 2px);
+  left: calc(50% - 3px);
+  width: 6px;
+  height: 6px;
+  border: solid var(--line-2);
+  border-width: 0 1px 1px 0;
+  background: inherit;
+  transform: rotate(45deg);
+}
+.bubble[data-thinking] { display: flex; gap: 3px; padding: 6px 7px; }
+.bubble[data-thinking] i { width: 4px; height: 4px; border-radius: 50%; background: currentColor; animation: dot 920ms ease infinite alternate; }
+.bubble[data-thinking] i:nth-child(2) { animation-delay: 120ms; }
+.bubble[data-thinking] i:nth-child(3) { animation-delay: 240ms; }
+@keyframes dot { from { opacity: .25; } to { opacity: .9; } }
+
+.side { grid-area: side; display: flex; flex-direction: column; border-top: 1px solid var(--line); }
+.listHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line);
+}
+.listHead span { color: var(--muted); font: 400 11px/1.3 var(--f-mono); }
+.note { padding: 12px 16px; color: var(--muted); font: 400 12px/1.45 var(--f-mono); }
+.list { list-style: none; padding: 0; margin: 0; }
+.row {
+  display: grid;
+  grid-template-columns: 15px 34px minmax(0, 1fr) auto;
+  grid-template-areas: "rank avatar identity amount" "rank avatar said said";
+  column-gap: 8px;
+  align-items: center;
+  min-height: 54px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--line);
+}
+.row[data-yours] { box-shadow: inset 2px 0 var(--accent-ink); background: color-mix(in srgb, var(--accent-ink) 5%, transparent); }
+.rank { grid-area: rank; color: var(--muted); font: 400 11px/1 var(--f-mono); }
+.avatar { grid-area: avatar; width: 34px; height: 35px; display: grid; align-items: center; }
+.identity { grid-area: identity; }
+.identity b { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; color: var(--ink); font-size: 14px; line-height: 1.15; overflow-wrap: anywhere; }
+.identity :global(.crown) { display: inline-grid; place-items: center; width: 12px; height: 12px; }
+.identity :global(.crown) i { width: 7px; height: 7px; border-radius: 50%; background: var(--accent-ink); }
+.meta, .amount span { color: var(--muted); font: 400 11px/1.3 var(--f-mono); }
+.amount { grid-area: amount; display: grid; justify-items: end; font: 500 14px/1.15 var(--f-mono); font-variant-numeric: tabular-nums; }
+.amount [data-direction="up"], .bubble[data-direction="up"], .score[data-direction="up"] { color: var(--up); }
+.amount [data-direction="down"], .bubble[data-direction="down"], .score[data-direction="down"] { color: var(--down); }
+.said {
+  grid-area: said;
+  min-height: 1.35em;
+  color: var(--muted);
+  font: 400 12px/1.35 var(--f-body);
+  overflow-wrap: anywhere;
+}
+.foot { grid-area: foot; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+@media (min-width: 990px) {
+  .board { grid-template-columns: minmax(0, 1fr) minmax(275px, 28%); grid-template-rows: 1fr auto; grid-template-areas: "stage side" "foot side"; }
+  .stage { min-height: 100%; }
+  .side { border-top: 0; border-left: 1px solid var(--line); }
+}
+@media (max-width: 520px) {
+  .stage { --pad-left: 41px; --pad-right: 11px; }
+  .tick span { right: calc(100% + 5px); font-size: 9px; }
+  .bubble { font-size: 9px; padding: 4px; }
+}
+.stage[data-paused] *, :global(html[data-motion="reduce"]) .stage * { animation: none !important; transition: none !important; }
+.stage[data-mode="live"] .pedestal { transition: none; }
+@media (prefers-reduced-motion: reduce) {
+  .stage * { animation: none !important; transition: none !important; }
+}

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { CopyButton } from "@/components/site/chrome";
 import { AgentDemo } from "@/components/site/interactive";
-import { Badge, Placeholder } from "@/components/site/ui";
+import { Badge } from "@/components/site/ui";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { getWorkerUrl } from "@/lib/config";
 
@@ -17,41 +17,74 @@ const EXAMPLE = `{
   "trust_score": { "rules_version": "trust-v1-sprint", "total": 312, "provisional": false }
 }`;
 
+const SECTION = "grid grid-cols-1 gap-8 border-t border-line py-12 md:grid-cols-12 md:gap-10";
+const HEAD = "font-display text-[clamp(28px,3vw,36px)] font-medium leading-[1.15] tracking-[-0.02em] md:col-span-4";
+const BODY = "flex min-w-0 flex-col gap-4 md:col-span-8";
+const CODE = "relative min-w-0 rounded-r2 bg-night text-on-night";
+const PRE = "overflow-x-auto px-4 pb-4 pt-12 font-mono text-xs leading-relaxed";
+const COPY = "absolute right-2 top-2 min-h-11 rounded-r1 border border-muted-night px-3 font-mono text-xs text-on-night";
+
 export default function Developers() {
   // VERCEL_PROJECT_PRODUCTION_URL is set by Vercel itself (host only), so production never shows a placeholder.
   const prod = process.env.VERCEL_PROJECT_PRODUCTION_URL;
   const base = process.env.APP_URL ?? (prod ? `https://${prod}` : undefined);
   const worker = getWorkerUrl();
-  const curl = `curl ${base ?? "[APP URL]"}/api/v1/bots/7/record`;
-  const mcp = `{ "mcpServers": { "botfolio": { "url": "${worker ?? "[SERVICE URL]"}/mcp" } } }`;
+  // Without env the origin is not knowable on the server. A plain placeholder stays safe to paste: <...> is shell redirection.
+  const curl = `curl ${base ?? "https://YOUR-APP-URL"}/api/v1/bots/7/record`;
+  const mcp = `{ "mcpServers": { "botfolio": { "url": "${worker ?? "<service-url>"}/mcp" } } }`;
   return (
     <>
       <SiteHeader current="/developers" />
-      <main className="bf">
-      <section className="band tight enter"><div className="wrap stack">
-        <h1>Read any bot&apos;s record from your own app or agent</h1>
-        <p className="lede">A public JSON API and a read-only MCP server. No keys, no writes, 60 requests a minute per IP.{worker ? <> <Badge kind="live">LIVE</Badge></> : <> <Badge kind="coming">NOT LIVE YET</Badge></>}</p>
-      </div></section>
-      <section className="band tight alt"><div className="wrap"><AgentDemo /></div></section>
-      <section className="band tight"><div className="wrap grid g2" style={{ alignItems: "start" }}>
-        <div className="stack">
-          <h3>Public record API</h3>
-          <p className="muted">Bot, versions with config hashes, trades with tx hashes and oracle round ids, season results, trust score with its Merkle proof.</p>
-          <div className="code"><CopyButton text={curl} /><pre>{base ? curl : <>curl <Placeholder>APP URL</Placeholder>/api/v1/bots/7/record</>}</pre></div>
-          <div className="code" style={{ maxHeight: 420, overflow: "auto" }}><CopyButton text={EXAMPLE} /><pre>{EXAMPLE}</pre></div>
-          <p className="small muted">Response shape follows SPEC §3 and §10. Values above are <Badge kind="example">EXAMPLE</Badge></p>
-        </div>
-        <div className="stack">
-          <h3>BotFolio MCP server</h3>
-          <p className="muted">Streamable HTTP at <span className="mono">/mcp</span> on our service. Read-only.</p>
-          <div className="scroll" tabIndex={0} aria-label="MCP tools"><table style={{ minWidth: 0 }}><thead><tr><th>Tool</th><th>Returns</th></tr></thead><tbody>
-            <tr><td className="mono">get_bot_record(bot_id)</td><td>Same payload as the API</td></tr>
-            <tr><td className="mono">get_leaderboard(board, season?)</td><td>Top 20 for a board</td></tr>
-            <tr><td className="mono">verify_trade(tx_hash)</td><td><span className="mono small">{"{valid, price, roundId, matchesOracle}"}</span></td></tr>
-          </tbody></table></div>
-          <div className="code"><CopyButton text={mcp} /><pre>{mcp}</pre></div>
-        </div>
-      </div></section>
+      <main className="mx-auto w-full max-w-(--page-max) px-(--pad) pb-24">
+        <header className="grid grid-cols-1 gap-6 border-b border-line py-12 md:grid-cols-12 md:items-end md:py-16">
+          <div className="flex flex-col gap-4 md:col-span-9">
+            <h1 className="t-h1">
+              Read any bot&apos;s record from your own app or agent
+            </h1>
+            <p className="max-w-[64ch] text-[18px] leading-normal text-muted">A public JSON API and a read-only MCP server. No keys, no writes, 60 requests a minute per IP.</p>
+            <p className="flex items-center gap-3 text-sm text-muted">{worker ? <Badge kind="live">LIVE</Badge> : <Badge kind="coming">NOT LIVE YET</Badge>}<span>{worker ? "The MCP server is up." : "The MCP server is not live yet."}</span></p>
+          </div>
+        </header>
+        <section className="py-12">
+          <AgentDemo />
+        </section>
+        <section className={SECTION}>
+          <h2 className={HEAD}>Public record API</h2>
+          <div className={BODY}>
+            <p className="max-w-[64ch] text-muted">Bot, versions with config hashes, trades with tx hashes and oracle round ids, season results, trust score with its Merkle proof.</p>
+            <div className={CODE}>
+              <CopyButton text={curl} className={COPY} />
+              <pre className={PRE}>{curl}</pre>
+            </div>
+            <div className={`${CODE} max-h-[420px] overflow-auto`}>
+              <CopyButton text={EXAMPLE} className={COPY} />
+              <pre className={PRE}>{EXAMPLE}</pre>
+            </div>
+            <p className="text-sm text-muted">Response shape follows SPEC §3 and §10. Values above are <Badge kind="example">EXAMPLE</Badge></p>
+          </div>
+        </section>
+        <section className={SECTION}>
+          <h2 className={HEAD}>BotFolio MCP server</h2>
+          <div className={BODY}>
+            <p className="max-w-[64ch] text-muted">Streamable HTTP at <span className="font-mono text-sm">/mcp</span> on our service. Read-only.</p>
+            <div className="overflow-x-auto rounded-r2 border border-line" tabIndex={0} aria-label="MCP tools">
+              <table className="w-full text-left text-sm">
+                <thead className="bg-surface-2 font-mono text-xs uppercase tracking-[0.06em] text-muted">
+                  <tr><th scope="col" className="px-4 py-2 font-medium">Tool</th><th scope="col" className="px-4 py-2 font-medium">Returns</th></tr>
+                </thead>
+                <tbody>
+                  <tr className="border-t border-line"><td className="px-4 py-3 font-mono text-xs">get_bot_record(bot_id)</td><td className="px-4 py-3">Same payload as the API</td></tr>
+                  <tr className="border-t border-line"><td className="px-4 py-3 font-mono text-xs">get_leaderboard(board, season?)</td><td className="px-4 py-3">Top 20 for a board</td></tr>
+                  <tr className="border-t border-line"><td className="px-4 py-3 font-mono text-xs">verify_trade(tx_hash)</td><td className="px-4 py-3 font-mono text-xs">{"{valid, price, roundId, matchesOracle}"}</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div className={CODE}>
+              <CopyButton text={mcp} className={COPY} />
+              <pre className={PRE}>{mcp}</pre>
+            </div>
+          </div>
+        </section>
       </main>
     </>
   );

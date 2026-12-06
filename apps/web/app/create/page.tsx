@@ -10,7 +10,7 @@ export default function CreatePage() {
   return (
     <>
       <AppHeader />
-      <main className="mx-auto w-full max-w-xl px-4 pb-12 pt-4">
+      <main className="mx-auto w-full max-w-(--page-max) px-(--pad) pb-16 pt-6">
         <CreateFlow />
       </main>
     </>

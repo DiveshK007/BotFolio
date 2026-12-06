@@ -1,69 +1,51 @@
 "use client";
-/** v2 arcade pieces: Flap (split-flap), HoloEffects (foil tilt), Ticker (LED marquee), Arena (race + calls), CustodyTrace. */
+/** Site widgets: Ticker (oracle strip), Arena (season race), Flap (countdown digits), HoloEffects (no-op), CustodyTrace. */
 import { reducedMotion } from "./fx";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { AssetId } from "@botfolio/shared";
-import { DnaBot as BotHead } from "./DnaBot";
 import { Badge } from "./ui";
-import { cryptoDelayed, short, tickerAge, usd } from "@/lib/site/format";
+import { useMotionOK } from "@/components/motion/useMotionOK";
+import { cryptoDelayed, tickerAge } from "@/lib/site/format";
 import type { DnaMood } from "@/lib/dna";
+import { Playground, type PlaygroundRow } from "./Playground";
+import { moodForMove, nextRet, rankRows } from "./runner-chart-logic";
+import { callSummary, ptsText, restMood } from "./playground-logic";
 
 const rm = () => reducedMotion();
 
-/* ---------- Flap: split-flap characters that flip when they change ---------- */
+/* ---------- Flap: the countdown as plain tabular mono digits (no split-flap tiles) ---------- */
 export function Flap({ text, className }: { text: string; className?: string }) {
-  // "previous render" pattern: derive the old text during render, no effect needed
-  const [cur, setCur] = useState(text);
-  const [old, setOld] = useState(text);
-  if (text !== cur) { setOld(cur); setCur(text); }
-  return (
-    <span className={`flap ${className ?? ""}`} role="img" aria-label={text}>
-      {[...text].map((ch, i) => (
-        <span key={i + ch + (old[i] !== ch ? "f" : "")} aria-hidden="true" className={`${/[0-9A-Za-z$]/.test(ch) ? "" : "sep"}${old[i] !== ch && !rm() ? " flip" : ""}`} style={{ animationDelay: `${i * 35}ms` }}>{ch === " " ? " " : ch}</span>
-      ))}
-    </span>
-  );
+  return <span className={`font-mono tabular-nums ${className ?? ""}`} role="img" aria-label={text}>{text}</span>;
 }
 
-/* ---------- HoloEffects: mount once in the site layout; any .holo element tilts with pointer / Android gyro ---------- */
-export function HoloEffects() {
-  useEffect(() => {
-    if (rm()) return;
-    const move = (e: PointerEvent) => {
-      const h = (e.target as Element)?.closest?.(".holo") as HTMLElement | null; if (!h) return;
-      const r = h.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
-      h.style.setProperty("--mx", `${x * 100}%`); h.style.setProperty("--my", `${y * 100}%`);
-      h.style.setProperty("--ry", `${(x - 0.5) * 14}deg`); h.style.setProperty("--rx", `${(0.5 - y) * 12}deg`);
-    };
-    const out = (e: PointerEvent) => { const h = (e.target as Element)?.closest?.(".holo") as HTMLElement | null; if (h && !h.contains(e.relatedTarget as Node)) { h.style.setProperty("--rx", "0deg"); h.style.setProperty("--ry", "0deg"); } };
-    const gyro = (e: DeviceOrientationEvent) => {
-      if (e.gamma == null || e.beta == null) return;
-      const ry = Math.max(-12, Math.min(12, e.gamma / 3)), rx = Math.max(-10, Math.min(10, (e.beta - 45) / 4));
-      document.querySelectorAll<HTMLElement>(".holo").forEach(h => { h.style.setProperty("--ry", `${ry}deg`); h.style.setProperty("--rx", `${rx}deg`); });
-    };
-    document.addEventListener("pointermove", move, { passive: true }); document.addEventListener("pointerout", out);
-    addEventListener("deviceorientation", gyro);
-    return () => { document.removeEventListener("pointermove", move); document.removeEventListener("pointerout", out); removeEventListener("deviceorientation", gyro); };
-  }, []);
-  return null;
-}
-
-/* ---------- Ticker: LED marquee of oracle prices ---------- */
+/* ---------- Ticker: one hairline strip of oracle prices ---------- */
 /** updatedAt is the oracle's unix seconds. Ages and LIVE/DELAYED are worked out after mount, so cached HTML never carries them. */
 export interface TickerItem { asset: AssetId; price: string; roundId: string; updatedAt: number }
 export function Ticker({ items, status }: { items: TickerItem[] | null; status: "live" | "example" | "error" }) {
   const [now, setNow] = useState<number | null>(null);
+  const motionOK = useMotionOK();
+  const belt = useRef<HTMLDivElement>(null);
+  const loop = useRef<Animation | null>(null);
   useEffect(() => {
     const tick = () => setNow(Date.now() / 1000);
     const first = setTimeout(tick, 0), id = setInterval(tick, 30_000);
     return () => { clearTimeout(first); clearInterval(id); };
   }, []);
+  // Two identical copies, so moving by exactly one copy loops with no jump. Transform only, 40 px a second.
+  useEffect(() => {
+    const el = belt.current;
+    if (!el || !motionOK || !items?.length) return;
+    const half = el.scrollWidth / 2;
+    const a = el.animate([{ transform: "translateX(0)" }, { transform: `translateX(-${half}px)` }], { duration: (half / 40) * 1000, iterations: Infinity });
+    loop.current = a;
+    return () => { a.cancel(); loop.current = null; };
+  }, [motionOK, items]);
   const delayed = now !== null && !!items && cryptoDelayed(items, now);
   const row = (aria: boolean) => (
-    <span className="row" aria-hidden={aria || undefined}>
+    <span className="row" aria-hidden={aria || undefined} style={aria && !motionOK ? { display: "none" } : undefined}>
       {(items ?? []).map(it => {
         const age = now === null ? null : tickerAge(it.asset, it.updatedAt, now);
-        return <span className="ticker-item" key={it.asset}><b>{it.asset}</b><span>{it.price}</span><span className="r">round {it.roundId}</span>{age && <><span className={`d ${age.tone}`} /><span className="r">{age.text} old</span></>}</span>;
+        return <span className="ticker-item" key={it.asset}><b>{it.asset}</b><span className="tabular-nums">{it.price}</span><span className="r">{`round ${it.roundId}`}</span>{age && <><span className={`d ${age.tone}`} /><span className="r">{age.text} old</span></>}</span>;
       })}
     </span>
   );
@@ -71,10 +53,12 @@ export function Ticker({ items, status }: { items: TickerItem[] | null; status: 
     : status !== "live" || now === null ? null
     : delayed ? <Badge kind="delayed" title="Every crypto price is older than 30 min, so bots hold crypto until a fresh one.">DELAYED</Badge>
     : <Badge kind="live">LIVE</Badge>;
+  const pause = () => loop.current?.pause();
+  const play = () => loop.current?.play();
   return (
-    <div className="ticker" role="region" aria-label="Oracle prices ticker, focus to pause" tabIndex={0}>
+    <div className="ticker" role="region" aria-label="Oracle prices ticker, focus to pause" tabIndex={0} onPointerEnter={pause} onPointerLeave={play} onFocus={pause} onBlur={play}>
       <span className="ticker-label"><span>QIE ORACLE</span>{badge}</span>
-      <div className="ticker-track">{status === "error" || !items ? <span className="ticker-item">Oracle prices unavailable right now · check mainnet.qie.digital</span> : <>{row(false)}{row(true)}</>}</div>
+      <div className="ticker-track" tabIndex={-1}>{status === "error" || !items ? <span className="ticker-item">Oracle prices unavailable right now · check mainnet.qie.digital</span> : <div ref={belt} className="flex w-max">{row(false)}{row(true)}</div>}</div>
     </div>
   );
 }
@@ -87,76 +71,110 @@ function nextSlot() {
   const t = new Date(ist); t.setDate(t.getDate() + 1); t.setHours(9, 0, 0, 0); return { ms: +t - +ist, label: "09:00 IST" };
 }
 const hms = (ms: number) => { const s = Math.max(0, Math.floor(ms / 1000)); return [Math.floor(s / 3600), Math.floor((s % 3600) / 60), s % 60].map(n => String(n).padStart(2, "0")).join(":"); };
-const laneX = (r: number) => Math.max(4, Math.min(96, 50 + (r / 14) * 46));
+const signed = (ret: number) => `${ret >= 0 ? "+" : "-"}${Math.abs(ret).toFixed(2)} percent`;
 
 /**
- * status "example": moves are simulated (seeded random walk) and labelled EXAMPLE SIMULATION.
- * status "live": pass real racers each revalidate; the client only animates between server values (no simulation).
+ * The pedestal tops share a return scale. Example calls are seeded and labelled.
+ * Live racers display the current server snapshot, including when the route refreshes.
  */
-/** PetDevice dispatches `bf:launch` with a Racer; the arena adds it as "YOURS". */
-export function Arena({ initial, btcSeries, btcRound, status, note }: { initial: Racer[]; btcSeries: number[]; btcRound: string; status: "live" | "example"; note?: string }) {
-  const [racers, setRacers] = useState<Racer[]>(initial);
-  const [series, setSeries] = useState(btcSeries);
+export function Arena({ initial, status, note }: { initial: Racer[]; btcSeries?: number[]; btcRound?: string; status: "live" | "example"; note?: string }) {
+  const example = status === "example";
+  const [exampleRacers, setExampleRacers] = useState<Racer[]>(initial);
+  const racers = example ? exampleRacers : initial;
+  const [moods, setMoods] = useState<Record<string, DnaMood>>({});
+  const [bubbles, setBubbles] = useState<Record<string, { text: string; mood: DnaMood; move: number } | "dots">>({});
+  const [summary, setSummary] = useState("");
   const [slot, setSlot] = useState<{ ms: number; label: string } | null>(null); // set on mount: avoids server/client clock mismatch
   const [calling, setCalling] = useState(false);
-  const [bubbles, setBubbles] = useState<Record<string, { text: string; mood: DnaMood } | "dots">>({});
+  const [announce, setAnnounce] = useState("");
   const box = useRef<HTMLDivElement>(null);
-  const runRef = useRef<() => void>(() => {});
-  const seed = useRef(1337);
-  const rand = () => { seed.current = (seed.current * 16807) % 2147483647; return (seed.current - 1) / 2147483646; };
+  const calls = useRef(0), busy = useRef(false), timers = useRef<ReturnType<typeof setTimeout>[]>([]), runRef = useRef<() => void>(() => {});
+  const latest = useRef(exampleRacers);
+  useEffect(() => { latest.current = exampleRacers; }, [exampleRacers]);
+  useEffect(() => () => {
+    timers.current.forEach(clearTimeout);
+    timers.current = [];
+    busy.current = false;
+  }, [example]);
   useEffect(() => {
-    const on = (e: Event) => { const r = (e as CustomEvent<Racer>).detail; setRacers(rs => [r, ...rs.filter(x => !x.you)]); };
-    addEventListener("bf:launch", on); return () => removeEventListener("bf:launch", on);
-  }, []);
-  useEffect(() => {
-    let visible = false;
-    const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; }, { threshold: 0.15 });
-    if (box.current) io.observe(box.current);
+    let visible = typeof IntersectionObserver === "undefined";
+    const io = typeof IntersectionObserver === "undefined" ? null : new IntersectionObserver(([e]) => { visible = e.isIntersecting; }, { threshold: 0.15 });
+    if (box.current) io?.observe(box.current);
     const first = setTimeout(() => setSlot(nextSlot()), 0);
-    const clock = setInterval(() => { if (!visible) return; const s = nextSlot(); setSlot(s); if (Math.floor(s.ms / 1000) === 0) runRef.current(); /* auto-run at the real slot time */ }, 1000);
-    const walk = setInterval(() => {
-      if (!visible || calling || rm() || status !== "example") return;
-      setRacers(rs => rs.map(r => ({ ...r, ret: Math.max(-14, Math.min(14, r.ret + (rand() - 0.5) * r.vol)) })));
-      setSeries(s => [...s.slice(1), s[s.length - 1] * (1 + (rand() - 0.5) * 0.004)]);
-    }, 2200);
-    return () => { io.disconnect(); clearTimeout(first); clearInterval(clock); clearInterval(walk); };
-  }, [calling, status]);
+    const clock = setInterval(() => {
+      if (!visible || document.hidden) return;
+      const s = nextSlot(); setSlot(s);
+      if (example && Math.floor(s.ms / 1000) === 0) runRef.current(); /* auto-run at the real slot time */
+    }, 1000);
+    return () => { io?.disconnect(); clearTimeout(first); clearInterval(clock); };
+  }, [example]);
   const runCall = () => {
-    if (calling) return; setCalling(true);
+    if (busy.current || !example || !racers.length) return;
+    busy.current = true;
+    setCalling(true);
+    setAnnounce("Bots are thinking.");
     setBubbles(Object.fromEntries(racers.map(r => [String(r.id), "dots" as const])));
-    const fast = rm();
-    setTimeout(() => {
-      const next = racers.map(r => ({ ...r, d: status === "example" ? (rand() - 0.45) * r.vol * 3.2 : 0 }));
-      setRacers(next.map(({ d, ...r }) => ({ ...r, ret: Math.max(-14, Math.min(14, r.ret + d)) })));
-      setBubbles(Object.fromEntries(next.map(r => [String(r.id), { text: r.d >= 0 ? r.lines[0] : r.lines[1], mood: (r.d > 0.15 ? "proud" : r.d < -0.15 ? "sad" : "think") as DnaMood }])));
-    }, fast ? 0 : 1500);
-    setTimeout(() => { setBubbles({}); setCalling(false); }, fast ? 2500 : 5200);
+    setMoods(Object.fromEntries(racers.map(r => [String(r.id), "think" as DnaMood])));
+    const fast = rm(), n = ++calls.current;
+    timers.current.push(setTimeout(() => {
+      const cur = latest.current;
+      // Rounded to cents of a point so the bubble, the summary and the list agree with the two-decimal returns.
+      const moves = cur.map(r => { const next = nextRet(r.ret, r.vol, r.id, n); return { r, next, move: Math.round((next - r.ret) * 100) / 100 }; });
+      setExampleRacers(cur.map((r, i) => ({ ...r, ret: moves[i].next })));
+      setMoods(Object.fromEntries(moves.map(({ r, move }) => [String(r.id), moodForMove(move)])));
+      setBubbles(Object.fromEntries(moves.map(({ r, move }) => [String(r.id), { text: move >= 0 ? r.lines[0] : r.lines[1], mood: moodForMove(move), move }])));
+      const sum = callSummary(n, moves.map(({ r, move }) => ({ name: r.name, move })));
+      setSummary(sum);
+      const ranked = rankRows(moves.map(({ r, next }) => ({ ...r, ret: next })));
+      // Every bot's line is read out, not only the top and the lowest (the stage bubbles are aria-hidden).
+      const said = moves.map(({ r, move }) => `${r.name}, ${ptsText(move).replace("pts", "points")}: ${move >= 0 ? r.lines[0] : r.lines[1]}`).join(" ");
+      if (ranked.length) setAnnounce(`Call done. Top: ${ranked[0].name} at ${signed(ranked[0].ret)}. Lowest: ${ranked[ranked.length - 1].name} at ${signed(ranked[ranked.length - 1].ret)}. ${sum} ${said}`);
+    }, fast ? 300 : 1500));
+    timers.current.push(setTimeout(() => {
+      setBubbles({});
+      setCalling(false);
+      busy.current = false;
+      timers.current = [];
+    }, 4600));
   };
   useEffect(() => { runRef.current = runCall; });
-  const humans = racers.filter(r => !r.isHouse); const top = humans.reduce((a, r) => (r.ret > a.ret ? r : a), humans[0]);
-  const W = 600, H = 120, min = series.length ? Math.min(...series) : 0, max = series.length ? Math.max(...series) : 1, y = (v: number) => H - 14 - ((v - min) / (max - min || 1)) * (H - 40);
-  const pts = series.map((v, i) => `${((i / (series.length - 1)) * W).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
+  // Memoised: the countdown re-renders Arena every second, and fresh row objects would defeat memo on every pet and row.
+  const rows: PlaygroundRow[] = useMemo(() => {
+    const top = rankRows(racers.filter(r => !r.isHouse))[0]; // same tie order as the ranked list, so the crown sits on the first human row
+    return racers.map(r => {
+      const id = String(r.id), b = example ? bubbles[id] : undefined;
+      return {
+        id, name: r.name, personaText: r.personaText, dnaSeed: r.dnaSeed, isHouse: r.isHouse, you: r.you, owner: r.owner,
+        ret: r.ret, mood: (example ? moods[id] : undefined) ?? restMood(r.ret),
+        thinking: b === "dots", bubble: b && b !== "dots" ? b.text : null, move: b && b !== "dots" ? b.move : null, crown: r === top,
+      };
+    });
+  }, [racers, moods, bubbles, example]);
+  const empty = !example && rows.length === 0; // live with nothing loaded (worker down): claim nothing, show the note
+  const foot = (
+    <div className="arena-foot">
+      <div className="arena-context">
+        {!empty && <span className="arena-rail">Starting balance <b>$100,000</b></span>}
+        {!example && !empty && <span>Returns settled against QIE&apos;s official mainnet oracle.</span>}
+        {note && <span>{note}</span>}
+      </div>
+      {/* aria-disabled, not disabled: a disabled button drops keyboard focus mid-call; runCall already ignores repeats. */}
+      {example && <button className="btn sm" type="button" onClick={runCall} aria-disabled={calling}>Run a call now</button>}</div>
+  );
   return (
-    <div className={`arena ${calling ? "calling" : ""}`} ref={box}>
-      <div className="arena-head"><h3>SEASON RACE</h3>
-        <div className="slot"><span className="lbl">NEXT CALL</span><Flap text={slot ? hms(slot.ms) : "--:--:--"} /><span className="lbl">AT {slot?.label ?? "…"}</span></div>
-        {status === "example" ? <Badge kind="example">EXAMPLE SIMULATION</Badge> : <Badge kind="live">LIVE</Badge>}</div>
-      {series.length > 1 && <div className="spark" aria-hidden="true"><svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none"><defs><linearGradient id="sg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#2B50FF" stopOpacity=".45" /><stop offset="1" stopColor="#2B50FF" stopOpacity="0" /></linearGradient></defs><polygon points={`0,${H} ${pts} ${W},${H}`} fill="url(#sg)" /><polyline points={pts} fill="none" stroke="#7C93FF" strokeWidth="2.5" vectorEffect="non-scaling-stroke" /></svg>
-        <div className="now"><span>BTC/USDT</span><b>{usd(series[series.length - 1] ?? 0)}</b><span>round {btcRound}{status === "example" ? " · example" : ""}</span></div></div>}
-      <ol className="lanes" aria-label="Season return by bot">
-        {racers.map(r => { const b = bubbles[String(r.id)]; const x = laneX(r.ret); return (
-          <li key={r.id} className={`lane ${r.you ? "you" : ""}`}>
-            <div className="who"><b>{r.name}</b>{r.isHouse ? <span className="house">HOUSE</span> : r.you ? <span className="house" style={{ color: "#FF6FA8" }}>YOURS</span> : r.owner ? <span className="mono" style={{ color: "#8C93B8", fontSize: 12 }}>{short(r.owner)}</span> : null}</div>
-            <div className="track"><span className={`runner ${x < 30 ? "l" : x > 70 ? "r" : ""}`} style={{ left: `${x}%` }}>
-              <BotHead size={54} bot={{ id: r.id, name: r.name, personaText: r.personaText, dnaSeed: r.dnaSeed }} mood={b && b !== "dots" ? b.mood : "smile"} />
-              {/* role="img": screen readers ignore aria-label on a plain span (axe aria-prohibited-attr, #147) */}
-              {r === top && <span className="crown" role="img" aria-label="Top human-raised bot">👑</span>}
-              {b && <span className={`think ${b === "dots" ? "dots" : ""}`}>{b === "dots" ? "thinking" : b.text}</span>}
-            </span></div>
-            <div className={`ret ${r.ret >= 0 ? "up" : "down"}`}>{r.ret >= 0 ? "▲ +" : "▼ −"}{Math.abs(r.ret).toFixed(2)}%</div>
-          </li>); })}
-      </ol>
-      <div className="arena-foot"><span>Centre line = $100,000. Right of it = up this season.{status === "example" ? " Moves are simulated until the app is live." : ""}{note ? ` ${note}` : ""}</span><button className="btn sun sm" type="button" onClick={runCall} disabled={calling}>{status === "example" ? "Run a call now" : "Replay the last call"}</button></div>
+    <div className={`arena ${example && calling ? "calling" : ""}`} ref={box}>
+      <div className="arena-head">
+        <div className="arena-title">
+          <h3>Season race</h3>
+          {example ? <Badge kind="example">EXAMPLE SIMULATION</Badge> : empty ? null : <Badge kind="live">LIVE · CURRENT RETURNS</Badge>}
+        </div>
+        <div className="slot">
+          <span className="lbl">{`Next call at ${slot?.label ?? "--:-- IST" /* same mono width as "13:00 IST": no wrap shift when the clock mounts */}`}</span>
+          <Flap className="countdown" text={slot ? hms(slot.ms) : "--:--:--"} />
+        </div>
+      </div>
+      {/* The footer (with the call button) goes inside the board so stacked layouts put it right under the stage. */}
+      {empty ? foot : <Playground key={status} rows={rows} mode={status} announce={example ? announce : ""} summary={example ? summary : ""} foot={foot} />}
     </div>
   );
 }
@@ -172,8 +190,10 @@ export function CustodyTrace({ nodes, run }: { nodes: CustodyNode[]; run: number
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [run]);
   return (
-    <ol className="custody">
-      {nodes.map((n, i) => <li key={n.tag} className={`${i < lit ? "lit" : ""} ${i < lit - 1 ? "done" : ""}`}><span className="node">{n.tag}</span><div><div className="k">{n.title}</div><div className="v">{n.body}</div></div></li>)}
-    </ol>
+    <div className="bf">
+      <ol className="custody">
+        {nodes.map((n, i) => <li key={n.tag} className={`${i < lit ? "lit" : ""} ${i < lit - 1 ? "done" : ""}`}><span className="node">{n.tag}</span><div><div className="k">{n.title}</div><div className="v">{n.body}</div></div></li>)}
+      </ol>
+    </div>
   );
 }

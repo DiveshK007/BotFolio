@@ -1,0 +1,86 @@
+/*
+ * Label pill that trails the pointer (Cursor.tsx). The arrow itself is the system cursor from app/globals.css: no `cursor: none` anywhere.
+ * Only transform, opacity and clip-path animate. The root carries no opacity/filter/clip-path, because those would make
+ * it a backdrop root and the children's backdrop-filter would blur nothing.
+ * State comes from data attributes that Cursor.tsx sets on .root: data-state (default|hover|label|hide), data-pressed (unused now, kept for the logic),
+ * data-away (pointer outside the window), data-fx / data-fy (pill flipped away from the right / bottom edge).
+ */
+
+.root {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  z-index: var(--z-cursor, 90); /* above header (40), drawer (60), dialogs (80); below the preloader (100) */
+  pointer-events: none;
+  will-change: transform;
+}
+
+/* Preloader up, page scroll-locked (mobile drawer, judges attract overlay) or motion paused: no follower. */
+:global(html[data-preload="on"]) .root,
+:global(html[data-motion="reduce"]) .root,
+:global(body[style*="overflow"][style*="hidden"]) .root {
+  display: none;
+}
+
+/* Label pill, revealed like the portfolio's cursor-pill: clip-path inset(40% 47%) to inset(0) over .45s plus a fast fade. */
+.pill {
+  position: absolute;
+  top: 18px; /* keep in step with PILL_OFFSET in cursor-logic.ts */
+  left: 18px;
+  padding: 8px 14px;
+  border: 1px solid color-mix(in srgb, var(--ink) 18%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--paper) 78%, transparent);
+  color: var(--ink);
+  font: 500 13px/1.2 var(--f-body, ui-sans-serif, system-ui, sans-serif);
+  white-space: nowrap;
+  backdrop-filter: blur(10px) saturate(1.4);
+  -webkit-backdrop-filter: blur(10px) saturate(1.4);
+  opacity: 0;
+  clip-path: inset(40% 47%);
+  transition:
+    opacity 0.18s var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)),
+    clip-path 0.22s var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1));
+}
+
+.root[data-state="label"] .pill {
+  opacity: 1;
+  clip-path: inset(0);
+  transition:
+    opacity 0.1s var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)),
+    clip-path 0.45s var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1));
+}
+
+.root[data-away] .pill,
+.root[data-state="hide"] .pill {
+  opacity: 0;
+}
+
+/* Near the right or bottom edge the pill flips to the other side of the pointer. */
+.root[data-fx] .pill {
+  right: 18px;
+  left: auto;
+}
+
+.root[data-fy] .pill {
+  top: auto;
+  bottom: 18px;
+}
+
+/* Dark theme: the label pill goes darker so light text stays readable. */
+:global(html[data-theme="dark"]) .pill {
+  /* Darker on purpose: light label text must stay readable over any bright content too. */
+  background: color-mix(in srgb, var(--surface) 72%, transparent);
+}
+
+/* No backdrop-filter: solid fills so the follower stays visible and the label stays readable. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .pill {
+    background: var(--paper);
+  }
+  :global(html[data-theme="dark"]) .pill {
+    background: var(--surface-2);
+  }
+}

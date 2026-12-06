@@ -2,10 +2,13 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { PrimaryButton } from "@/components/create/controls";
+import { CARD, PAGE_TITLE, PRIMARY_LINK, PrimaryButton, SECTION_TITLE, TEXT_ACTION } from "@/components/create/controls";
+import { CountUp } from "@/components/motion/CountUp";
 import { ActionStatus, NotLive, SessionLoading, SignInCard, useRelay } from "@/components/me/relay-ui";
 import { loadMe, MeView, type MeData } from "@/components/me/MeScreen";
 import type { OwnerCtx } from "@/components/me/OwnerActions";
+import { ClayPet } from "@/components/site/ClayPet";
+import { EmptyState, EmptyStateMascot } from "@/components/ui/EmptyState";
 import { bpsPct, istTime } from "@/lib/bot-record";
 import { getOwnerConfig } from "@/lib/config";
 import { userMessage } from "@/lib/errors";
@@ -13,17 +16,19 @@ import { shortHex } from "@/lib/format";
 import type { OwnerBot } from "@/lib/owner";
 import { useSession } from "@/lib/wallet";
 
-const card = "flex flex-col gap-3 rounded-r3 border border-line bg-surface p-4 shadow-card";
-const h2 = "font-display text-xl font-extrabold";
 const pct = (bps: number) => bpsPct(bps, false);
 
 type Proposal = NonNullable<OwnerBot["proposal"]>;
+const seasonAction = (n: number) => n > 0
+  ? { href: `/leaderboards?season=${n}`, label: `Season ${n} leaderboards` }
+  : { href: "/me", label: "Back to your bot" };
 
 /** S0 is the hidden test season, so it gets no boards link, signed in or out. */
 export function SeasonBoardsLink({ n }: { n: number }) {
+  const action = seasonAction(n);
   return n > 0 ? (
-    <Link href={`/leaderboards?season=${n}`} className="min-h-11 self-start font-semibold text-accent-ink">
-      Season {n} leaderboards
+    <Link href={action.href} className={`${TEXT_ACTION} self-start`}>
+      {action.label}
     </Link>
   ) : null;
 }
@@ -60,11 +65,11 @@ export function V2Diff({ p }: { p: Proposal }) {
       {c.from.rules !== c.rules && (
         <div className="grid gap-2 text-sm">
           <p className="rounded-r2 bg-surface-2 p-3 text-muted [overflow-wrap:anywhere]">
-            <span className="font-semibold">v{c.from.version}: </span>
+            <span className="font-medium">v{c.from.version}: </span>
             <bdi>{c.from.rules}</bdi>
           </p>
-          <p className="rounded-r2 bg-accent-soft p-3 [overflow-wrap:anywhere]">
-            <span className="font-semibold">v{c.version}: </span>
+          <p className="rounded-r2 border border-ink p-3 [overflow-wrap:anywhere]">
+            <span className="font-medium">v{c.version}: </span>
             <bdi>{c.rules}</bdi>
           </p>
         </div>
@@ -98,60 +103,81 @@ function Approve({ ctx, botId, p }: { ctx: OwnerCtx; botId: string; p: Proposal 
 /** The season close for the owner's bot (S5). */
 export function SeasonView({ n, data, ctx }: { n: number; data: MeData; ctx: OwnerCtx }) {
   // Loading, error and no-bot states are the same as /me (they never use `now`).
-  if (data.kind !== "ok") return <MeView data={data} ctx={ctx} now={0} onReload={() => location.reload()} />;
+  if (data.kind !== "ok") return (
+    <div className="flex flex-col gap-4">
+      <h1 className={PAGE_TITLE}>Season {n}</h1>
+      <MeView data={data} ctx={ctx} now={0} onReload={() => location.reload()} />
+    </div>
+  );
   const { page, owner } = data;
   const result = page.seasons.find((s) => s.season === n);
   const proposal = owner?.proposal?.config.season === n ? owner.proposal : null;
   const current = page.versions[0]?.version ?? 1;
+  const action = seasonAction(n);
 
   return (
-    <div className="flex flex-col gap-5">
-      <h1 className="font-display text-3xl font-extrabold tracking-tight">
-        Season {n} · <bdi>{page.bot.name}</bdi>
-      </h1>
-      <section aria-labelledby="battle" className={card}>
-        <h2 id="battle" className={h2}>
-          Battle result
-        </h2>
-        {result ? (
-          <>
-            <p className="font-display text-3xl font-extrabold">
-              {result.battle_rank !== null ? `#${result.battle_rank} of 4` : "Not ranked"}
-              <span className="ml-2 text-base font-normal text-muted">vs the 3 house bots</span>
-            </p>
-            <p>
-              <b className={result.return_bps < 0 ? "text-down" : "text-up"}>{bpsPct(result.return_bps)}</b>
-              <span className="text-muted"> · max drop {pct(result.max_dd_bps)} · {result.trades} trades</span>
-            </p>
-            <p className="text-xs text-muted">Marked at the 21:00 slot, settled against QIE&apos;s official mainnet oracle.</p>
-          </>
-        ) : n === 0 ? (
-          <p className="text-muted">Season 0 was BotFolio&apos;s test season, so its results stay off the boards.</p>
-        ) : (
-          <p className="text-muted">No result for season {n} yet. Seasons close at 21:30 IST.</p>
-        )}
-        <SeasonBoardsLink n={n} />
-      </section>
+    <div className="grid gap-6 min-[980px]:grid-cols-2 min-[980px]:items-start min-[980px]:gap-x-10">
+      <div className="flex flex-col gap-6">
+        <h1 className={PAGE_TITLE}>
+          Season {n} · <bdi className="[overflow-wrap:anywhere]">{page.bot.name}</bdi>
+        </h1>
+        <section aria-labelledby="battle" className={CARD}>
+          <h2 id="battle" className={SECTION_TITLE}>
+            Battle result
+          </h2>
+          {result ? (
+            <>
+              <div className="flex items-start gap-4 sm:items-center">
+                <ClayPet bot={{ id: page.bot.id, name: page.bot.name, personaText: page.bot.persona, dnaSeed: page.bot.dna_seed }} version={current} size={80} />
+                <div className="flex min-w-0 flex-col gap-1">
+                  <p className="font-display text-[clamp(28px,5vw,40px)] font-medium leading-[1.05] tracking-[-0.03em]">
+                    {result.battle_rank !== null ? `#${result.battle_rank} of 4` : "Not ranked"}
+                  </p>
+                  <p className="text-sm text-muted">vs the 3 house bots</p>
+                  <p>
+                    <b className={`font-medium tabular-nums ${result.return_bps < 0 ? "text-down" : "text-up"}`}>
+                      <CountUp to={Math.abs(result.return_bps) / 100} decimals={2} prefix={result.return_bps < 0 ? "−" : result.return_bps > 0 ? "+" : ""} suffix="%" />
+                    </b>
+                    <span className="text-muted"> · max drop {pct(result.max_dd_bps)} · {result.trades} trades</span>
+                  </p>
+                </div>
+              </div>
+              <p className="text-xs text-muted">Marked at the 21:00 slot, settled against QIE&apos;s official mainnet oracle.</p>
+              <SeasonBoardsLink n={n} />
+            </>
+          ) : (
+            <>
+              <div className="flex flex-wrap items-center gap-4">
+                <EmptyStateMascot />
+                <p className="min-w-[12ch] flex-1 text-muted">
+                  {n === 0 ? "Season 0 was BotFolio's test season, so its results stay off the boards." : `No result for season ${n} yet. Seasons close at 21:30 IST.`}
+                </p>
+              </div>
+              <Link href={action.href} className={`${PRIMARY_LINK} h-auto min-h-12 py-2 text-center`}>{action.label}</Link>
+            </>
+          )}
+        </section>
+      </div>
 
-      <section aria-labelledby="v2" className={card}>
-        <h2 id="v2" className={h2}>
-          {proposal ? `Your bot's v${proposal.version}` : "Next version"}
-        </h2>
-        {proposal ? (
-          <>
-            <V2Diff p={proposal} />
-            <p className="text-sm">
-              Approve by <b>{istTime(proposal.approveBy)}</b>, or your bot keeps v{proposal.config.from.version}.
-            </p>
-            <Approve ctx={ctx} botId={page.bot.id} p={proposal} />
-          </>
-        ) : (
-          <p className="text-muted">Nothing waiting for you. Your bot runs v{current}. A new version is proposed at each season close, until 08:30 IST the next morning.</p>
-        )}
-      </section>
-      <Link href="/me" className="min-h-11 self-start font-semibold text-accent-ink">
-        Back to your bot
-      </Link>
+      <div className="flex flex-col gap-6">
+        <section aria-labelledby="v2" className={CARD}>
+          <h2 id="v2" className={SECTION_TITLE}>
+            {proposal ? `Your bot's v${proposal.version}` : "Next version"}
+          </h2>
+          {proposal ? (
+            <>
+              <V2Diff p={proposal} />
+              <p className="text-sm">
+                Approve by <b>{istTime(proposal.approveBy)}</b>, or your bot keeps v{proposal.config.from.version}.
+              </p>
+              <Approve ctx={ctx} botId={page.bot.id} p={proposal} />
+            </>
+          ) : (
+            <p className="text-muted">Nothing waiting for you. Your bot runs v{current}. A new version is proposed at each season close, until 08:30 IST the next morning.</p>
+          )}
+        </section>
+        {(n > 0 || result) && <Link href="/me" className={`${TEXT_ACTION} self-start`}>Back to your bot</Link>}
+      </div>
     </div>
   );
 }
@@ -166,13 +192,22 @@ export function SeasonScreen({ n }: { n: number }) {
   }, [config, session]);
   useEffect(load, [load]);
 
-  if (!config) return <NotLive>BotFolio&apos;s contracts and relayer aren&apos;t connected to this site yet.</NotLive>;
+  if (!config) {
+    return (
+      <EmptyState mascot heading="h1" title={`Season ${n}`} action={seasonAction(n)}>
+        <p>BotFolio&apos;s contracts and relayer aren&apos;t connected to this site yet.</p>
+      </EmptyState>
+    );
+  }
   if (!session) {
     return (
       <div className="flex flex-col gap-4">
-        <h1 className="font-display text-3xl font-extrabold tracking-tight">Season {n}</h1>
-        {loading ? <SessionLoading /> : <SignInCard why="Sign in to see your bot's season result and approve its next version." />}
-        <SeasonBoardsLink n={n} />
+        <h1 className={PAGE_TITLE}>Season {n}</h1>
+        {loading ? <><SessionLoading /><SeasonBoardsLink n={n} /></> : (
+          <SignInCard why="Sign in to see your bot's season result and approve its next version." unavailableAction={seasonAction(n)}>
+            <SeasonBoardsLink n={n} />
+          </SignInCard>
+        )}
       </div>
     );
   }

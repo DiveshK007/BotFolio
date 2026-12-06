@@ -1,0 +1,117 @@
+/* Premium polish: the last stylesheet. Small, global refinements to type rendering, pressables, surfaces and tables.
+   Nothing here changes layout, copy or behaviour. Every rule has a plain fallback if unsupported.
+   Imported after site-v3.css in app/layout.tsx so equal-specificity rules here win. */
+
+html {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--ink) 24%, transparent) transparent;
+}
+
+body {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  font-kerning: normal;
+}
+
+/* Headings break evenly, paragraphs avoid a one-word last line. */
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+p,
+li {
+  text-wrap: pretty;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--accent) 28%, transparent);
+  color: inherit;
+}
+
+/* Inline links in running copy: a thin underline that thickens and takes the accent on hover. */
+.bf :is(p, li, dd) a:not(.btn):not(.chip) {
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+  text-underline-offset: 3px;
+  transition: text-decoration-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+}
+.bf :is(p, li, dd) a:not(.btn):not(.chip):hover {
+  text-decoration-color: currentColor;
+}
+
+/* Buttons: a press-down and a 1 px lift instead of a washed-out fade. No shadow on paper (DESIGN.md v5). */
+.bf .btn {
+  transition:
+    transform var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-base) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    opacity var(--dur-fast) var(--ease-out);
+}
+@media (hover: hover) {
+  .bf .btn:not([disabled]):not([aria-disabled="true"]):hover {
+    opacity: 1;
+    transform: translateY(-1px);
+  }
+  .bf .btn.ghost:not([disabled]):not([aria-disabled="true"]):hover {
+    border-color: var(--ink);
+  }
+  .bf .band.night .btn.ghost:not([disabled]):hover,
+  .bf .band.ink .btn.ghost:not([disabled]):hover {
+    border-color: var(--on-night);
+  }
+}
+.bf .btn:not([disabled]):not([aria-disabled="true"]):active {
+  opacity: 1;
+  transform: translateY(0) scale(0.97);
+}
+
+/* Filter chips are tools, not CTAs: on a fine pointer they run tighter (touch keeps the 44 px target). */
+@media (pointer: fine) {
+  .bf .chip {
+    min-height: 36px;
+    padding: 6px 14px;
+    font-size: 14px;
+  }
+}
+.bf .chip {
+  transition: border-color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+}
+
+/* Fields: the border goes ink and a soft ring appears on focus (the global focus-visible outline stays for keyboards). */
+.bf :is(input:not([type="range"], [type="checkbox"], [type="radio"]), textarea, select) {
+  transition: border-color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out);
+}
+.bf :is(input:not([type="range"], [type="checkbox"], [type="radio"]), textarea, select):focus {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--ink) 6%, transparent);
+}
+.bf .band.night :is(input, textarea):focus {
+  border-color: var(--on-night);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--on-night) 10%, transparent);
+}
+
+/* Tables: a quiet row highlight under the pointer. */
+@media (hover: hover) {
+  .bf table tbody tr {
+    transition: background-color var(--dur-fast) var(--ease-out);
+  }
+  .bf table tbody tr:hover {
+    background: color-mix(in srgb, var(--surface-2) 70%, transparent);
+  }
+}
+
+/* Ticker: the track fades out at its right edge, so a half-cut price reads as "more" rather than as a clip. Right edge
+   only: the static track (reduced motion, the error line) starts with text that must stay at full contrast. */
+.bf .ticker-track {
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 56px), transparent);
+  mask-image: linear-gradient(90deg, #000 calc(100% - 56px), transparent);
+}
+
+/* Section headings: breathing room before the lede (the base rule sets heading margins to 0). */
+.bf :is(h1, h2) + :is(p, .lede) {
+  margin-top: 24px;
+}
