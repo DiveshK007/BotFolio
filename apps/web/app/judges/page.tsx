@@ -145,7 +145,7 @@ export default async function Judges() {
                 <video controls playsInline preload="metadata" poster="/video/botfolio-demo-walkthrough.jpg" src="/video/botfolio-demo-walkthrough.mp4" className="aspect-video w-full rounded-r2 bg-black">
                   <track kind="captions" src="/video/botfolio-demo-walkthrough.vtt" srcLang="en" label="English" />
                 </video>
-                <figcaption className="text-sm text-muted"><b className="font-medium text-ink">Demo video, 3 minutes.</b> Recorded on QIE mainnet. Anything not live is labelled. <a className="inline-flex min-h-11 items-center underline underline-offset-4" href={TRAILER} rel="noopener">1-minute trailer on X</a> · <a className="inline-flex min-h-11 items-center underline underline-offset-4" href={YOUTUBE} rel="noopener">Watch on YouTube</a></figcaption>
+                <figcaption className="text-sm text-muted"><b className="font-medium text-ink">Demo video, 3 minutes.</b> Recorded on QIE mainnet. Anything not live is labelled. <a className="inline-flex min-h-11 items-center underline underline-offset-4" href={TRAILER} rel="noopener">1-minute trailer on X</a> · <a className="inline-flex min-h-11 items-center underline underline-offset-4" href={YOUTUBE} rel="noopener">Watch on YouTube</a><br />Drums: &quot;MuldjordKit&quot; by Lars Muldjord, <a className="underline underline-offset-4" href="https://creativecommons.org/licenses/by/4.0/" rel="noopener license">CC BY 4.0</a>. Agent-loop scene made with Lemo-Opuscar by Lemomo (LemoLab).</figcaption>
               </figure>
             )}
           </div>

@@ -9,7 +9,7 @@ From the repo root:
 ```bash
 pnpm install && pnpm --filter @botfolio/replay build
 pnpm replay season-0.jsonl                      # a local file or an https:// URL
-pnpm replay 0 --ledger <SeasonLedger address>   # reads dataURI from SeasonLedger.seasons(0)
+pnpm replay 0 --ledger 0x32883A866e73BABB980c457C6c6A256fb6D9f902   # reads dataURI from SeasonLedger.seasons(0)
 ```
 
 | Flag | Effect |
@@ -18,7 +18,7 @@ pnpm replay 0 --ledger <SeasonLedger address>   # reads dataURI from SeasonLedge
 | `--rpc <url,url>` | QIE RPCs. Default: rpc3, rpc4, rpc5, rpc1, rpc2. |
 | `--offline` | Skip the chain checks. |
 
-Exit code: 0 all match, 1 a mismatch, 2 bad usage or an unreadable file ([`scripts/replay/src/main.ts`](../scripts/replay/src/main.ts)). The checks are `verifyOffline` and `verifyOnChain` in [`season/verify.ts`](../apps/worker/src/season/verify.ts). The `SeasonLedger` address is not published yet ([#25](https://github.com/DiveshK007/BotFolio/issues/25)).
+Exit code: 0 all match, 1 a mismatch, 2 bad usage or an unreadable file ([`scripts/replay/src/main.ts`](../scripts/replay/src/main.ts)). The checks are `verifyOffline` and `verifyOnChain` in [`season/verify.ts`](../apps/worker/src/season/verify.ts). On QIE mainnet, `SeasonLedger` is [`0x32883A866e73BABB980c457C6c6A256fb6D9f902`](https://mainnet.qie.digital/address/0x32883A866e73BABB980c457C6c6A256fb6D9f902).
 
 ## What it checks
 
