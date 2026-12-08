@@ -38,6 +38,11 @@ export interface JobSet {
 
 /** Safe to run whenever the worker starts: what they do follows the chain and the DB, not the clock alone. */
 const RUN_AT_START: readonly JobName[] = ["season_open", "season_close"];
+/**
+ * A deploy runs the old instance next to the new one for a while, so a start run can find the old one's lock (#413:
+ * S4's close was skipped that way and nothing ran it again). It tries again every minute, for up to half an hour.
+ */
+const START_RETRIES = 30;
 
 export interface SchedulerDeps {
   db: Db;
@@ -46,11 +51,13 @@ export interface SchedulerDeps {
   health: HealthState;
   log: Log;
   now?: () => Date;
+  /** Between start runs that found the lock held. */
+  startRetryMs?: number;
 }
 
 export type RunOutcome = "ran" | "failed" | "locked" | "outside_window" | "not_running";
 
-export function createScheduler({ db, handlers, unavailable = {}, health, log, now = () => new Date() }: SchedulerDeps) {
+export function createScheduler({ db, handlers, unavailable = {}, health, log, now = () => new Date(), startRetryMs = 60_000 }: SchedulerDeps) {
   const tasks: ScheduledTask[] = [];
   const running = new Set<Promise<RunOutcome>>();
   const stopping = new AbortController();
@@ -100,6 +107,17 @@ export function createScheduler({ db, handlers, unavailable = {}, health, log, n
     return "ran";
   }
 
+  async function triggerAtStart(name: JobName): Promise<void> {
+    for (let attempt = 0; attempt <= START_RETRIES; attempt++) {
+      if ((await trigger(name)) !== "locked" || stopping.signal.aborted) return;
+      await new Promise<void>((done) => {
+        const timer = setTimeout(done, startRetryMs);
+        stopping.signal.addEventListener("abort", () => (clearTimeout(timer), done()), { once: true });
+      });
+    }
+    log.warn("scheduler.start_run_gave_up", { job: name });
+  }
+
   function locked(name: JobName, scheduledFor: Date): RunOutcome {
     log.info("scheduler.already_running", { job: name, scheduledFor });
     return "locked";
@@ -138,7 +156,7 @@ export function createScheduler({ db, handlers, unavailable = {}, health, log, n
       // A deploy or a crash inside a slot's window shouldn't cost the slot.
       if (slotAt(now())) void trigger("slot");
       // Deployed at 00:05, S0 mustn't wait a day for the next 00:00 check.
-      for (const name of RUN_AT_START) void trigger(name);
+      for (const name of RUN_AT_START) void triggerAtStart(name);
     },
 
     /** Stops the timers and waits for what is running. */
