@@ -20,9 +20,10 @@ fs_permissions = [
 [rpc_endpoints]
 # rpc1/rpc2 drop TLS sometimes (SPEC §0.1); rpc3 is the default fork RPC. CI falls back to rpc4/rpc5.
 qie = "https://rpc3mainnet.qie.digital"
-# Local mainnet-fork staging (docs/anvil-fork.md). Testnet staging was dropped Nov 20
-# (docs/decisions.md). Nothing in the repo referenced qie_testnet, so that endpoint is gone.
+# Local mainnet-fork staging (docs/anvil-fork.md). Testnet staging was dropped Nov 20 (docs/decisions.md).
 anvil = "http://127.0.0.1:8545"
+# Only for the CappedVault prototype (#416, script/DeployCapped.s.sol). Chain 1983, checked Dec 8.
+qie_testnet = "https://rpc1testnet.qie.digital"
 
 [fmt]
 line_length = 110
