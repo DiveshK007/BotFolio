@@ -28,4 +28,4 @@ The public version of this page is [`/safety`](https://bot-folio.vercel.app/safe
 
 - The AI can still make bad calls inside its limits. That's the game: it trades play money, and nobody can lose real money.
 - The text filter is a word list. It hides what it catches on the site; it doesn't catch everything.
-- The limits above are for paper trading, the only mode BotFolio runs. A real-money mode would need its own limits page (see [`docs/real-trading-path.md`](real-trading-path.md) once it exists).
+- The limits above are for paper trading, the only mode BotFolio runs. A real-money mode would need its own limits. A testnet-only prototype of capped real trading, and what's left before mainnet, is in [`docs/real-trading-path.md`](real-trading-path.md).
