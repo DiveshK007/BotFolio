@@ -161,4 +161,16 @@ describe("a near-empty season (#152: S0 has few trades)", () => {
     expect(c.closeSeason).toHaveBeenCalledOnce();
     expect((await pg.query("select battle_rank, trades from season_results")).rows).toEqual([{ battle_rank: 1, trades: 0 }]);
   });
+
+  it("names the first finding when the replay file doesn't verify (#413), and sends nothing", async () => {
+    const id = await decision("2026-11-28T21:00:00", { rulesVersion: "r", orders: [] }); // bad input hash, no gate inputs
+    const c = chain();
+    const failed = closeSeasons({ ...deps(c), store: memoryStore() }, new AbortController().signal);
+    await expect(failed).rejects.toMatchObject({
+      step: "verify_replay",
+      message: `failed at verify_replay: 2 finding(s), first: line 2, decision ${id}: input_hash doesn't match the input`,
+    });
+    expect(warnings).toEqual(expect.arrayContaining(["season.replay_failed", "season.close_failed"]));
+    expect(c.closeSeason).not.toHaveBeenCalled();
+  });
 });
