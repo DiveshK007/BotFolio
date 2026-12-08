@@ -97,7 +97,11 @@ export function verifyOffline(text: string): OfflineResult {
       at("no gate inputs to replay");
       return;
     }
-    if (!same(publicJson(gate(readGateInput(replay.input), line.raw_output, result.rulesVersion)), result)) {
+    const gateOn = (output: unknown) => same(publicJson(gate(readGateInput(replay.input), output, result.rulesVersion)), result);
+    // When the LLM client threw the model's output out (unparseable, or failing its schema after the one retry),
+    // the runner gated no output (decision/call.ts) and logged the raw text only to show what came back (#413).
+    // That can only explain an invalid result, a hold, never an order.
+    if (!gateOn(line.raw_output) && !(result.status === "invalid" && gateOn(null))) {
       at("gate() gives a different result");
     }
     for (const [n, retry] of (retries ?? []).entries()) {
