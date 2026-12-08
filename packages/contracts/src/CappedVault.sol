@@ -112,6 +112,8 @@ contract CappedVault is AccessControl, ReentrancyGuard, EIP712, CapGuard {
     // ---- Owner money: in and out ----
 
     /// Anyone may fund an account (a passkey wallet holds no gas), and only that account can take it out.
+    /// The before/after read is deliberate, as in `_route`, and runs under the same nonReentrant lock.
+    // slither-disable-start reentrancy-balance
     function deposit(address account, uint256 amount) external nonReentrant {
         if (paused) revert IsPaused();
         if (amount == 0) revert ZeroAmount();
@@ -127,6 +129,8 @@ contract CappedVault is AccessControl, ReentrancyGuard, EIP712, CapGuard {
         balanceOf[account][address(base)] += received;
         emit Deposited(account, msg.sender, received);
     }
+
+    // slither-disable-end reentrancy-balance
 
     /// Always pays the caller from their own balance. No pause, cap or role check, on purpose.
     function withdraw(address token, uint256 amount) external nonReentrant {
@@ -189,6 +193,10 @@ contract CappedVault is AccessControl, ReentrancyGuard, EIP712, CapGuard {
     }
 
     /// Approves exactly `amountIn`, swaps, clears the approval, and returns what actually arrived.
+    /// Slither's reentrancy-balance flags the before/after balance read. It's deliberate: the vault trusts what arrived,
+    /// not what the router reports. Its only caller, `swap`, holds the same nonReentrant lock as `deposit` and
+    /// `withdraw`, so nothing can re-enter the vault to move its balance mid-swap. A plain transfer in only adds a gift.
+    // slither-disable-start reentrancy-balance
     function _route(address tokenIn, address tokenOut, uint256 amountIn, uint256 minOut, uint64 deadline)
         private
         returns (uint256 out)
@@ -202,6 +210,8 @@ contract CappedVault is AccessControl, ReentrancyGuard, EIP712, CapGuard {
         out = IERC20(tokenOut).balanceOf(address(this)) - before;
         if (out < minOut) revert LowOutput(out, minOut);
     }
+
+    // slither-disable-end reentrancy-balance
 
     /// The EIP-712 digest the runner signs. It is also the order id, so each order runs once.
     function hashOrder(RealOrder calldata o) public view returns (bytes32) {
