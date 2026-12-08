@@ -28,6 +28,8 @@ Secret = must only ever be in the Render or Vercel dashboard (or your local `.en
 | `SUPABASE_URL` | no | Supabase → Project Settings → API → Project URL |
 | `SUPABASE_SERVICE_ROLE_KEY` | **yes** | Supabase → Project Settings → API → `service_role` key |
 | `REPLAY_BUCKET` | no | `replay` (a **public** Supabase Storage bucket; deploy.md step 4) |
+| `CAPPED_VAULT_ADDRESS`, `CAPPED_BASE_TOKEN`, `CAPPED_ASSET_TOKENS`, `CAPPED_SLIPPAGE_BPS`, `CAPPED_RPC_URL`, `CAPPED_CHAIN_ID` | no | Testnet CappedVault proposer (#423), off when `CAPPED_VAULT_ADDRESS` is unset. Chain 1983 only. [real-trading-path.md](real-trading-path.md) runbook |
+| `CAPPED_RUNNER_PRIVATE_KEY` | **yes** | A fresh testnet key with the vault's `RUNNER_ROLE`. Refused if it equals any mainnet key. Only with `CAPPED_VAULT_ADDRESS` |
 | `LLM_PROVIDER` | no | `anthropic` (Claude Haiku 5.5, Nov 26 decision). `xai` + `XAI_API_KEY` still works |
 | `LLM_MODEL_DECISION` | no | `claude-haiku-5-5` (persona and v2 use the same model unless `LLM_MODEL_PERSONA` / `LLM_MODEL_V2` are set) |
 | `ANTHROPIC_API_KEY` | **yes** | platform.claude.com → API keys |
@@ -62,6 +64,7 @@ All of these are public (they end up in the browser bundle), so only addresses a
 | Name | Value |
 |---|---|
 | `NEXT_PUBLIC_RELAY_URL` | the Render service URL, e.g. `https://botfolio-worker.onrender.com` |
+| `NEXT_PUBLIC_CAPPED_VAULT_ADDRESS` | optional. The testnet CappedVault's address (public). Turns on the unlinked `/testnet/vault` page; unset, it 404s (#423) |
 | `NEXT_PUBLIC_FEEDBACK_URL` | optional https feedback form or group. Shows a "Feedback" link in the footer and a line on /privacy; hidden when empty (#182) |
 | `NEXT_PUBLIC_FORWARDER_ADDRESS` … `NEXT_PUBLIC_CHALLENGES_ADDRESS` | the 7 addresses from `deployments/1990.env` (the deploy script prints them with the prefix) |
 | `NEXT_PUBLIC_PRIVY_APP_ID` | same App ID as the worker |

@@ -24,6 +24,9 @@ import { setUpRelayer } from "./relay/setup";
 import { trustRoutes } from "./trust/route";
 import { leaderboardRoutes } from "./season/route";
 import { botPageRoutes } from "./bot-page/route";
+import { cappedConfig } from "./capped/propose";
+import { cappedRoutes, testnetClient, vaultReads } from "./capped/route";
+import { systemAccount } from "./system/key";
 import { playerRoutes } from "./stats/player";
 import { statsRoutes } from "./stats/route";
 import { botsRoutes } from "./bots/route";
@@ -134,6 +137,15 @@ async function main(): Promise<void> {
   const stopCards = reads && cardChain ? startCardSweeper({ db: reads, chain: cardChain, log: { info: consoleLog, warn: consoleLog } }) : null;
   // .qie names for bot owners (#104), shown by every view that joins qie_names.
   const stopQieNames = reads ? startQieNameSweeper({ db: reads, log: { info: consoleLog, warn: consoleLog } }) : null;
+  // Testnet CappedVault proposer (#423): off unless CAPPED_VAULT_ADDRESS is set, and never on mainnet.
+  const capped = cappedConfig(process.env);
+  const cappedRunner = capped.config ? systemAccount(process.env, "CAPPED_RUNNER_PRIVATE_KEY") : null;
+  const cappedProblems = [...capped.problems, ...(capped.config && !cappedRunner ? ["CAPPED_RUNNER_PRIVATE_KEY"] : []), ...(capped.config && !reads ? ["DATABASE_URL"] : [])];
+  if (cappedProblems.length) health.addStartProblem(`testnet vault not started: needs ${cappedProblems.join(", ")}`);
+  const cappedSource =
+    capped.config && cappedRunner && reads && !cappedProblems.length
+      ? { db: reads, cfg: capped.config, runner: cappedRunner, reads: vaultReads(testnetClient(capped.config), capped.config.vault) }
+      : null;
   const boards = reads && isAddress(paperLedger) ? { db: reads, startCashE8 } : null;
   if (!boards) consoleLog("leaderboards.disabled", { env: "DATABASE_URL,PAPER_LEDGER_ADDRESS" });
   const routes = {
@@ -154,6 +166,7 @@ async function main(): Promise<void> {
     ...statsRoutes({ db: reads, origins, clientIp }),
     ...playerRoutes({ db: reads, origins, clientIp }),
     ...botsRoutes({ db: reads, origins, clientIp }),
+    ...cappedRoutes({ source: cappedSource, origins, clientIp }),
     ...mcpRoutes({
       source: boards && { ...boards, verifyTrade: (tx) => verifyTrade(client, paperLedger as Address, tx) },
       clientIp,
