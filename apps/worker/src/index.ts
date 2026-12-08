@@ -24,6 +24,7 @@ import { setUpRelayer } from "./relay/setup";
 import { trustRoutes } from "./trust/route";
 import { leaderboardRoutes } from "./season/route";
 import { botPageRoutes } from "./bot-page/route";
+import { playerRoutes } from "./stats/player";
 import { statsRoutes } from "./stats/route";
 import { botsRoutes } from "./bots/route";
 import { mcpRoutes } from "./mcp/mcp";
@@ -151,6 +152,7 @@ async function main(): Promise<void> {
     ...statusRoutes({ health, origins, clientIp }),
     ...botPageRoutes({ source: boards, origins, clientIp }),
     ...statsRoutes({ db: reads, origins, clientIp }),
+    ...playerRoutes({ db: reads, origins, clientIp }),
     ...botsRoutes({ db: reads, origins, clientIp }),
     ...mcpRoutes({
       source: boards && { ...boards, verifyTrade: (tx) => verifyTrade(client, paperLedger as Address, tx) },
