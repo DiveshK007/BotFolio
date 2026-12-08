@@ -3,7 +3,7 @@ import { SiteHeader } from "@/components/site/SiteHeader";
 import { CountUp } from "@/components/motion/CountUp";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { istTime } from "@/lib/bot-record";
-import { fetchStats, SYSTEM_KINDS, USER_ACTIONS, type ActivityStats } from "@/lib/stats";
+import { fetchStats, SYSTEM_KINDS, TEAM_DOC, USER_ACTIONS, type ActivityStats } from "@/lib/stats";
 
 export const metadata: Metadata = {
   title: "Stats",
@@ -74,6 +74,13 @@ function StatsView({ stats }: { stats: ActivityStats }) {
       <section aria-labelledby="user" className={SECTION}>
         <h2 id="user" className={HEAD}>User-signed</h2>
         <div className={`${BODY} gap-6 md:col-span-8`}>
+        {u.independent !== undefined && (
+          <p className="max-w-[64ch] text-base leading-[1.55] text-muted">
+            <b className="font-medium text-ink">Independent wallets: {n(u.independent)} of {n(u.signers)}.</b> They aren&apos;t on our{" "}
+            <a href={TEAM_DOC} className="font-medium text-accent-ink underline" rel="noopener">public team list</a>. Until every teammate
+            has listed their wallet, this is an upper bound.
+          </p>
+        )}
         <div className="grid grid-cols-2 gap-px overflow-hidden rounded-r2 border border-line bg-line sm:grid-cols-3">
           <Tile value={u.byAction.createBot.wallets} label="Wallets that created a bot" />
           <Tile value={u.txs} label="User-signed txs" />
