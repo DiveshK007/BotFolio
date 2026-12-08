@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { HealthState } from "../../src/health";
 import { startScheduler } from "../../src/scheduler";
 import type { Db } from "../../src/scheduler/db";
+import { StepFailed } from "../../src/scheduler/log";
 import { createScheduler, type JobHandlers, type SlotContext } from "../../src/scheduler/scheduler";
 import { useTestDb } from "./helpers/db";
 import { memoryLog } from "./helpers/log";
@@ -126,6 +127,18 @@ describe("failures", () => {
     broken = false;
     expect(await scheduler.trigger("slot")).toBe("ran");
     expect(health.snapshot().reasons).not.toContain("slot job failed");
+  });
+
+  it("name the step a job failed at, still without the message (#413)", async () => {
+    const { scheduler, health, log } = setUp({
+      season_close: async () => {
+        throw new StepFailed("verify_replay", new Error("row (secret-view) refused"));
+      },
+    });
+    expect(await scheduler.trigger("season_close")).toBe("failed");
+    expect(health.snapshot().reasons).toContain("season_close job failed at verify_replay");
+    expect(log.text()).toContain("step_verify_replay");
+    expect(log.text() + JSON.stringify(health.snapshot())).not.toContain("secret-view");
   });
 
   it("bots that failed show up in /healthz", async () => {

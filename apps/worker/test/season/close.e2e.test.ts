@@ -277,7 +277,9 @@ describe.skipIf(!fork)("season close on an Anvil fork", () => {
     );
     await f.send(committer, "SeasonLedger", "openSeason", [1, BigInt(at(1, "00:00").getTime() / 1000), BigInt(at(1, "21:30").getTime() / 1000)]);
     const tampered = { ...closeDeps, store: { ...closeDeps.store, get: async () => "something else" } };
-    await expect(closeSeasons(tampered, signal)).rejects.toThrow("isn't what was uploaded");
+    const failed = (await closeSeasons(tampered, signal).catch((e: unknown) => e)) as Error & { cause: Error };
+    expect(failed.message).toMatch(/^failed at (trust_scores|upload_replay)$/);
+    expect(failed.cause.message).toContain("isn't what was uploaded");
     expect(await closeDeps.chain.isClosed(1)).toBe(false);
   }, 120_000);
 });
