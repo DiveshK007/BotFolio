@@ -77,6 +77,7 @@ Never in the body: correction notes, signatures (`runner_sig`), Privy ids, IPs, 
 | `GET /api/v1/*` | 60 requests / minute / IP (same as the MCP server, SPEC §10.1) | web route handler (`apps/web/lib/rate-limit.ts`) |
 | `GET /api/card/:cardId` | 30 renders / minute / IP (a render costs CPU). CDN hits never reach it: cards are immutable (SPEC §9, `cache-control: public, max-age=31536000, immutable`). Serves mock cards only until real payloads are fetched from the worker (#102) | web route handler (`apps/web/app/api/card/[cardId]/route.ts`) |
 | worker `GET /bot-page` | 120 / minute / IP | worker (`apps/worker/src/bot-page/route.ts`) |
+| worker `GET /player?wallet=0x…` | 120 / minute / IP. A wallet's .qie name, first user-signed action and bots, behind `/player/[wallet]` | worker (`apps/worker/src/stats/player.ts`) |
 | worker `/mcp` | 60 / minute / IP | worker |
 
 Over the limit: `429`, `retry-after` in seconds, `{ "error": { "code": "RATE_LIMITED", "message", "retryAfterSeconds" } }`, `no-store`.
