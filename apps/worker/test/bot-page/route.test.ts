@@ -3,7 +3,7 @@ import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { BOT_PAGE_PER_IP_PER_MINUTE, botPageRoutes, type BotPageRouteOptions } from "../../src/bot-page/route";
-import { parseHoldings, staleAtCall, type BotPage } from "../../src/bot-page/page";
+import { checksAtCall, parseHoldings, staleAtCall, type BotPage } from "../../src/bot-page/page";
 import { HealthState } from "../../src/health";
 import { fetchBotPage } from "../../../web/lib/bot-record";
 import type { Queryable } from "../../src/scheduler/db";
@@ -117,7 +117,12 @@ describe("GET /bot-page", () => {
     // Accepted by the gate but no mined trade (yet): the page must not call it traded.
     expect(byReason["Buying SOL."]).toMatchObject({ status: "executed", traded: false, stale: [] });
     // One entry per asset; SOL has no round in the replay, so it has no age to show.
-    expect(byReason["Gold market quiet, holding."]).toMatchObject({ status: "skipped_stale", traded: false, stale: [{ asset: "BTC", age_s: 52 * 60 }] });
+    expect(byReason["Gold market quiet, holding."]).toMatchObject({
+      status: "skipped_stale",
+      traded: false,
+      stale: [{ asset: "BTC", age_s: 52 * 60 }],
+      checks: [{ kind: "drop", reason: "trade_limit", asset: "ETH", action: "BUY" }],
+    });
 
     const byTx = Object.fromEntries(page.trades.map((t) => [t.tx_hash, t]));
     expect(byTx[TX]).toMatchObject({ round_id: "77", owner_signed: false, oracle_updated_at: ist("2026-11-26T08:58:00").toISOString(), decision_id: page.decisions[2]!.id });
@@ -202,5 +207,25 @@ describe("staleAtCall", () => {
   });
   it("never shows a negative age", () => {
     expect(staleAtCall({ ...STALE_GATE, replay: { ...STALE_GATE.replay, input: { nowSeconds: 0 } } })).toEqual([{ asset: "BTC", age_s: 0 }]);
+  });
+});
+
+describe("checksAtCall (#421)", () => {
+  it("lists clips and drops other than stale prices", () => {
+    const gate = {
+      events: [
+        ...STALE_GATE.events,
+        { kind: "clip", reason: "coin_cap", asset: "GOLD", actionIndex: 4, action: "BUY", fromBps: 6000, toBps: 2490, countsForF1: true },
+      ],
+    };
+    expect(checksAtCall(gate)).toEqual([
+      { kind: "drop", reason: "trade_limit", asset: "ETH", action: "BUY" },
+      { kind: "clip", reason: "coin_cap", asset: "GOLD", action: "BUY", from_bps: 6000, to_bps: 2490 },
+    ]);
+  });
+  it("skips anything off-shape", () => {
+    expect(checksAtCall(null)).toEqual([]);
+    expect(checksAtCall({ events: "x" })).toEqual([]);
+    expect(checksAtCall({ events: [{ kind: "drop", reason: "coin_cap", asset: "DOGE", action: "BUY" }, null, { kind: "note" }] })).toEqual([]);
   });
 });

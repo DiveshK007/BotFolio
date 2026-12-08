@@ -3,7 +3,7 @@ import type { Hex } from "viem";
 import { hashJson } from "../canonical";
 import { bannedRules, type BannedRule } from "../text/content-filter";
 import { containsUrl, stripUrls } from "../text/urls";
-import { PERSONA_PROMPT_HASH, PERSONA_PROMPT_VERSION, PERSONA_SYSTEM_PROMPT } from "./prompt";
+import { personaPrompt } from "./prompt";
 import { LIMITS, PERSONA_SCHEMA, type PersonaOutput } from "./schema";
 
 /**
@@ -50,18 +50,22 @@ export type PersonaResult =
   | { status: "ok"; persona: Persona; personaHash: Hex; limits: BotLimits; flags: PersonaFlag[]; log: PersonaCallLog }
   | { status: "invalid"; error: string; log: PersonaCallLog };
 
+/** `personaPromptVersion` comes from PERSONA_PROMPT_VERSION; unset means persona-v1. */
+export type PersonaConfig = Pick<LlmConfig, "models" | "temperature" | "timeoutMs"> & { personaPromptVersion?: string };
+
 export interface PersonaCallOptions {
   llm: LlmClient;
-  config: Pick<LlmConfig, "models" | "temperature" | "timeoutMs">;
+  config: PersonaConfig;
   sentence: string;
 }
 
 /** One sentence → persona + slider defaults (SPEC §2.1, §6.3). */
 export async function createPersona({ llm, config, sentence }: PersonaCallOptions): Promise<PersonaResult> {
   const model = config.models.persona;
+  const prompt = personaPrompt(config.personaPromptVersion);
   const log: PersonaCallLog = {
-    promptVersion: PERSONA_PROMPT_VERSION,
-    promptHash: PERSONA_PROMPT_HASH,
+    promptVersion: prompt.version,
+    promptHash: prompt.hash,
     model,
     temperature: config.temperature,
     raw: null,
@@ -74,7 +78,7 @@ export async function createPersona({ llm, config, sentence }: PersonaCallOption
 
   try {
     const res = await llm.complete<PersonaOutput>({
-      system: PERSONA_SYSTEM_PROMPT,
+      system: prompt.system,
       input: { sentence: cleaned },
       schema: PERSONA_SCHEMA,
       schemaName: "persona_v1",

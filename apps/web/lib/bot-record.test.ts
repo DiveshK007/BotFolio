@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { ageAtCall, bpsPct, callBadge, inFlight, callLabel, fetchBotPage, formatUnits, istTime, parseBotPage, reasonTagText, staleNote, weightPct } from "./bot-record";
+import { ageAtCall, bpsPct, callBadge, checkText, inFlight, callLabel, fetchBotPage, formatUnits, istTime, parseBotPage, reasonTagText, staleNote, weightPct } from "./bot-record";
 import { samplePage } from "./bot-record.fixture";
 
 describe("parseBotPage", () => {
@@ -86,6 +86,18 @@ describe("display helpers", () => {
     const d = { ...page.decisions[0]!, traded: "yes", stale: [{ asset: "BTC", age_s: 60 }, { asset: "DOGE", age_s: 1 }, { asset: "ETH", age_s: -1 }, null] };
     const parsed = parseBotPage({ ok: true, page: { ...page, decisions: [d] } })!;
     expect(parsed.decisions[0]).toMatchObject({ traded: undefined, stale: [{ asset: "BTC", age_s: 60 }] });
+  });
+
+  it("keeps only well-formed gate checks (#421) and words them", () => {
+    const page = samplePage();
+    const clip = { kind: "clip", reason: "coin_cap", asset: "GOLD", action: "BUY", from_bps: 6000, to_bps: 2490 };
+    const drop = { kind: "drop", reason: "no_holding", asset: "BTC", action: "SELL" };
+    const bad = [{ ...clip, from_bps: "6000" }, { ...drop, asset: "DOGE" }, { ...drop, kind: "hold" }, { ...drop, action: "SHORT" }, null];
+    const parsed = parseBotPage({ ok: true, page: { ...page, decisions: [{ ...page.decisions[0]!, checks: [clip, drop, ...bad] }] } })!;
+    expect(parsed.decisions[0]!.checks).toEqual([clip, drop]);
+    expect(checkText(clip as never)).toBe("Clipped a Gold buy from 60% to 24.9% (the per-coin cap)");
+    expect(checkText(drop as never)).toBe("Dropped a Bitcoin sell (nothing to sell)");
+    expect(checkText({ ...drop, reason: "new_rule" } as never)).toBe("Dropped a Bitcoin sell (new rule)");
   });
 
   it("formats IST, percentages, units and weights", () => {

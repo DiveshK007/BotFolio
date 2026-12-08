@@ -50,6 +50,16 @@ export interface BotDecision {
   traded?: boolean;
   /** Assets held because QIE's price was too old, with its age at the call. */
   stale?: { asset: AssetId; age_s: number }[];
+  /** The gate's clips and drops at this call, stale prices aside (#421). Missing from an older worker. */
+  checks?: GateCheck[];
+}
+export interface GateCheck {
+  kind: "clip" | "drop";
+  reason: string;
+  asset: AssetId;
+  action: "BUY" | "SELL";
+  from_bps?: number;
+  to_bps?: number;
 }
 export interface BotSeason {
   season: number;
@@ -148,6 +158,12 @@ export function parseBotPage(json: unknown): BotPage | null {
         ...d,
         traded: typeof d.traded === "boolean" ? d.traded : undefined,
         stale: (Array.isArray(d.stale) ? d.stale : []).filter((s) => isObj(s) && isAsset(s.asset) && Number.isSafeInteger(s.age_s) && s.age_s >= 0),
+        checks: (Array.isArray(d.checks) ? d.checks : []).filter(
+          (c): c is GateCheck =>
+            isObj(c) && (c.kind === "clip" || c.kind === "drop") && typeof c.reason === "string" && isAsset(c.asset) &&
+            (c.action === "BUY" || c.action === "SELL") &&
+            (c.kind === "drop" || (Number.isSafeInteger(c.from_bps) && Number.isSafeInteger(c.to_bps))),
+        ),
       })),
   };
 }
@@ -230,6 +246,27 @@ export const reasonTagText = (tag: string | null) => (tag && Object.hasOwn(REASO
 
 const IST = new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false });
 /** "26 Nov, 09:00 IST". */
+const CHECK_REASON: Record<string, string> = {
+  coin_cap: "the per-coin cap",
+  trade_limit: "the trades-a-day limit",
+  low_cash: "not enough cash",
+  no_holding: "nothing to sell",
+  min_order: "under the 1% minimum",
+  zero: "too small to trade",
+  one_big_move: "one big move at a time",
+  inactive: "the bot was paused",
+};
+
+/** "Clipped a Gold buy from 60% to 24.9% (the per-coin cap)" or "Dropped a BTC sell (nothing to sell)". */
+export function checkText(c: GateCheck): string {
+  const trade = `${assetName(c.asset)} ${c.action === "BUY" ? "buy" : "sell"}`;
+  const why = CHECK_REASON[c.reason] ?? c.reason.replaceAll("_", " ");
+  if (c.kind === "clip" && c.from_bps !== undefined && c.to_bps !== undefined) {
+    return `Clipped a ${trade} from ${c.from_bps / 100}% to ${c.to_bps / 100}% (${why})`;
+  }
+  return `Dropped a ${trade} (${why})`;
+}
+
 export const istTime = (iso: string) => (Number.isNaN(Date.parse(iso)) ? "—" : `${IST.format(new Date(iso))} IST`);
 
 /** Basis points → "+10.00%" / "−2.50%". */

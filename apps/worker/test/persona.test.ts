@@ -3,7 +3,7 @@ import { FakeLlmClient, loadLlmConfig, validateJson } from "@botfolio/llm";
 import { describe, expect, it } from "vitest";
 import { canonicalJson, hashJson, hashText } from "../src/canonical";
 import { MAX_SENTENCE_CHARS, clampLimits, cleanSentence, createPersona, sanitizePersona } from "../src/persona/persona";
-import { PERSONA_PROMPT_HASH, PERSONA_PROMPT_VERSION, PERSONA_SYSTEM_PROMPT } from "../src/persona/prompt";
+import { PERSONA_PROMPT_HASH, PERSONA_PROMPT_VERSION, PERSONA_SYSTEM_PROMPT, personaPrompt } from "../src/persona/prompt";
 import { PERSONA_SCHEMA, type PersonaOutput } from "../src/persona/schema";
 import { containsUrl, stripUrls } from "../src/text/urls";
 
@@ -197,4 +197,22 @@ it("persona prompt only changes with a new version", () => {
       "0x38f6c83075e79323302e5b52767613a1b68649b2e641490d4836c0b810ba7c8d",
     ]
   `);
+});
+
+describe("persona-v2 (#421)", () => {
+  it("is persona-v1 plus the limits rule, and v1 is unchanged", () => {
+    const v2 = personaPrompt("persona-v2");
+    expect(v2.system.startsWith(PERSONA_SYSTEM_PROMPT)).toBe(true);
+    expect(v2.system).toContain("more than 50 % in one coin, more than 8 trades a day");
+    expect(v2.system).toContain("never mention real money");
+    expect(personaPrompt()).toEqual({ version: PERSONA_PROMPT_VERSION, system: PERSONA_SYSTEM_PROMPT, hash: PERSONA_PROMPT_HASH });
+    expect(() => personaPrompt("persona-v9")).toThrow("unknown PERSONA_PROMPT_VERSION");
+  });
+
+  it("is sent and logged when configured", async () => {
+    const llm = new FakeLlmClient([GOOD]);
+    const res = await createPersona({ llm, config: { ...config, personaPromptVersion: "persona-v2" }, sentence: "gold" });
+    expect(res.log).toMatchObject({ promptVersion: "persona-v2", promptHash: personaPrompt("persona-v2").hash });
+    expect(llm.calls[0]?.system).toBe(personaPrompt("persona-v2").system);
+  });
 });
