@@ -6,7 +6,7 @@ import { FactorBar } from "./FactorBar";
 import { ExplorerLink } from "@/components/ui/ExplorerLink";
 import { Money } from "@/components/ui/Money";
 import { OraclePrice } from "@/components/ui/OraclePrice";
-import { ageAtCall, bpsPct, callBadge, formatUnits, inFlight, istTime, reasonTagText, staleNote, weightPct, type BotPage } from "@/lib/bot-record";
+import { ageAtCall, bpsPct, callBadge, checkText, formatUnits, inFlight, istTime, reasonTagText, staleNote, weightPct, type BotPage } from "@/lib/bot-record";
 import { botSeed } from "@/lib/dna";
 import { assetName, formatE8, shortHex } from "@/lib/format";
 
@@ -49,6 +49,7 @@ export function BotPageView({
   const latest = page.versions[0];
   const season = page.seasons[0];
   const price = (asset: string) => mark?.prices.find((p) => p.asset === asset);
+  const checks = page.decisions.flatMap((d) => (d.checks ?? []).map((c) => ({ ...c, at: d.slot_time }))).slice(0, 5);
 
   // Holdings and trust sit under the bot card, or beside the calls on /me so the owner panel does not leave a dead right column.
   const ledger = (
@@ -87,6 +88,30 @@ export function BotPageView({
           ) : (
             <p className="text-muted">All cash until the first call.</p>
           )}
+        </section>
+
+        <section aria-labelledby="limits" className={CARD}>
+          <h2 id="limits" className={SECTION_TITLE}>Limits</h2>
+          {latest && (
+            <p>
+              Up to {latest.max_per_coin_bps / 100}% in one coin and {latest.max_trades_per_day} trades a day
+              <span className="text-muted"> · v{latest.version}{bot.status !== "active" ? ` · ${bot.status}` : ""}</span>
+            </p>
+          )}
+          {checks.length ? (
+            <ul className="flex flex-col gap-1 text-sm">
+              {checks.map((c, i) => (
+                <li key={i}>
+                  <span className="font-mono text-xs tabular-nums text-muted">{istTime(c.at)}</span> {checkText(c)}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm text-muted">The safety check hasn&apos;t had to clip or drop a trade yet.</p>
+          )}
+          <a href="/safety" className={`${GHOST} self-start`}>
+            What the AI can&apos;t do
+          </a>
         </section>
 
         <section aria-labelledby="trust" className={CARD}>
