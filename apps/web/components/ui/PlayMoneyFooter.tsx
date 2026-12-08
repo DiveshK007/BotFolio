@@ -12,6 +12,7 @@ const EXPLORE = [
   ["/leaderboards", "Leaderboards"],
   ["/dex", "Bot Dex"],
   ["/proof", "Proof"],
+  ["/safety", "AI safety"],
   ["/judges", "For judges"],
   ["/developers", "Developers"],
 ] as const;

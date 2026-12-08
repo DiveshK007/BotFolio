@@ -328,6 +328,7 @@ Stack: Next.js 15, React 19, Tailwind 4, viem 2 and Privy 3 on Vercel; a Node 20
 | [docs/trust-rules.md](docs/trust-rules.md) | Trust-score rules `trust-v1-sprint` and `trust-v1`, hashed on-chain |
 | [docs/judge-qa.md](docs/judge-qa.md) | The four judge questions with file:line pointers |
 | [docs/public-api.md](docs/public-api.md) · [docs/mcp-demo.md](docs/mcp-demo.md) | The public record API and the MCP server |
+| [docs/ai-safety.md](docs/ai-safety.md) | What a bot's AI can and can't do, and the check behind each limit |
 | [docs/qie-components.md](docs/qie-components.md) | Which QIE pieces we use, and how |
 | [docs/security-review.md](docs/security-review.md) · [docs/gas.md](docs/gas.md) | Security pass; gas report and relayer gas cap |
 | [docs/deploy.md](docs/deploy.md) · [docs/env.md](docs/env.md) · [docs/anvil-fork.md](docs/anvil-fork.md) | Production deploy end to end; every env var; local mainnet fork |
@@ -339,6 +340,7 @@ Stack: Next.js 15, React 19, Tailwind 4, viem 2 and Privy 3 on Vercel; a Node 20
 
 ## Privacy and safety
 
+- **What the AI can't do.** The model only suggests. A strict answer format, the worker's gate and the contracts hold every bot to 5 assets, no shorting, its owner's per-coin cap and daily trades, and the owner's OK for big moves. The list, with the file behind each check: [/safety](https://bot-folio.vercel.app/safety) and [docs/ai-safety.md](docs/ai-safety.md).
 - **Play money only.** No real money, nothing of value to win, no entry fees, no real-asset buy links. Every bot starts with the same $100,000 of play capital.
 - **What we store:** wallet address, Privy ID (passkey logins only) and login method; sign-up time, the 18+ and Terms confirmation and last-seen time; your last few AI-written bot personalities before you launch one; a log of each action we relay for you; and your bot and its activity, including any correction notes (up to 80 characters, kept off-chain: only a hash goes on QIE). We don't store your email or phone number: with Privy email login, Privy handles your email and we never receive it. Details: the app's `/privacy` page ([source](apps/web/app/privacy/page.tsx)).
 - **Honest metrics.** Users are counted by `_msgSender`. Relayer, runner and committer txs are never shown as user activity.

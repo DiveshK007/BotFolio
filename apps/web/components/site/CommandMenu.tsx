@@ -19,7 +19,7 @@ export function filterCommands(items: Command[], query: string): Command[] {
 }
 
 const KEYWORDS: Record<string, string> = { "/#arena": "race home bots", "/leaderboards": "ranking top", "/dex": "browse bots", "/proof": "oracle contracts verify", "/judges": "tour", "/developers": "api mcp docs" };
-const PAGES: readonly (readonly [string, string])[] = [...NAV_LINKS, ["/about", "About"], ["/me", "My bot"], ["/create", "Make my bot"]];
+const PAGES: readonly (readonly [string, string])[] = [...NAV_LINKS, ["/about", "About"], ["/safety", "AI safety"], ["/me", "My bot"], ["/create", "Make my bot"]];
 
 // Same keys and attributes as the footer switches in components/site/fx.tsx (SiteControls) and the head script in lib/site/scripts.ts.
 const html = () => document.documentElement;

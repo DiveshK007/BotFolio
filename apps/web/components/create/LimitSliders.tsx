@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useId } from "react";
 import { PER_COIN_PCT, TRADES_PER_DAY, type BotLimits } from "@/lib/persona";
 import styles from "./LimitSliders.module.css";
@@ -71,6 +72,12 @@ export function LimitSliders({
         disabled={disabled}
         onChange={(maxTradesPerDay) => onChange({ ...limits, maxTradesPerDay })}
       />
+      <p className="text-sm text-muted">
+        The contracts enforce these. Your bot&apos;s AI can&apos;t raise them.{" "}
+        <Link href="/safety" className="font-medium text-accent-ink underline">
+          What the AI can&apos;t do
+        </Link>
+      </p>
     </section>
   );
 }
