@@ -37,7 +37,19 @@ export interface BotPage extends BotRecord {
     traded: boolean;
     /** Assets the gate held because QIE's price was too old, with its age at the call in seconds (SPEC §5 rule 4). */
     stale: StalePrice[];
+    /** The gate's other clips and drops at this call (#421): the limits doing their job. */
+    checks: GateCheck[];
   }[];
+}
+
+export interface GateCheck {
+  kind: "clip" | "drop";
+  reason: string;
+  asset: AssetId;
+  action: "BUY" | "SELL";
+  /** Clips only: the share asked for and the share allowed, in bps. */
+  from_bps?: number;
+  to_bps?: number;
 }
 
 export interface StalePrice {
@@ -60,6 +72,25 @@ export function staleAtCall(gate: unknown): StalePrice[] {
     if (e.kind !== "drop" || e.reason !== "stale" || typeof e.asset !== "string" || !isAsset(e.asset) || out.some((x) => x.asset === e.asset)) continue;
     const round = g.replay?.rounds?.find((r) => r.asset === e.asset);
     if (typeof round?.updatedAt === "number") out.push({ asset: e.asset, age_s: Math.max(0, now - round.updatedAt) });
+  }
+  return out;
+}
+
+/** From a public `decisions.gate_result`: every clip and drop except stale prices, which `staleAtCall` covers. */
+export function checksAtCall(gate: unknown): GateCheck[] {
+  const events = (gate as { events?: unknown } | null)?.events;
+  if (!Array.isArray(events)) return [];
+  const out: GateCheck[] = [];
+  for (const e of events as Record<string, unknown>[]) {
+    const { kind, reason, asset, action } = e ?? {};
+    if ((kind !== "clip" && kind !== "drop") || reason === "stale" || typeof reason !== "string") continue;
+    if (typeof asset !== "string" || !isAsset(asset) || (action !== "BUY" && action !== "SELL")) continue;
+    const check: GateCheck = { kind, reason, asset, action };
+    if (kind === "clip" && typeof e.fromBps === "number" && typeof e.toBps === "number") {
+      check.from_bps = e.fromBps;
+      check.to_bps = e.toBps;
+    }
+    out.push(check);
   }
   return out;
 }
@@ -89,7 +120,7 @@ export async function botPage(db: Queryable, botId: bigint, startCashE8: () => P
   if (!record) return null;
   const id = botId.toString();
 
-  const { rows: decisions } = await db.query<Omit<BotPage["decisions"][number], "slot_time" | "stale"> & { slot_time: Date; gate_result: unknown }>(
+  const { rows: decisions } = await db.query<Omit<BotPage["decisions"][number], "slot_time" | "stale" | "checks"> & { slot_time: Date; gate_result: unknown }>(
     `select d.id::text as id, d.version, s.slot_time, s.kind::text as slot_kind, d.status::text as status, d.reason, d.reason_tag, d.roast,
             exists (select 1 from trades t where t.decision_id = d.id and t.tx_hash is not null) as traded,
             jsonb_build_object('events', d.gate_result -> 'events', 'replay', jsonb_build_object(
@@ -128,6 +159,11 @@ export async function botPage(db: Queryable, botId: bigint, startCashE8: () => P
     ...record,
     start_cash_e8: (await startCashE8()).toString(),
     mark,
-    decisions: decisions.map(({ gate_result, ...d }) => ({ ...d, slot_time: new Date(d.slot_time).toISOString(), stale: staleAtCall(gate_result) })),
+    decisions: decisions.map(({ gate_result, ...d }) => ({
+      ...d,
+      slot_time: new Date(d.slot_time).toISOString(),
+      stale: staleAtCall(gate_result),
+      checks: checksAtCall(gate_result),
+    })),
   };
 }

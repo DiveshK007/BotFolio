@@ -64,3 +64,17 @@ it("an accepted call with no trade on QIE never reads Traded; a stale hold says 
   html = render(page);
   expect(html).toContain("Sending to QIE");
 });
+
+it("shows the bot's limits, the gate's latest clips and drops, and links /safety (#421)", () => {
+  const page = samplePage();
+  const d = page.decisions[0]!;
+  const clip = { kind: "clip" as const, reason: "coin_cap", asset: "GOLD" as const, action: "BUY" as const, from_bps: 6000, to_bps: 2500 };
+  page.decisions = Array.from({ length: 4 }, (_, i) => ({ ...d, id: `d${i}`, checks: [clip, clip] }));
+  page.bot = { ...page.bot, status: "paused" };
+  const html = render(page);
+  expect(html).toContain("Up to 25% in one coin and 4 trades a day");
+  expect(html).toContain("v1 · paused");
+  expect(html.match(/Clipped a Gold buy from 60% to 25% \(the per-coin cap\)/g)).toHaveLength(5);
+  expect(html).toContain(`href="/safety"`);
+  expect(render()).toContain("hasn&#x27;t had to clip or drop a trade yet");
+});

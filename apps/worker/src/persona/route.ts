@@ -1,4 +1,4 @@
-import type { LlmClient, LlmConfig, LlmUsage } from "@botfolio/llm";
+import type { LlmClient, LlmUsage } from "@botfolio/llm";
 import type { IncomingMessage } from "node:http";
 import type { Log } from "../auth/log";
 import { ASSUMED_OUTPUT_TOKENS, SYSTEM_PROMPT_TOKENS } from "../budget/spend";
@@ -9,7 +9,7 @@ import type { HealthState } from "../health";
 import type { Db } from "../relay/db";
 import type { Routes } from "../server";
 import { DNA_SEED_PATTERN, savePersonaDraft } from "./drafts";
-import { MAX_SENTENCE_CHARS, cleanSentence, createPersona } from "./persona";
+import { MAX_SENTENCE_CHARS, cleanSentence, createPersona, type PersonaConfig } from "./persona";
 
 /** UNVERIFIED as a product decision (#219): SPEC names no path. It is the one apps/web already calls. */
 export const PERSONA_PATH = "/persona";
@@ -35,7 +35,7 @@ export interface PersonaRouteOptions {
   service: {
     db: Db;
     llm: LlmClient;
-    config: Pick<LlmConfig, "models" | "temperature" | "timeoutMs">;
+    config: PersonaConfig;
     health: HealthState;
   } | null;
   now?: () => Date;

@@ -23,6 +23,7 @@ Until Sunday Nov 22 night Gokul builds all code workstreams; Divesh and Dijo joi
 - **Secrets:** never in code, never in `NEXT_PUBLIC_*`, never pasted into a chat. Render/Vercel env only.
 - **Wording:** "settled against QIE's official mainnet oracle" — never "trustless" or "decentralised". Every page: "Play money. Not investment advice. No prizes."
 - **Legal:** no real money, tokens, NFTs, stakes, entry fees, prizes, cash-out or real-asset buy links. Ever.
+  The one exception is the CappedVault prototype (#416), on QIE testnet only and linked from no page. Mainnet needs a legal check first (`docs/real-trading-path.md`).
 - **Metrics:** never present relayer/runner txs as user activity. Count users by `_msgSender`.
 - **Unverified:** mark anything you haven't checked against a live source as `UNVERIFIED` in comments and docs.
 

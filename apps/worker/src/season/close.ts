@@ -83,7 +83,10 @@ export async function closeSeasons(deps: CloseDeps, signal: AbortSignal): Promis
       const check = verifyOffline(file.text);
       if (check.findings.length > 0 || check.root !== file.root) {
         log.warn("season.replay_failed", { season, findings: check.findings.slice(0, 5) });
-        throw new Error(`season ${season}: the replay file doesn't verify`);
+        const first = check.findings[0];
+        throw new ReplayDoesntVerify(
+          first ? `${check.findings.length} finding(s), first: line ${first.line}, ${first.what}` : "the root differs",
+        );
       }
       step = "upload_replay";
       const uri = await upload(store, `season-${season}.jsonl`, file.text);
@@ -96,11 +99,14 @@ export async function closeSeasons(deps: CloseDeps, signal: AbortSignal): Promis
       await settleChallenges(deps, season);
     } catch (error) {
       log.warn("season.close_failed", { season, step, error: errorLabel(error) });
-      throw new StepFailed(step, error);
+      throw new StepFailed(step, error, error instanceof ReplayDoesntVerify ? error.message : undefined);
     }
   }
   return closed;
 }
+
+/** Its message is the verifier's own finding text, so /healthz can show it (#413). */
+class ReplayDoesntVerify extends Error {}
 
 const ORDER_READS_AT_ONCE = 10;
 
