@@ -1,4 +1,5 @@
 import type { Queryable } from "../scheduler/db";
+import { TEAM_WALLETS } from "./team";
 
 /**
  * /stats numbers (SPEC §11 user-signed tx metric, §12.4 traction). Every number is a count over rows the indexer
@@ -75,7 +76,7 @@ const SYSTEM_TXS = `
     where b.is_house and v.version >= 2 and v.committed_tx is not null
   )`;
 
-// $1 = now. Seasons from S1: S0 is the hidden test season.
+// $1 = now, $2 = team wallets, lowercased. Seasons from S1: S0 is the hidden test season.
 const TOTALS_SQL = `
   with ${USER_ACTIONS},
   season_wallets as (
@@ -88,7 +89,9 @@ const TOTALS_SQL = `
     count(distinct wallet)::int as signers,
     count(distinct wallet) filter (where at > $1::timestamptz - interval '7 days' and at <= $1::timestamptz)::int as active_7d,
     count(distinct wallet) filter (where at > $1::timestamptz - interval '30 days' and at <= $1::timestamptz)::int as active_30d,
-    (select count(*)::int from season_wallets) as recurring
+    (select count(*)::int from season_wallets) as recurring,
+    count(distinct wallet) filter (where lower(wallet) <> all($2::text[]))::int as independent,
+    count(distinct tx) filter (where action = 'createBot' and lower(wallet) <> all($2::text[]))::int as independent_bots
   from user_actions`;
 
 const BY_ACTION_SQL = `
@@ -128,14 +131,19 @@ export interface ActivityStats {
     active30d: number;
     /** Distinct wallets with timed user-signed txs in ≥ 2 seasons (S1 on). */
     recurring: number;
+    /** Signers not on the team list (team.ts). An upper bound until every teammate lists their wallet. */
+    independent: number;
+    /** Bots created by those wallets. */
+    independentBots: number;
     byAction: Record<UserActionKind, { txs: number; wallets: number }>;
   };
   system: { txs: number; byKind: Record<SystemKind, number> };
 }
 
-export async function activityStats(db: Queryable, now: Date): Promise<ActivityStats> {
+export async function activityStats(db: Queryable, now: Date, team: readonly string[] = TEAM_WALLETS): Promise<ActivityStats> {
+  type Totals = { txs: number; signers: number; active_7d: number; active_30d: number; recurring: number; independent: number; independent_bots: number };
   const [totals, byAction, system] = await Promise.all([
-    db.query<{ txs: number; signers: number; active_7d: number; active_30d: number; recurring: number }>(TOTALS_SQL, [now.toISOString()]),
+    db.query<Totals>(TOTALS_SQL, [now.toISOString(), team.map((w) => w.toLowerCase())]),
     db.query<{ action: UserActionKind; txs: number; wallets: number }>(BY_ACTION_SQL),
     db.query<{ kind: SystemKind | "total"; txs: number }>(SYSTEM_SQL),
   ]);
@@ -150,7 +158,16 @@ export async function activityStats(db: Queryable, now: Date): Promise<ActivityS
   }
   return {
     asOf: now.toISOString(),
-    userSigned: { txs: t.txs, signers: t.signers, active7d: t.active_7d, active30d: t.active_30d, recurring: t.recurring, byAction: actions },
+    userSigned: {
+      txs: t.txs,
+      signers: t.signers,
+      active7d: t.active_7d,
+      active30d: t.active_30d,
+      recurring: t.recurring,
+      independent: t.independent,
+      independentBots: t.independent_bots,
+      byAction: actions,
+    },
     system: { txs: systemTxs, byKind: kinds },
   };
 }

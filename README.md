@@ -327,6 +327,7 @@ Stack: Next.js 15, React 19, Tailwind 4, viem 2 and Privy 3 on Vercel; a Node 20
 | [docs/replay.md](docs/replay.md) | Recompute a season, and what is and isn't reproducible |
 | [docs/trust-rules.md](docs/trust-rules.md) | Trust-score rules `trust-v1-sprint` and `trust-v1`, hashed on-chain |
 | [docs/judge-qa.md](docs/judge-qa.md) | The four judge questions with file:line pointers |
+| [docs/independent-wallets.md](docs/independent-wallets.md) | Who counts as an independent player, and the team wallets we leave out |
 | [docs/public-api.md](docs/public-api.md) · [docs/mcp-demo.md](docs/mcp-demo.md) | The public record API and the MCP server |
 | [docs/ai-safety.md](docs/ai-safety.md) | What a bot's AI can and can't do, and the check behind each limit |
 | [docs/qie-components.md](docs/qie-components.md) | Which QIE pieces we use, and how |

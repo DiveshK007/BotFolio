@@ -10,6 +10,8 @@ const stats = {
     active7d: 1,
     active30d: 1,
     recurring: 1,
+    independent: 2,
+    independentBots: 2,
     byAction: {
       createBot: { txs: 2, wallets: 2 },
       approveV2: { txs: 0, wallets: 0 },
@@ -45,12 +47,20 @@ describe("parseStats", () => {
     expect(parseStats(body)).toEqual(stats);
   });
 
+  it("accepts an older worker without the independent counts", () => {
+    const older: Partial<typeof stats.userSigned> = { ...stats.userSigned };
+    delete older.independent;
+    delete older.independentBots;
+    expect(parseStats({ ok: true, stats: { ...stats, userSigned: older } })).not.toBeNull();
+  });
+
   it("rejects off-shape answers", () => {
     expect(parseStats(null)).toBeNull();
     expect(parseStats({ ok: false, stats })).toBeNull();
     expect(parseStats({ ok: true, stats: { ...stats, asOf: "soon" } })).toBeNull();
     expect(parseStats({ ok: true, stats: { ...stats, userSigned: { ...stats.userSigned, signers: -1 } } })).toBeNull();
     expect(parseStats({ ok: true, stats: { ...stats, userSigned: { ...stats.userSigned, txs: "7" } } })).toBeNull();
+    expect(parseStats({ ok: true, stats: { ...stats, userSigned: { ...stats.userSigned, independent: -1 } } })).toBeNull();
     const noCalls: Record<string, unknown> = { ...stats.userSigned.byAction };
     delete noCalls.dailyCall;
     expect(parseStats({ ok: true, stats: { ...stats, userSigned: { ...stats.userSigned, byAction: noCalls } } })).toBeNull();
