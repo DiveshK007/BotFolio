@@ -13,6 +13,22 @@ export const consoleLog: Log = {
 };
 
 /**
+ * A job that failed at a named step (#413). /healthz and the alert say "failed at <step>"; the cause's label goes
+ * to the log. The step is a fixed word from our code, never error text.
+ */
+export class StepFailed extends Error {
+  readonly code: string;
+  constructor(
+    readonly step: string,
+    cause: unknown,
+  ) {
+    super(`failed at ${step}`, { cause });
+    this.name = "StepFailed";
+    this.code = `step_${step}`;
+  }
+}
+
+/**
  * What a log may say about an error: its code or its class, never the message. Postgres messages and details
  * quote the row they refused, which can hold the bot's secret Daily Call view. RPC messages quote the URL.
  */

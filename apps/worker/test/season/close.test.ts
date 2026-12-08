@@ -96,7 +96,10 @@ describe("checkIndexed (#353)", () => {
   it("stops the close before any chain write", async () => {
     await decision("2026-11-28T21:00:00", { orders: [{ orderId: order(5) }] });
     const c = chain({ orderUsed: vi.fn(async () => true) });
-    await expect(closeSeasons(deps(c), new AbortController().signal)).rejects.toThrow("aren't indexed yet");
+    const failed = closeSeasons(deps(c), new AbortController().signal);
+    await expect(failed).rejects.toMatchObject({ step: "check_indexed", message: "failed at check_indexed" });
+    await expect(failed.catch((e: Error) => e.cause)).resolves.toMatchObject({ message: expect.stringContaining("aren't indexed yet") });
+    expect(warnings).toContain("season.close_failed");
     expect(c.commitScores).not.toHaveBeenCalled();
     expect(c.closeSeason).not.toHaveBeenCalled();
     expect((await pg.query("select 1 from season_results")).rows).toHaveLength(0);
