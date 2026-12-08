@@ -110,6 +110,32 @@ describe("the advisory lock", () => {
   });
 });
 
+describe("start runs (#413)", () => {
+  it("wait out an old instance's lock during a deploy, then run", async () => {
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    let entered = () => {};
+    const inside = new Promise<void>((resolve) => (entered = resolve));
+    const old = setUp({ season_close: async () => (entered(), await gate) });
+    const running = old.scheduler.trigger("season_close");
+    await inside;
+
+    let ran = 0;
+    const health = new HealthState({ provider: "fake", capUsd: null });
+    const fresh = createScheduler({
+      db: db.secondProcess(), health, log: memoryLog(), now: () => NINE, startRetryMs: 5,
+      handlers: { season_close: async () => void ran++ },
+    });
+    fresh.start();
+    await new Promise((r) => setTimeout(r, 30));
+    expect(ran).toBe(0); // locked, and retrying
+    release();
+    await running;
+    await expect.poll(() => ran, { timeout: 2_000 }).toBe(1);
+    await fresh.stop();
+  });
+});
+
 describe("failures", () => {
   it("are contained, shown in /healthz without their message, and cleared by the next good run", async () => {
     let broken = true;
