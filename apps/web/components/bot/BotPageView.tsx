@@ -8,7 +8,7 @@ import { Money } from "@/components/ui/Money";
 import { OraclePrice } from "@/components/ui/OraclePrice";
 import { ageAtCall, bpsPct, callBadge, checkText, formatUnits, inFlight, istTime, reasonTagText, staleNote, weightPct, type BotPage } from "@/lib/bot-record";
 import { botSeed } from "@/lib/dna";
-import { assetName, formatE8, shortHex } from "@/lib/format";
+import { assetName, formatE8, isAddress, shortHex } from "@/lib/format";
 
 const FACTORS = [
   ["fRules", "Follows its rules"],
@@ -186,6 +186,11 @@ export function BotPageView({
           <p className="flex flex-wrap items-center gap-2 text-sm text-muted">
             Owner {bot.owner_qie_name ? <bdi className="font-mono text-ink">{bot.owner_qie_name}</bdi> : null}
             <ExplorerLink address={bot.owner_wallet} />
+            {isAddress(bot.owner_wallet) && (
+              <a href={`/player/${bot.owner_wallet.toLowerCase()}`} className="underline underline-offset-2">
+                Player page
+              </a>
+            )}
           </p>
           <div className="mt-1 border-t border-line pt-4">
             <p className={LABEL}>Play value</p>

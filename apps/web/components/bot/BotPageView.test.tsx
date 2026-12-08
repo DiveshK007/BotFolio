@@ -19,6 +19,7 @@ it("shows value in $, holdings with oracle round and age, trust factors, calls, 
   expect(html).toContain("Config hash");
   expect(html).toContain("Replay this season");
   expect(html).toContain(`href="/proof#replay"`);
+  expect(html).toContain(`href="/player/${samplePage().bot.owner_wallet.toLowerCase()}"`);
   expect(html).not.toMatch(/trustless|decentrali[sz]ed/i);
 });
 

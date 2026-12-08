@@ -43,6 +43,8 @@ export interface Leaderboards {
   season: number;
   /** Until the season closes the boards come from the marks so far: provisional. */
   live: boolean;
+  /** Not open on QIE yet: the season before isn't closed (#422). False from an older worker. */
+  waiting: boolean;
   trustSeason: number | null;
   topReturns: ReturnEntry[];
   bestRiskAdjusted: SortinoEntry[];
@@ -97,7 +99,7 @@ export function parseLeaderboards(json: unknown): LeaderboardsAnswer | null {
   if (!topReturns || !bestRiskAdjusted || !mostTrusted || !coachVsBot) return null;
   return {
     currentSeason: json.currentSeason,
-    boards: { season: b.season, live: b.live, trustSeason: b.trustSeason as number | null, topReturns, bestRiskAdjusted, mostTrusted, coachVsBot },
+    boards: { season: b.season, live: b.live, waiting: b.waiting === true, trustSeason: b.trustSeason as number | null, topReturns, bestRiskAdjusted, mostTrusted, coachVsBot },
   };
 }
 
