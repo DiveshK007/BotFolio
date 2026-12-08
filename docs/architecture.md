@@ -12,7 +12,7 @@ Play money. Not investment advice. No prizes. The contracts have been deployed a
 | Runner | [`src/slot`](../apps/worker/src/slot), [`src/gate`](../apps/worker/src/gate) | Asks the LLM for each bot's decision, runs the pure `gate()`, sends `PaperLedger.executeBatch` with the runner key. |
 | Scheduler | [`src/scheduler`](../apps/worker/src/scheduler) | `node-cron` jobs in UTC: slots and stale retries, season close and open, recap, Daily Call settle, big-move sweep ([`jobs.ts`](../apps/worker/src/scheduler/jobs.ts)). |
 | Indexer | [`src/indexer`](../apps/worker/src/indexer) | A 10 s loop copying contract events into Postgres. |
-| MCP and public routes | [`src/mcp`](../apps/worker/src/mcp), [`bot-page`](../apps/worker/src/bot-page), [`season`](../apps/worker/src/season), [`trust`](../apps/worker/src/trust) | Read-only: `POST /mcp`, bot pages, `GET /leaderboards`, `GET /trust/proof`. |
+| MCP and public routes | [`src/mcp`](../apps/worker/src/mcp), [`bot-page`](../apps/worker/src/bot-page), [`season`](../apps/worker/src/season), [`trust`](../apps/worker/src/trust) | Read-only: `POST /mcp`, bot pages, `GET /leaderboards`, `GET /trust/proof`, `GET /stats`, `GET /player`. |
 | Alerts | [`src/alerts`](../apps/worker/src/alerts) | POSTs to `ALERT_WEBHOOK_URL`; sends nothing when unset. |
 | Database | Supabase Postgres + Storage | Schema in [`packages/db/schema.sql`](../packages/db/schema.sql). Storage holds replay files (public bucket, `REPLAY_BUCKET`). |
 | Contracts | [`packages/contracts/src`](../packages/contracts/src), QIE mainnet, chain 1990 | `BotForwarder`, `BotRegistry`, `PaperLedger`, `SeasonLedger`, `TrustScoreRegistry`, `DailyCall`, `Challenges`. |

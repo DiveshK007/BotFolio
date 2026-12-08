@@ -124,6 +124,13 @@ describe("leaderboards (SPEC §8)", () => {
     expect(boards.mostTrusted.map((e) => e.botId)).toEqual(["7"]);
   });
 
+  it("says a season is waiting while the one before isn't closed (#422)", async () => {
+    expect((await leaderboards(db, 2, startCash))!.waiting).toBe(false); // season 1 is closed
+    await pg.query("update seasons set status = 'closing' where id = 1");
+    expect((await leaderboards(db, 2, startCash))!.waiting).toBe(true);
+    expect((await leaderboards(db, 1, startCash))!.waiting).toBe(false); // no season before it here
+  });
+
   it("is null for a season that doesn't exist", async () => {
     expect(await leaderboards(db, 9, startCash)).toBeNull();
   });

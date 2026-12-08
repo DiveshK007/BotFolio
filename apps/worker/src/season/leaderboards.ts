@@ -41,6 +41,11 @@ export interface Leaderboards {
   season: number;
   /** True until the season's results are stored: returns and Sortino from the marks so far. */
   live: boolean;
+  /**
+   * The season before isn't closed yet, so SeasonLedger can't open this one (#219 item 3, #422). Its seeded row
+   * says `open`, but no bot trades in it until it opens.
+   */
+  waiting: boolean;
   /** Whose trust scores Most Trusted shows: this season's once scored, else the latest scored one before it. */
   trustSeason: number | null;
   topReturns: ReturnEntry[];
@@ -99,9 +104,10 @@ export async function currentSeason(db: Queryable, now: Date): Promise<number | 
 }
 
 export async function leaderboards(db: Queryable, season: number, startCashE8: () => Promise<bigint>): Promise<Leaderboards | null> {
-  const { rows: seasons } = await db.query<{ starts_at: Date; ends_at: Date; kind: "sprint" | "weekly"; status: string; stored: number }>(
+  const { rows: seasons } = await db.query<{ starts_at: Date; ends_at: Date; kind: "sprint" | "weekly"; status: string; stored: number; waiting: boolean }>(
     `select starts_at, ends_at, kind::text as kind, status::text as status,
-            (select count(*)::int from season_results r where r.season_id = s.id) as stored
+            (select count(*)::int from season_results r where r.season_id = s.id) as stored,
+            exists (select 1 from seasons p where p.id = s.id - 1 and p.status <> 'closed') as waiting
      from seasons s where id = $1::int`,
     [season],
   );
@@ -177,6 +183,7 @@ export async function leaderboards(db: Queryable, season: number, startCashE8: (
   return {
     season,
     live,
+    waiting: s.waiting,
     trustSeason,
     topReturns: ranked(topReturns, meta),
     bestRiskAdjusted: ranked(bestRiskAdjusted, meta),

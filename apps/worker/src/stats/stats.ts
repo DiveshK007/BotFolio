@@ -29,7 +29,7 @@ import { TEAM_WALLETS } from "./team";
  * Not stored, so not counted: batches where every order was skipped, SeasonOpened, ChallengeSettled/Expired, RulesPublished.
  */
 
-const USER_ACTIONS = `
+export const USER_ACTIONS = `
   user_actions (action, wallet, tx, at) as (
     select 'createBot', b.owner_wallet::text, b.created_tx::text, b.created_at
     from bots b where b.created_tx is not null and not b.is_house

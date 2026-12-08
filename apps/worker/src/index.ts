@@ -27,6 +27,7 @@ import { botPageRoutes } from "./bot-page/route";
 import { cappedConfig } from "./capped/propose";
 import { cappedRoutes, testnetClient, vaultReads } from "./capped/route";
 import { systemAccount } from "./system/key";
+import { playerRoutes } from "./stats/player";
 import { statsRoutes } from "./stats/route";
 import { botsRoutes } from "./bots/route";
 import { mcpRoutes } from "./mcp/mcp";
@@ -163,6 +164,7 @@ async function main(): Promise<void> {
     ...statusRoutes({ health, origins, clientIp }),
     ...botPageRoutes({ source: boards, origins, clientIp }),
     ...statsRoutes({ db: reads, origins, clientIp }),
+    ...playerRoutes({ db: reads, origins, clientIp }),
     ...botsRoutes({ db: reads, origins, clientIp }),
     ...cappedRoutes({ source: cappedSource, origins, clientIp }),
     ...mcpRoutes({

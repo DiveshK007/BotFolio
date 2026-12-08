@@ -5,7 +5,7 @@ import { arenaRacers, botOfWeek } from "./live";
 
 const entry = (botId: string, isHouse = false) => ({ botId, name: `B${botId}`, emoji: "", isHouse, ownerQieName: null, rank: 1 });
 const boards: Leaderboards = {
-  season: 1, live: true, trustSeason: 1,
+  season: 1, live: true, waiting: false, trustSeason: 1,
   topReturns: [{ ...entry("7"), returnBps: 250, maxDdBps: 1 }],
   bestRiskAdjusted: [], mostTrusted: [{ ...entry("2", true), total: 900 }, { ...entry("7"), total: 800 }], coachVsBot: [],
 };
