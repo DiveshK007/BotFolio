@@ -25,6 +25,9 @@ Exit code: 0 all match, 1 a mismatch, 2 bad usage or an unreadable file ([`scrip
 Offline (the file alone):
 - Every line is canonical JSON, and each decision's `input_hash` and `output_hash` match.
 - `gate()` re-run on the logged output gives the logged result, stale retries and big-move expiry shrinks included.
+  One exception: when the LLM client threw the model's output out (unparseable, or failing its schema after the one
+  retry), the runner gated no output, and `raw_output` keeps the raw text only to show what came back. Such a decision's
+  result is `invalid` and equals `gate()` on `null`. That rule can only explain a hold, never an order (#413).
 - The data root (keccak256, sorted pairs, over the line hashes) is recomputed.
 
 On chain (skipped with `--offline`):

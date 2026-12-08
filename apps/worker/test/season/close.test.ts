@@ -96,7 +96,10 @@ describe("checkIndexed (#353)", () => {
   it("stops the close before any chain write", async () => {
     await decision("2026-11-28T21:00:00", { orders: [{ orderId: order(5) }] });
     const c = chain({ orderUsed: vi.fn(async () => true) });
-    await expect(closeSeasons(deps(c), new AbortController().signal)).rejects.toThrow("aren't indexed yet");
+    const failed = closeSeasons(deps(c), new AbortController().signal);
+    await expect(failed).rejects.toMatchObject({ step: "check_indexed", message: "failed at check_indexed" });
+    await expect(failed.catch((e: Error) => e.cause)).resolves.toMatchObject({ message: expect.stringContaining("aren't indexed yet") });
+    expect(warnings).toContain("season.close_failed");
     expect(c.commitScores).not.toHaveBeenCalled();
     expect(c.closeSeason).not.toHaveBeenCalled();
     expect((await pg.query("select 1 from season_results")).rows).toHaveLength(0);
@@ -157,5 +160,17 @@ describe("a near-empty season (#152: S0 has few trades)", () => {
     expect(c.commitScores).toHaveBeenCalledOnce();
     expect(c.closeSeason).toHaveBeenCalledOnce();
     expect((await pg.query("select battle_rank, trades from season_results")).rows).toEqual([{ battle_rank: 1, trades: 0 }]);
+  });
+
+  it("names the first finding when the replay file doesn't verify (#413), and sends nothing", async () => {
+    const id = await decision("2026-11-28T21:00:00", { rulesVersion: "r", orders: [] }); // bad input hash, no gate inputs
+    const c = chain();
+    const failed = closeSeasons({ ...deps(c), store: memoryStore() }, new AbortController().signal);
+    await expect(failed).rejects.toMatchObject({
+      step: "verify_replay",
+      message: `failed at verify_replay: 2 finding(s), first: line 2, decision ${id}: input_hash doesn't match the input`,
+    });
+    expect(warnings).toEqual(expect.arrayContaining(["season.replay_failed", "season.close_failed"]));
+    expect(c.closeSeason).not.toHaveBeenCalled();
   });
 });

@@ -1,7 +1,7 @@
 import { stringToHex, zeroHash, type Hex } from "viem";
 import { revealOutputHashes } from "../decisions/secrecy";
 import type { Queryable } from "../scheduler/db";
-import type { Log } from "../scheduler/log";
+import { errorLabel, StepFailed, type Log } from "../scheduler/log";
 import { computeTrustScores, saveTrustScores, scoresFile } from "../trust/scores";
 import { settleChallenges, type ChallengeChain } from "./challenges";
 import { buildReplayFile, type ReplayContracts } from "./replay-file";
@@ -54,37 +54,59 @@ export async function closeSeasons(deps: CloseDeps, signal: AbortSignal): Promis
 
   for (const { id: season, status } of rows) {
     if (signal.aborted) break;
-    const dataClosed = status === "closed" || (await chain.isClosed(season));
-    const startCash = await chain.startCashE8();
+    // Which step threw goes to the log and /healthz (#413): the scheduler only logs an error's class.
+    let step = "read_chain";
+    try {
+      const dataClosed = status === "closed" || (await chain.isClosed(season));
+      const startCash = await chain.startCashE8();
 
-    if (!dataClosed) {
-      await checkIndexed(deps, season);
-      // Every hash the file needs: the day's Daily Call cutoff (20:00) is before every close (21:30).
-      await revealOutputHashes(db, deps.now());
-      await saveSeasonResults(db, season, await computeSeasonResults(db, season, startCash));
-    }
-    await commitTrustScores(deps, season, startCash, dataClosed);
-    if (dataClosed) {
+      if (!dataClosed) {
+        step = "check_indexed";
+        await checkIndexed(deps, season);
+        step = "results";
+        // Every hash the file needs: the day's Daily Call cutoff (20:00) is before every close (21:30).
+        await revealOutputHashes(db, deps.now());
+        await saveSeasonResults(db, season, await computeSeasonResults(db, season, startCash));
+      }
+      step = "trust_scores";
+      await commitTrustScores(deps, season, startCash, dataClosed);
+      if (dataClosed) {
+        step = "challenges";
+        await settleChallenges(deps, season);
+        continue;
+      }
+
+      step = "build_replay";
+      const file = await buildReplayFile(db, season, contracts);
+      step = "verify_replay";
+      // A file that doesn't replay would commit a root nobody can check.
+      const check = verifyOffline(file.text);
+      if (check.findings.length > 0 || check.root !== file.root) {
+        log.warn("season.replay_failed", { season, findings: check.findings.slice(0, 5) });
+        const first = check.findings[0];
+        throw new ReplayDoesntVerify(
+          first ? `${check.findings.length} finding(s), first: line ${first.line}, ${first.what}` : "the root differs",
+        );
+      }
+      step = "upload_replay";
+      const uri = await upload(store, `season-${season}.jsonl`, file.text);
+      step = "close_tx";
+      await chain.closeSeason(season, file.root, uri);
+      closed.push(season);
+      log.info("season.closed", { season, root: file.root, lines: file.lines.length, uri });
+      step = "challenges";
+      // `settle` and `expire` need the season closed on-chain, which it now is.
       await settleChallenges(deps, season);
-      continue;
+    } catch (error) {
+      log.warn("season.close_failed", { season, step, error: errorLabel(error) });
+      throw new StepFailed(step, error, error instanceof ReplayDoesntVerify ? error.message : undefined);
     }
-
-    const file = await buildReplayFile(db, season, contracts);
-    // A file that doesn't replay would commit a root nobody can check.
-    const check = verifyOffline(file.text);
-    if (check.findings.length > 0 || check.root !== file.root) {
-      log.warn("season.replay_failed", { season, findings: check.findings.slice(0, 5) });
-      throw new Error(`season ${season}: the replay file doesn't verify`);
-    }
-    const uri = await upload(store, `season-${season}.jsonl`, file.text);
-    await chain.closeSeason(season, file.root, uri);
-    closed.push(season);
-    log.info("season.closed", { season, root: file.root, lines: file.lines.length, uri });
-    // `settle` and `expire` need the season closed on-chain, which it now is.
-    await settleChallenges(deps, season);
   }
   return closed;
 }
+
+/** Its message is the verifier's own finding text, so /healthz can show it (#413). */
+class ReplayDoesntVerify extends Error {}
 
 const ORDER_READS_AT_ONCE = 10;
 

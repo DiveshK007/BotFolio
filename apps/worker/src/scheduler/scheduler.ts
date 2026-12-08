@@ -2,7 +2,7 @@ import { createTask, type ScheduledTask } from "node-cron";
 import type { HealthState } from "../health";
 import type { Db } from "./db";
 import { JOBS, type JobName } from "./jobs";
-import { errorLabel, type Log } from "./log";
+import { errorLabel, StepFailed, type Log } from "./log";
 import { ensureScheduledSlot, type Slot } from "./slots";
 import { slotAt } from "./times";
 
@@ -60,7 +60,7 @@ export function createScheduler({ db, handlers, unavailable = {}, health, log, n
     if (stopping.signal.aborted || !handlers[name]) return Promise.resolve("not_running");
     const run = runOnce(name, scheduledFor).catch((error: unknown): RunOutcome => {
       log.warn("scheduler.job_failed", { job: name, scheduledFor, error: errorLabel(error) });
-      health.recordJobRun(name, { at: now().toISOString(), problem: "failed" });
+      health.recordJobRun(name, { at: now().toISOString(), problem: error instanceof StepFailed ? error.message : "failed" });
       return "failed";
     });
     running.add(run);

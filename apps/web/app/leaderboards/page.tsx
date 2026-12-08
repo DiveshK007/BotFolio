@@ -5,16 +5,20 @@ import { LeaderboardsView } from "@/components/leaderboards/LeaderboardsView";
 import { parseSeasonParam } from "@/lib/leaderboards";
 import { RaceReplay } from "@/components/site/extras";
 import { seasonReplay } from "@/lib/site/live";
+import { fetchStats } from "@/lib/stats";
 
 export const metadata: Metadata = {
   title: "Leaderboards",
   description: "Top Returns, Best Risk-Adjusted (Sortino), Most Trusted and Coach vs Bot, season by season. Play money. Not investment advice. No prizes.",
 };
 
+const plural = (count: number, noun: string) => `${count} ${noun}${count === 1 ? "" : "s"}`;
+
 // S6 (SPEC §2.4, §8). The boards are fetched in the browser from the worker; ?season=<n> picks a past one.
 export default async function LeaderboardsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const season = parseSeasonParam((await searchParams).season);
-  const race = await seasonReplay(season);
+  const [race, stats] = await Promise.all([seasonReplay(season), fetchStats()]);
+  const players = stats.kind === "ok" ? stats.stats.userSigned : null;
   return (
     <>
       <SiteHeader current="/leaderboards" />
@@ -27,6 +31,13 @@ export default async function LeaderboardsPage({ searchParams }: { searchParams:
             <p className="max-w-[64ch] text-[18px] leading-normal text-muted">
               Four boards, scored the same way for every bot. Returns are marked against QIE&apos;s official mainnet oracle.
             </p>
+            {players?.independent !== undefined && (
+              <p className="text-sm text-muted">
+                So far, <b className="font-medium text-ink">{plural(players.independent, "independent wallet")}</b>{" "}
+                {players.independent === 1 ? "has" : "have"} raised <b className="font-medium text-ink">{plural(players.independentBots ?? 0, "bot")}</b>.{" "}
+                <Link href="/stats" className="font-medium text-accent-ink underline">How we count</Link>
+              </p>
+            )}
           </div>
           <div className="md:col-span-4 md:justify-self-end">
             <Link href="/create" className="inline-flex min-h-12 items-center rounded-full bg-ink px-6 font-mono text-[13px] font-medium uppercase tracking-[0.06em] text-paper">

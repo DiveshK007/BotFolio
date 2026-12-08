@@ -5,6 +5,8 @@
 import { workerBase } from "./config";
 
 export const STATS_PATH = "/stats";
+/** The team wallets /stats leaves out of the independent count (apps/worker/src/stats/team.ts). */
+export const TEAM_DOC = "https://github.com/DiveshK007/BotFolio/blob/main/docs/independent-wallets.md";
 export const REVALIDATE_S = 60;
 const TIMEOUT_MS = 10_000;
 
@@ -37,6 +39,9 @@ export interface ActivityStats {
     active7d: number;
     active30d: number;
     recurring: number;
+    /** Signers not on the public team list (#415); an upper bound. Optional while an older worker is still deployed. */
+    independent?: number;
+    independentBots?: number;
     byAction: Record<ActionKey, { txs: number; wallets: number }>;
   };
   system: { txs: number; byKind: Record<SystemKey, number> };
@@ -53,6 +58,7 @@ export function parseStats(json: unknown): ActivityStats | null {
   const { asOf, userSigned: u, system: s } = json.stats;
   if (typeof asOf !== "string" || Number.isNaN(Date.parse(asOf)) || !isObj(u) || !isObj(s)) return null;
   if (![u.txs, u.signers, u.active7d, u.active30d, u.recurring, s.txs].every(isCount)) return null;
+  if (![u.independent, u.independentBots].every((v) => v === undefined || isCount(v))) return null;
   const byAction = u.byAction;
   const byKind = s.byKind;
   if (!isObj(byAction) || !isObj(byKind)) return null;
