@@ -60,6 +60,8 @@ describe("parseLeaderboards", () => {
   const boards = body.leaderboards;
   it("rejects entries that could break a link or a number", () => {
     expect(parseLeaderboards(body)).not.toBeNull();
+    expect(parseLeaderboards(body)!.boards.waiting).toBe(false); // an older worker sends none
+    expect(parseLeaderboards({ ...body, leaderboards: { ...boards, waiting: true } })!.boards.waiting).toBe(true);
     expect(parseLeaderboards({ ...body, leaderboards: { ...boards, mostTrusted: [{ ...entry, botId: "../x", total: 1 }] } })).toBeNull();
     expect(parseLeaderboards({ ...body, leaderboards: { ...boards, topReturns: [{ ...entry, returnBps: "12", maxDdBps: 0 }] } })).toBeNull();
     expect(parseLeaderboards({ ...body, leaderboards: { ...boards, coachVsBot: [{ ...entry, calls: 0, you: 0, bot: 0 }] } })).toBeNull();

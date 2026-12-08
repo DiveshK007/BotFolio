@@ -118,7 +118,9 @@ function SeasonBar({ boards, currentSeason }: { boards: Leaderboards; currentSea
         )}
         <p className="flex flex-wrap items-center justify-center gap-3 text-center">
           <b className="font-display text-[22px] font-medium tracking-[-0.012em]">Season {season}</b>
-          {live ? (
+          {boards.waiting ? (
+            <span className="rounded-full border border-line-2 px-2.5 py-0.5 font-mono text-[11px] uppercase tracking-[0.06em] text-muted">Not open yet</span>
+          ) : live ? (
             <span className="inline-flex items-center gap-1.5 rounded-full border border-line-2 px-2.5 py-0.5 font-mono text-[11px] uppercase tracking-[0.06em] text-ink">
               <span aria-hidden="true" className="size-1.5 rounded-full bg-up" />
               Live · provisional
@@ -135,7 +137,14 @@ function SeasonBar({ boards, currentSeason }: { boards: Leaderboards; currentSea
           <span />
         )}
       </div>
-      {live && <p className="text-center text-xs text-muted">Ranks move with every slot until the season closes at 21:30 IST.</p>}
+      {boards.waiting ? (
+        <p className="text-center text-xs text-muted">
+          No season is open right now. Season {season} opens on QIE once Season {season - 1} is closed and its replay file checks out. Bots made
+          now join it then.
+        </p>
+      ) : (
+        live && <p className="text-center text-xs text-muted">Ranks move with every slot until the season closes at 21:30 IST.</p>
+      )}
     </div>
   );
 }

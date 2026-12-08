@@ -20,7 +20,7 @@ const stats: ActivityStats = {
 };
 const entry = (botId: string) => ({ botId, name: `B${botId}`, emoji: "", isHouse: false, ownerQieName: null, rank: 1 });
 const boards: Leaderboards = {
-  season: 1, live: true, trustSeason: 1,
+  season: 1, live: true, waiting: false, trustSeason: 1,
   topReturns: [{ ...entry("7"), returnBps: 10, maxDdBps: 1 }, { ...entry("8"), returnBps: 5, maxDdBps: 1 }],
   bestRiskAdjusted: [], mostTrusted: [{ ...entry("7"), total: 800 }, { ...entry("9"), total: 700 }], coachVsBot: [],
 };
