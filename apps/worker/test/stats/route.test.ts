@@ -104,6 +104,8 @@ describe("activityStats", () => {
       active7d: 1, // A; B's only timed action is from October
       active30d: 1,
       recurring: 1, // A: S1 (createBot, correction) and S2 (daily call)
+      independent: 2, // neither A nor B is on the team list
+      independentBots: 2,
       byAction: {
         createBot: { txs: 2, wallets: 2 },
         approveV2: { txs: 0, wallets: 0 },
@@ -140,10 +142,16 @@ describe("activityStats", () => {
     expect(after.system.txs).toBe(stats.system.txs + 2);
   });
 
+  it("leaves team wallets out of the independent count, whatever their case (#415)", async () => {
+    const stats = await activityStats(db, NOW, [A.toUpperCase(), ADMIN]);
+    expect(stats.userSigned).toMatchObject({ signers: 2, independent: 1, independentBots: 1 });
+    expect(stats.userSigned.byAction.createBot).toEqual({ txs: 2, wallets: 2 });
+  });
+
   it("is all zeros on an empty database", async () => {
     await pg.exec("truncate bots, bot_versions, seasons, trades, big_moves, corrections, daily_calls, challenges, decisions, slots cascade");
     const stats = await activityStats(db, NOW);
-    expect(stats.userSigned).toMatchObject({ txs: 0, signers: 0, active7d: 0, active30d: 0, recurring: 0 });
+    expect(stats.userSigned).toMatchObject({ txs: 0, signers: 0, active7d: 0, active30d: 0, recurring: 0, independent: 0, independentBots: 0 });
     expect(stats.system.txs).toBe(0);
   });
 });
