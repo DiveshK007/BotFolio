@@ -21,8 +21,10 @@ export class StepFailed extends Error {
   constructor(
     readonly step: string,
     cause: unknown,
+    /** Text our own code wrote (never an error message), safe for the public /healthz. */
+    detail?: string,
   ) {
-    super(`failed at ${step}`, { cause });
+    super(detail ? `failed at ${step}: ${detail}` : `failed at ${step}`, { cause });
     this.name = "StepFailed";
     this.code = `step_${step}`;
   }
